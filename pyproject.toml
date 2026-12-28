@@ -7,8 +7,8 @@ name = "heuristicdoc"
 version = "0.1.0"
 description = "Replayable document parsing experiments with small specialists and geometry rules"
 requires-python = ">=3.11"
-dependencies = ["Pillow>=10", "numpy>=1.26"]
+dependencies = ["Pillow>=10", "numpy>=1.26", "PyYAML>=6"]
 license = {file = "LICENSE"}
 
 [tool.setuptools]
-packages = ["heuristicdoc"]
+packages = ["heuristicdoc","scripts"]
