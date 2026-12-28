@@ -7,7 +7,7 @@ import re
 import subprocess
 import zipfile
 
-ALLOWED={"README.md","AGENTS.md","CONTRIBUTING.md","pyproject.toml",".gitignore",".gitattributes","LICENSE"}
+ALLOWED={"README.md","AGENTS.md","CONTRIBUTING.md","pyproject.toml",".gitignore",".gitattributes","LICENSE",".gitattributes","task/CURRENT"}
 SENSITIVE=re.compile(rb"(?i)(?:gh[pousr]_[0-9A-Za-z]{25,}|github_pat_[0-9a-z_]{20,}|-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY|hf_[a-z0-9]{25,}|(?:[A-Z]:[\\/]|/)(?:Users|home)[\\/][^/\\ ]+[\\/])")
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -25,7 +25,7 @@ def allowed(name,tag):
         return name.split("/")[-1] in {"REVIEW.md","trial.json","machine.json",
                 "dev.json","stress.json","dev_profile.json","stress_profile.json",
                 "dev_replay.json","stress_replay.json","results.json","gate.json"}
-    return (name.split("/")[0] in {"docs","scripts","heuristicdoc","tests","prompts","config",".github"}
+    return (name.split("/")[0] in {"docs","task","scripts","heuristicdoc","tests","prompts","config",".github"}
             and Path(name).suffix in {".py",".md",".toml",".json",".yml",".yaml",".ps1"})
 
 

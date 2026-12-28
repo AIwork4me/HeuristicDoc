@@ -28,6 +28,10 @@ def publish(root_commit, expected_head, apply=False):
         raise SystemExit("Use the unmodified main branch from the starter bundle.")
     if call("git","remote","get-url","origin",optional=True) not in (None,URL):
         raise SystemExit("Origin exists with a different target. Nothing changed.")
+    if call("git","show","HEAD:LICENSE").splitlines()[0] != "MIT License":
+        raise SystemExit("Expected the reviewed MIT license")
+    if call("git","show","HEAD:task/CURRENT") != "R002":
+        raise SystemExit("Expected initial task R002")
     if not apply:
         print("Dry run only. Public destination:",REPO,"commit",head)
         return
@@ -44,7 +48,11 @@ def publish(root_commit, expected_head, apply=False):
     meta=json.loads(answer)
     if meta["full_name"].casefold()!=REPO.casefold() or meta["visibility"]!="public":
         raise SystemExit("Unexpected repository or visibility. No push.")
-    git=("git","-c","credential.helper=","-c","credential.helper=!gh auth git-credential")
+    git=("git","-c","credential.helper=","-c","credential.helper=!gh auth git-credential",
+         "-c","http.followRedirects=false")
+    if call(*git,"-c",f"remote.initial-check.url={URL}","remote","get-url","--push",
+            "--all","initial-check")!=URL:
+        raise SystemExit("Unexpected Git push destination")
     refs=call(*git,"ls-remote","--refs",URL)
     if refs and not any(r.split()==[head,"refs/heads/main"] for r in refs.splitlines()):
         raise SystemExit("Remote is not empty. No overwrite attempted.")
@@ -56,11 +64,15 @@ def publish(root_commit, expected_head, apply=False):
     if call("git","remote","get-url","origin",optional=True) is None:
         call("git","remote","add","origin",URL)
     if not refs:
-        call(*git,"push","--set-upstream","origin","main:refs/heads/main")
+        call(*git,"push","--no-follow-tags","--recurse-submodules=no",URL,"main:refs/heads/main")
     if call("gh","api","repos/"+REPO+"/commits/main","--jq",".sha")!=head:
         raise SystemExit("Remote needs verification. Do not repeat a write until verified.")
+    for name in ("LICENSE","task/CURRENT","task/R002.md"):
+        blob = call("gh","api",f"repos/{REPO}/contents/{name}?ref={head}","--jq",".sha")
+        if blob != call("git","rev-parse","HEAD:"+name):
+            raise SystemExit("Remote file verification pending for "+name+". Do not repeat writes.")
     (ROOT/".git"/"heuristicdoc-pending").unlink(missing_ok=True)
-    print("Verified public:",meta["html_url"],head)
+    print("Verified public repo, MIT file and task R002:",meta["html_url"],head)
 
 
 if __name__=="__main__":

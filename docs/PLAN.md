@@ -1,6 +1,6 @@
 # HeuristicDoc 实验方案
 
-2026-12-28 · 目标平台为 Windows 11 + AMD Radeon RX 7900 XTX。仓库名称和 Apache-2.0 授权是项目初始选择。先测试单机研究可行性，尚无 AMD 设备性能结论。
+2026-12-29 · 目标平台为 Windows 11 + AMD Radeon RX 7900 XTX。HeuristicDoc 使用 MIT 许可。[当前任务](../task/CURRENT) 与 [R002 方案](R002_PLAN.md) 给出执行顺序。先测试单机研究可行性，尚无 AMD 设备性能结论。
 
 ## 1. 先判断目标有多难
 
@@ -31,7 +31,7 @@
 
 ## 2. 让结果可归因
 
-- T，完整 1.8，独立参考组。仅在有权使用的训练/开发数据上可作离线教师。候选推理不得调用教师、云端 API 或直接抄用教师文本。教师参与生成监督时单列 teacher-assisted，记录占比和分歧抽检。
+- T，完整 1.8，独立参考组。仅在有权使用的训练/开发数据上可作离线教师。明确标注的混合消融可保留 0.9B 并统计调用。独立候选推理不得调用教师、云端 API 或直接抄用教师文本。教师参与生成监督时单列 teacher-assisted，记录占比和分歧抽检。
 - S，专用小模型加朴素排序，固定推理预算。每个专家列出参数、模型文件字节、精度、许可证和激活比例，合计不能只报单个模型大小。暂不设未经验证的参数上限，若总成本接近或超过 0.9B 参考，同样披露。
 - S+A、S+B、S+A+B，用同一批中间识别结果逐项增加几何规则、候选选择和必要的重试。用第二组相同上限的随机重试对照，区分策略收益和多算一次的收益。纯几何不具备文字识别能力，仅在框、拓扑、阅读顺序等可比子任务做纯规则对照。
 - 独立标出共享组件。第一轮允许复用公开 PP-DocLayout 系列；复用 V4 时标题须写“共享布局，替换识别器”。再用轻量布局替换，区分完整独立系统和消融。
@@ -42,13 +42,13 @@
 | 模块 | 首选候选与规则 | 必须暴露的信号 |
 |---|---|---|
 | 图像入口 | 官方路径只读图。自有 PDF 单独渲染并记录 DPI。对比不处理、角度纠正、四边形透视、弱去噪；视证据选择 | 原图坐标、变换矩阵、回投误差、耗时。禁止读取隐藏层、文件名、页码 ID 猜答案 |
-| 布局与阅读顺序 | 从 [AIwork4me/PaddleOCR-VL-ROCm](https://github.com/AIwork4me/PaddleOCR-VL-ROCm) 的 V3 DirectML 路径做对照，另测 V4。用空白带、标题/跨栏约束组成有向图，显式处理冲突和环 | 漏框、切断率、栏切换、边及置信度、顺序编辑距离。已有仓库是 1.6 参考，不能冒充 1.8 |
+| 布局与阅读顺序 | 复用 [PaddleOCR-VL-ROCm](https://github.com/AIwork4me/PaddleOCR-VL-ROCm) 的 HIP 服务，先测 V4 原版，V3 只作历史对照。用空白带、标题/跨栏约束组成有向图，显式处理冲突和环 | 漏框、切断率、栏切换、边及置信度、顺序编辑距离。已有仓库是 1.6 参考，不能冒充 1.8 |
 | 文本 | PP-OCRv5 mobile det + rec。先看原裁图，再给低分行一次增分辨率或不同切边候选。中英文、数字和罕见字分组 | 固定真框识别损失、预测框损失、最优候选与实选差距。保留金额、日期、编号的原文，不做词典强改 |
 | 表格 | 规则恢复线框相交与占用格，弱线表以行列聚类对照 SLANet_plus 或 SLANeXt；合并关系不明时保留两个结构 | HTML 检查跨度、重叠、单元格遗漏、OCR 复用。TEDS-S 差先修结构，TEDS-S 好而 TEDS 差先修文字绑定 |
 | 公式 | 先评 PP-FormulaNet-S 或 plus-S；复杂式单独验证 plus-M。保留原候选，记录 LaTeX 解析与渲染失败 | 官方 CDM，分行内/独立、长短、矩阵。括号平衡不能证明公式正确，禁用无图像依据的强制修补 |
 | 输出与跨页 | 每页保留 region_id、原始四边形、类型、来源、置信度、备选、命中规则、最终 Markdown 和 JSON。跨页另比较同表头与栏宽、标题树和断段 | 任何合并均可撤销，标准单页评测禁用跨页上下文；按文档统计错误合并 |
 
-模型目录和原始指标见 [PP-StructureV3 官方说明](https://www.paddleocr.ai/main/en/version3.x/pipeline_usage/PP-StructureV3.html)。这些是待测组件。首轮用 [ONNX Runtime DirectML](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html) 检验 Windows 图像小模型，之后再按[当期 Windows ROCm 矩阵](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibilityrad/windows/windows_compatibility.html)选择 PyTorch/HIP 路径。本项目不假定 Paddle GPU 能在原生 Windows AMD 卡上直接运行，DirectML 结果也不称为 ROCm 结果。
+模型目录和原始指标见 [PP-StructureV3 官方说明](https://www.paddleocr.ai/main/en/version3.x/pipeline_usage/PP-StructureV3.html)。这些是待测组件。B0 验收后用 [ONNX Runtime DirectML](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html) 检验 Windows 图像小模型，之后再按[当期 Windows ROCm 矩阵](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibilityrad/windows/windows_compatibility.html)选择 PyTorch/HIP 路径。本项目不假定 Paddle GPU 能在原生 Windows AMD 卡上直接运行，DirectML 结果也不称为 ROCm 结果。
 
 ## 4. 每轮如何判断下一步
 
@@ -64,9 +64,9 @@
 | 轮次 | 交付 | 审阅动作 |
 |---|---|---|
 | R000 / R001 | 已有 Linux LSTM 基线、两条规则、错栏候选及反例 | [保留默认策略](../reports/REVIEW.md) |
-| R002 | Windows 独立复跑，PP-OCRv5 ONNX CPU / DML 同裁图回放，确认设备与错误 | 决定先修执行路径、裁图、字典或进入真实页面 |
-| R003 | 新来源开发集与冻结划分、版面和行检测，T 与 S 对照的精度/资源表 | 找到最大可恢复损失并给出一个可推翻的假设 |
-| R004 起 | 逐轮选阅读顺序、表格、公式或专家覆盖问题；新增规则配反例和资源对照 | 接受、修改或撤回，锁定下一轮预算 |
+| R002 | [真实 1.8 B0](../task/R002.md)，冻结 Windows 全页质量、延迟、显存和证据 | 核实权重、HIP 下放、正式六项、资源采集 |
+| R003 | 建议先做原样透传和分模块耗时分析 | 确认插桩不改变输出，确定首个替换点 |
+| R004 起 | 按实测逐轮选文本、表格、公式、阅读顺序或布局；新增规则配反例和资源对照 | 接受、修改或撤回，锁定下一轮预算 |
 | 正式候选 | 1651 页文档解析全量、独立参考组、其余三套评测各自出成绩 | 分开公开综合分、分项、外推能力和未覆盖能力 |
 
 本计划并不预估一定能达到 97.44。若专用专家在固定真框与固定计算预算下长期达不到所需质量，保留失败证据，优先把适用范围限定到实测有收益的文档类型，或另开允许更强专家的实验线，不能用教师回退混入主成绩。

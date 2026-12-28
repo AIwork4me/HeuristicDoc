@@ -28,3 +28,11 @@ review/
 *.log
 *_cpu_*.json
 *_dml_*.json
+*.gguf
+*.pdiparams
+*.safetensors.index.json
+*.onnx_data
+*.onnx.data
+*.whl
+*.dll
+*.exe
