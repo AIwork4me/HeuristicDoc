@@ -92,3 +92,9 @@ $r.text_disagreements
 ```powershell
 & $py -c "from PIL import Image; from pathlib import Path; from math import ceil; sizes=[Image.open(p).size for p in Path('runs/r000/crops').glob('*.png')]; widths=[ceil(w*48/h) for w,h in sizes]; print('crops',len(widths),'over_320',sum(w>320 for w in widths),'max',max(widths))"
 ```
+
+## 一键准备本项目锁定的首个模型
+
+安装项目依赖含 PyYAML 后，`python scripts/fetch_rec.py` 在全新的 models/ocrv5 路径准备 [官方 ONNX 文件](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/blob/main/inference.onnx) 及[相同修订的配置](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/commit/ed152b8b495f84de93cda5709d768548a9127622)。模型哈希固定，字典由官方 inference.yml 中 PostProcess.character_dict 按原顺序导出，另存变换后哈希。网络下载和 ORT 实机均需要 Windows 执行端复核。已有独立字典应比较每一项而非只核对长度。
+
+`python scripts/round.py --round r002 --device-id N` 用上述下载位置整合已有脚本，N 替换为核实过的整数。与手动分解步骤二选一。只有模型缺失时才用 --skip-rec 运行 Tesseract 基线。保留同一输入集合并记录所有失配。将输入清单和模型修订信息写入 REVIEW.md，原始 ORT 日志不要上传。

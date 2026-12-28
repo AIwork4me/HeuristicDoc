@@ -5,7 +5,7 @@
 ## 口径与许可
 
 - [官方数据](https://huggingface.co/datasets/opendatalab/OmniDocBench) 共 1,651 页，含 296 页新增难样本。此入口只接受完整的 [v1.6 发布提交](https://huggingface.co/datasets/opendatalab/OmniDocBench/commit/d386947f7fc3bafdcd756c8485845a2f43a19875) 及[标注文件 SHA-256](https://huggingface.co/datasets/opendatalab/OmniDocBench/blob/main/OmniDocBench.json)。脚本验证标注字节，图片来源由推理端记录与核对。
-- [数据许可声明](https://github.com/opendatalab/OmniDocBench#copyright-statement) 限非商业研究。评测代码的 Apache-2.0 许可不覆盖页面内容。原始页面、标注、预测、逐页结果、日志及带原始文件名的清单只保存在本地。提交前检查摘要是否泄露内容。
+- [数据许可声明](https://github.com/opendatalab/OmniDocBench#copyright-statement) 限定为非商业研究。评测代码的 Apache-2.0 许可不覆盖页面内容。原始页面、标注、预测、逐页结果、日志及带原始文件名的清单只保存在本地。提交前检查摘要是否泄露内容。
 - [PaddleOCR 作者报告](https://www.paddleocr.ai/main/en/version3.x/algorithm/PaddleOCR-VL/PaddleOCR-VL-1.8.html) 为 Overall 97.44、阅读顺序编辑距离 0.1131。[OmniDocBench 榜单](https://github.com/opendatalab/OmniDocBench#end-to-end-evaluation) 为 97.43、0.1129。两项对照分别记录，不能拼接。可复现实验还需保留同评测器、同一批图片上原模型的本地参考分数。
 - Real5 和 Wild 使用 v1.5 对应标注，MDPBench 使用独立协议，均不能用本脚本替代。
 
