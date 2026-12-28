@@ -64,13 +64,18 @@ def document(kind, seed, font_file):
              "Replace worn tools", "Review the new maps", "Send the final report"]
     rng.shuffle(lines)
     rng.shuffle(right)
-    if kind in ("one","two","staggered"):
+    if kind in ("one","two","staggered","dialogue","noisy"):
         for i, t in enumerate(lines):
             put(x,y+i*gap,t)
         if kind != "one":
             for i,t in enumerate(right):
-                put(x+715,y+i*gap+(gap//2 if kind=="staggered" else 0),t)
+                put(x+715,y+i*gap+(gap//2 if kind in ("staggered","dialogue","noisy") else 0),t)
         expected = "\n".join(lines+(right if kind!="one" else []))
+        if kind=="dialogue":
+            # Speaker turns in a chat transcript are meant to interleave.
+            expected = "\n".join(t for pair in zip(lines,right) for t in pair)
+        if kind=="noisy":
+            page = page.resize((480,218)).rotate(0.7, resample=Image.Resampling.BICUBIC,fillcolor="white")
     elif kind=="wide":
         long = [a+" and "+b.lower()+" before the end of the day" for a,b in zip(lines,right)]
         for i,t in enumerate(long):
@@ -115,7 +120,7 @@ def export_crops(im,spans,out,uid):
     return mapping
 
 
-def summarize(records, before="base", after="both"):
+def summarize(records, before="both", after="stagger"):
     if not records or len({x["input_sha256"] for x in records}) != len(records):
         raise ValueError("Missing or duplicate pages")
     result = {"n":len(records),"comparison":[before,after]}
@@ -136,7 +141,7 @@ def summarize(records, before="base", after="both"):
     return result
 
 
-def run(out, seeds):
+def run(out, seeds, challenge=False):
     out.mkdir(parents=True,exist_ok=False)
     for folder in ["images","crops","cases"]:
         (out/folder).mkdir()
@@ -144,10 +149,12 @@ def run(out, seeds):
     cmd=os.environ.get("HEURISTICDOC_TESSERACT","tesseract")
     version=subprocess.check_output([cmd,"--version"],stderr=subprocess.STDOUT).decode().splitlines()[0]
     kinds=("one","wide","two","staggered","table")
+    if challenge:
+        kinds=("dialogue","noisy")
     trials=[]
     for n in range(seeds):
         for i,kind in enumerate(kinds):
-            seed=2101+n*10+i
+            seed=(4900 if challenge else 2101)+n*10+i
             uid=f"{kind}-{seed}"
             im, expected=document(kind,seed,font)
             page=out/"images"/(uid+".png")
@@ -175,7 +182,7 @@ def run(out, seeds):
                  engine=version,os=platform.system(),pillow=PIL.__version__,python=platform.python_version(),
                  font_sha256=digest(font.read_bytes()),source_sha256={p:digest(Path(__file__).with_name(p).read_bytes())
                                                                      for p in ["dev.py","engine.py"]},
-                 seeds_per_kind=seeds,all=summarize(trials),
+                 seeds_per_kind=seeds,challenge=challenge,all=summarize(trials),
                  by_kind={k:summarize([t for t in trials if t["kind"]==k]) for k in kinds},
                  pages=trials)
     save(out/"summary.json",summary)
@@ -189,5 +196,6 @@ if __name__=="__main__":
     ap=ArgumentParser(description=__doc__)
     ap.add_argument("--out",type=Path,required=True)
     ap.add_argument("--seeds",type=int,default=4,choices=range(1,101),metavar="1..100")
+    ap.add_argument("--challenge",action="store_true")
     args=ap.parse_args()
-    run(args.out,args.seeds)
+    run(args.out,args.seeds,args.challenge)

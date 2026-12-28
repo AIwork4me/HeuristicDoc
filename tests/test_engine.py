@@ -46,3 +46,10 @@ class TestLayout(unittest.TestCase):
     def test_no_duplicates(self):
         with self.assertRaises(ValueError):
             summarize([{"input_sha256":"abc"}]*2)
+
+    def test_offset_columns_and_counterexample(self):
+        words = [word(x,i*60+dy,t) for x,dy,col in [(20,0,"abc"),(620,30,"XYZ")] for i,t in enumerate(col)]
+        self.assertEqual(parse(words,1000,"stagger")[0],"a\nb\nc\nX\nY\nZ")
+        self.assertEqual(parse(words,1000,"both")[0],"a\nX\nb\nY\nc\nZ")
+        lower = [word(650,600+i*45,c) for i,c in enumerate("xyz")]
+        self.assertFalse(parse(words[:3]+lower,1000,"stagger")[1])

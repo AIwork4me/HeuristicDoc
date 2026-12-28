@@ -91,9 +91,35 @@ def emit_table(rows):
                         for z in r) + "</tr>" for r in rows) + "\n</table>"
 
 
+def staggered(rows, width):
+    # Two persistent left margins, a clear gutter, and vertical overlap.
+    # Deliberately conservative: ordinary single-column indents do not qualify.
+    if len(rows) < 6 or any(len(row) != 1 for row in rows):
+        return None
+    vals = [row[0] for row in rows]
+    left = [s for s in vals if s.right <= width*.50]
+    right = [s for s in vals if s.x >= width*.50]
+    if min(len(left),len(right))<3 or len(left)+len(right)!=len(vals):
+        return None
+    if min(s.x for s in right) - max(s.right for s in left) < .055*width:
+        return None
+    for col in [left,right]:
+        if max(s.x for s in col)-min(s.x for s in col) > .08*width:
+            return None
+    overlap = min(left[-1].cy,right[-1].cy) - max(left[0].cy,right[0].cy)
+    if overlap < .60 * (vals[-1].cy - vals[0].cy):
+        return None
+    return [s.text for s in left + right]
+
+
 def order_region(rows, width, use_columns, events):
     if not rows:
         return []
+    if use_columns == "adaptive":
+        alt = staggered(rows,width)
+        if alt is not None:
+            events.append({"rule":"staggered_gutter","rows":len(rows)})
+            return alt
     if use_columns:
         # Look for a supported gutter. A full-width line splits the page into bands.
         options = []
@@ -125,7 +151,8 @@ def order_region(rows, width, use_columns, events):
 
 
 POLICIES = {"base": (False,False), "columns": (True,False),
-            "table": (False,True), "both": (True,True)}
+            "table": (False,True), "both": (True,True),
+            "stagger": ("adaptive", True)}
 
 
 def parse(spans, width, policy="both"):
