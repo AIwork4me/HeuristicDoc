@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HeuristicDoc R003 local event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "run_id", "page_id", "trial", "seq", "event_id", "parents", "stage", "state", "mono_ns", "regions", "objects"],
+  "properties": {
+    "schema": {"const": "hd.trace.event.v1"},
+    "run_id": {"$ref": "#/$defs/id"},
+    "page_id": {"$ref": "#/$defs/id"},
+    "trial": {"type": "integer", "minimum": 1},
+    "seq": {"type": "integer", "minimum": 0},
+    "event_id": {"$ref": "#/$defs/id"},
+    "parents": {"$ref": "#/$defs/ids"},
+    "stage": {"enum": ["input", "layout", "select", "crop", "request", "response", "parse", "order", "assemble", "serialize", "terminal"]},
+    "state": {"enum": ["begin", "ok", "skipped", "error", "interrupted"]},
+    "mono_ns": {"type": "integer", "minimum": 0},
+    "duration_ns": {"type": "integer", "minimum": 0},
+    "regions": {"$ref": "#/$defs/ids"},
+    "request_id": {"$ref": "#/$defs/id"},
+    "attempt": {"type": "integer", "minimum": 1},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 160},
+    "failure_stage": {"enum": ["input", "layout", "select", "crop", "request", "response", "parse", "order", "assemble", "serialize", "recorder", "unknown"]},
+    "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}, "uniqueItems": true}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,96}$"},
+    "ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "sha256", "bytes", "format"],
+      "properties": {
+        "role": {"enum": ["pixels", "layout", "transform", "crop", "encoded_image", "request", "raw_response", "parsed_blocks", "order", "assembly_settings", "error", "final_md", "final_json"]},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 0},
+        "format": {"enum": ["json", "utf8", "png", "jpeg", "binary"]}
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"stage": {"enum": ["request", "response"]}}}, "then": {"required": ["request_id", "attempt"]}},
+    {"if": {"properties": {"state": {"enum": ["skipped", "error", "interrupted"]}}}, "then": {"required": ["reason"]}},
+    {"if": {"properties": {"state": {"enum": ["error", "interrupted"]}}}, "then": {"required": ["failure_stage"]}},
+    {"if": {"properties": {"stage": {"const": "terminal"}}}, "then": {"properties": {"state": {"enum": ["ok", "error", "interrupted"]}}}},
+    {"if": {"properties": {"stage": {"const": "response"}, "state": {"const": "ok"}}}, "then": {"properties": {"objects": {"contains": {"properties": {"role": {"const": "raw_response"}}}}}}},
+    {"if": {"properties": {"stage": {"const": "terminal"}, "state": {"const": "ok"}}}, "then": {"properties": {"objects": {"allOf": [{"contains": {"properties": {"role": {"const": "final_md"}, "bytes": {"minimum": 1}}}}, {"contains": {"properties": {"role": {"const": "final_json"}, "bytes": {"minimum": 1}}}}]}}}}
+  ]
+}

@@ -9,3 +9,5 @@
 - 公开证据与本地受限证据、重跑条件、完成判据
 
 遵循 [领取与交付](README.md)。审阅者同时更新 CURRENT。
+
+**交付要求**　按 [审阅流程](REVIEW_LOOP.md) 和 [Markdown 模板](PR_BODY.md) 将完整实验结果写入 Draft PR 正文。每次推送都回读核验 head 和正文。用户只需复制正文。
