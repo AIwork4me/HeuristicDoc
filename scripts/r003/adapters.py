@@ -366,12 +366,20 @@ def install(pipe, recorder):
                     for entry in history:
                         if entry[2] == "open":
                             entry[2] = "error"
-                            parent = rec.request_parent(entry[0], entry[1])
-                            sent = parent is not None
-                            guarded(lambda e=entry, p=parent, s=sent, x=exc: rec.event(
-                                "response", "error", request_id=e[0], attempt=e[1], parents=[p] if p else [],
-                                reason=("aborted_in_flight: " if s else "aborted_before_send: ") + type(x).__name__,
-                                failure_stage="response", objects=[(repr(x).encode("utf8"), "error", "utf8")]))
+                            rid, attempt = entry[0], entry[1]
+                            parent = rec.request_parent(rid, attempt)
+                            region = req_region.get(rid)
+                            regions = [region] if region else []
+                            payload = (repr(exc).encode("utf8"), "error", "utf8")
+                            if parent is not None:                 # on the wire when the batch failed
+                                guarded(lambda: rec.event(
+                                    "response", "error", regions=regions, request_id=rid, attempt=attempt,
+                                    parents=[parent], reason="aborted_in_flight: " + type(exc).__name__,
+                                    failure_stage="response", objects=[payload]))
+                            else:                                   # registered but never sent
+                                guarded(lambda: rec.event(
+                                    "request", "skipped", regions=regions, request_id=rid, attempt=attempt,
+                                    reason="aborted_before_send: " + type(exc).__name__, objects=[payload]))
                 raise
         return wrapped
 

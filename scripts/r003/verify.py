@@ -111,7 +111,10 @@ def verify(run_dir, schema):
             rk = (ev["page_id"], ev["trial"], ev["request_id"], ev["attempt"])
             if rk in requests:
                 problems.append(f"{eid}: duplicate request begin for {rk[2]}#{rk[3]}")
-            requests[rk] = [1, 0, ev["regions"]]
+            if ev["state"] == "begin":
+                requests[rk] = [1, 0, ev["regions"]]
+            elif ev["state"] != "skipped":
+                problems.append(f"{eid}: request state {ev['state']} is not begin/skipped")
         elif ev["stage"] == "response":
             rk = (ev["page_id"], ev["trial"], ev["request_id"], ev["attempt"])
             if rk not in requests:
@@ -131,7 +134,7 @@ def verify(run_dir, schema):
         stream_end[key] = eid
     for (page, trial, rid, attempt), (begun, answered, _) in requests.items():
         if answered == 0:
-            problems.append(f"{page}t{trial}: request {rid}#{attempt} never answered")
+            problems.append(f"{page}t{trial}: request {rid}#{attempt} begun but never answered")
         elif answered > 1:
             problems.append(f"{page}t{trial}: request {rid}#{attempt} answered {answered} times")
     per_request = defaultdict(list)

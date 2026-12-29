@@ -139,6 +139,8 @@ def _fill_run(root, run, rec, pages):
                 rec.event("response", "error", regions=["r0"], request_id="q1", attempt=attempt,
                           reason="http 500: The model produced output that does not match the expected peg-native format",
                           failure_stage="response", objects=[(b"500", "error", "utf8")])
+            rec.event("request", "skipped", regions=["r1"], request_id="q3", attempt=1,
+                      reason="aborted_before_send: InternalServerError")        # registered, never sent
             rec.terminal("error", reason="RuntimeError: Exception from the 'vlm' worker: Error code: 500",
                          failure_stage="response", objects=[(b"RuntimeError('...')", "error", "utf8")])
             rec.end_page()
