@@ -63,6 +63,10 @@ class BaselineTests(unittest.TestCase):
         args=b.server_args(SimpleNamespace(assets=self.r,port=8118,server="exe",hip_device="device"))
         self.assertEqual(opts["vl_rec_api_model_name"],args[args.index("--alias")+1])
         self.assertIn("1.8-GGUF-mmproj.gguf",args[args.index("--mmproj")+1])
+        self.assertEqual(args[args.index("--device")+1],"device")
+        self.assertEqual(args[args.index("--n-gpu-layers")+1],"99")
+        # The server log must show the device list, offload count and clip backend.
+        self.assertEqual(args[args.index("--log-verbosity")+1],"4")
 
     def test_protocol(self):
         for warm,scope,n in ((self.pages,"dev",3),(self.warm,"official",1),(self.warm,"dev",1)):
