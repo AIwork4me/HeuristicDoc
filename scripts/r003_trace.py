@@ -9,6 +9,7 @@
 
 `capture` takes the same arguments as scripts.r002_baseline plus --mode b0|b1 and --source.
 `damage` and `amend` build independent copies for the integrity and anti-cheat checks.
+`summarize` turns the artifacts of one cycle into reports/r003/results.json (counts and digests only).
 """
 import argparse
 import json
@@ -20,6 +21,7 @@ from scripts.r003 import audit as audit_mod
 from scripts.r003 import capture as capture_mod
 from scripts.r003 import compare as compare_mod
 from scripts.r003 import replay as replay_mod
+from scripts.r003 import summarize as summarize_mod
 from scripts.r003 import verify as verify_mod
 from scripts.r003.trace import load_schema, write
 
@@ -114,6 +116,9 @@ def main(argv=None):
     for arg in ("page", "region", "find", "replace"):
         p.add_argument("--" + arg, required=True)
     p.set_defaults(fn=cmd_amend)
+    p = sub.add_parser("summarize", help="build reports/r003/results.json from the artifacts under --runs")
+    summarize_mod.add_arguments(p)
+    p.set_defaults(fn=lambda a: summarize_mod._main(a))
     a = ap.parse_args(argv)
     return a.fn(a)
 

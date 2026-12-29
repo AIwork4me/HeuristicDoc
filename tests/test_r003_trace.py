@@ -57,7 +57,13 @@ def build_run(root, pages=("ok", "peg")):
     """A sealed synthetic run: one healthy page and one that fails at the response stage."""
     root = Path(root)
     root.mkdir(parents=True)
-    run = {"schema": RUN_SCHEMA, "run_id": "b1-test0001", "stage": "B1", "commit": "0" * 40, "terminals": []}
+    run = {"schema": RUN_SCHEMA, "run_id": "b1-test0001", "stage": "B1", "commit": "0" * 40, "rocm_commit": "1" * 40,
+           "source": "examples", "status": "failed_pages", "terminals": [], "timing_boundary": "synthetic-v0",
+           "instrumentation": "bypass-adapters-v1", "mode_definition": "synthetic", "server_sha256": "2" * 64,
+           "software": {}, "device": {"adapter": "synthetic"}, "dxgi_enumeration": [], "pipeline": {"x": 1},
+           "protocol": {"scope": "smoke", "passes": 1, "machine": {}, "images": [["a.png", "0" * 64], ["b.png", "0" * 64]],
+                        "warmup": [["w.png", "0" * 64]], "batch": 1, "concurrency": 1},
+           "memory": {"interval_ms": 100, "warnings": []}}
     write(root / "run.json", run)
     rec = Recorder(root, SCHEMA)
     rec.run_meta = run
@@ -84,20 +90,32 @@ def _fill_run(root, run, rec, pages):
                                  "markdown_ignore_labels": ["number", "footnote", "header", "footer"],
                                  "return_layout_polygon_points": True}}
 
-    def page_prefix(pid):
+    def block(j, label, box):
+        return {"label": label, "box": box, "quad": None, "polygon_points": None, "group_id": None,
+                "crop_shape": [box[3] - box[1], box[2] - box[0], 3]}
+
+    TEXT_BLOCKS = [block(0, "text", [0, 0, 10, 10]), block(1, "text", [0, 20, 30, 40])]
+
+    def page_prefix(pid, metas):
         rec.begin_page(pid, 1, "examples", pixels, 800, 600, 3, "uint8")
-        rec.event("layout", "ok", regions=["b0", "b1"], objects=[(layout, "layout", "json")])
-        rec.event("select", "ok", regions=["b0", "b1"], objects=[(layout, "layout", "json")])
-        rec.know_regions(["r0", "r1"])
-        rec.event("crop", "ok", regions=["r0", "r1"], objects=[({"post_merge_blocks": [
-            {"label": "text", "box": [0, 0, 10, 10], "quad": None, "polygon_points": None, "group_id": None, "crop_shape": [10, 10, 3]},
-            {"label": "text", "box": [0, 20, 30, 40], "quad": None, "polygon_points": None, "group_id": None, "crop_shape": [20, 30, 3]}],
-            "block_crops": [{"j": 0, "crop_sha256": "0" * 64}, {"j": 1, "crop_sha256": "1" * 64}]}, "transform", "json")])
-        rec.event("select", "ok", regions=["r0", "r1"], objects=[({"entries": [
-            {"j": 0, "prompt": "OCR:", "pixel_key": [112896, 1003520], "figure_token_map": {}, "crop_sha256": "0" * 64},
-            {"j": 1, "prompt": "OCR:", "pixel_key": [112896, 1003520], "figure_token_map": {}, "crop_sha256": "1" * 64}],
+        rec.event("layout", "ok", regions=[f"b{i}" for i in range(len(metas))], objects=[(layout, "layout", "json")])
+        rec.event("select", "ok", regions=[f"b{i}" for i in range(len(metas))], objects=[({"result": layout}, "layout", "json")])
+        rec.know_regions([f"r{j}" for j in range(len(metas))])
+        rec.event("crop", "ok", regions=[f"r{j}" for j in range(len(metas))], objects=[({"post_merge_blocks": metas,
+            "block_crops": [{"j": j, "crop_sha256": str(j) * 64} for j in range(len(metas))]}, "transform", "json")])
+        rec.event("select", "ok", regions=[f"r{j}" for j in range(len(metas))], objects=[({"entries": [
+            {"j": j, "prompt": "OCR:", "pixel_key": [112896, 1003520], "figure_token_map": {}, "crop_sha256": str(j) * 64}
+            for j in range(len(metas))],
             "skipped": [], "drop_figures": [],
             "layout_prep_cfg": {"use_chart_recognition": False, "image_labels": ["image", "chart", "seal"]}}, "assembly_settings", "json")])
+
+    def exchange(pid, j, text):
+        rid = f"q{j + 1}"
+        rec.event("request", "begin", regions=[f"r{j}"], request_id=rid, attempt=1,
+                  objects=[({"model": "m", "messages": []}, "request", "json")])
+        begin_id = rec.ctx["last"]
+        rec.event("response", "ok", regions=[f"r{j}"], request_id=rid, attempt=1, parents=[begin_id],
+                  objects=[(text.encode(), "raw_response", "utf8")])
 
     rec.begin_page("w00", 1, "warmup", pixels, 10, 10, 3, "uint8")
     rec.event("layout", "ok", regions=["b0"], objects=[({"boxes": [{"label": "text"}], "input_path": None}, "layout", "json")])
@@ -105,17 +123,14 @@ def _fill_run(root, run, rec, pages):
     rec.end_page()
     for index, kind in enumerate(pages):
         pid = f"p{index:03d}"
-        page_prefix(pid)
+        page_prefix(pid, [block(0, "header", [0, 0, 10, 10])] if kind == "blank" else TEXT_BLOCKS)
         if kind == "ok":
             texts = ["Total -42 items", "Second block"]
             for j, text in enumerate(texts):
-                rid = f"q{j + 1}"
-                rec.event("request", "begin", regions=[f"r{j}"], request_id=rid, attempt=1,
-                          objects=[({"model": "m", "messages": []}, "request", "json")])
-                begin_id = rec.ctx["last"]
-                rec.event("response", "ok", regions=[f"r{j}"], request_id=rid, attempt=1, parents=[begin_id],
-                          objects=[(text.encode(), "raw_response", "utf8")])
-            rec.event("parse", "ok", regions=["r0", "r1"], objects=[({"parsing_res_list": [
+                exchange(pid, j, text)
+            rec.event("parse", "ok", regions=["r0", "r1"], objects=[({"raw_results": {"r0": texts[0], "r1": texts[1]}},
+                                                                "raw_response", "json"),
+                                                                 ({"parsing_res_list": [
                 {"j": 0, "label": "text", "bbox": [0, 0, 10, 10], "content": texts[0], "group_id": None, "quad": None,
                  "polygon_points": None, "image_path": None},
                 {"j": 1, "label": "text", "bbox": [0, 20, 30, 40], "content": texts[1], "group_id": None, "quad": None,
@@ -124,14 +139,32 @@ def _fill_run(root, run, rec, pages):
             js = canonical({"res": {"input_path": "X:/synthetic.png", "parsing_res_list": [
                 {"block_label": "text", "block_bbox": [0, 0, 10, 10], "block_content": texts[0]},
                 {"block_label": "text", "block_bbox": [0, 20, 30, 40], "block_content": texts[1]}]}})
-            rec.event("order", "ok", objects=[(header, "assembly_settings", "json"),
-                                              ({"imgs_in_doc": [], "blocks": [[0, 1, 0], [1, None, 1]]}, "order", "json")])
+            rec.event("assemble", "ok", objects=[(md, "final_md", "utf8"), ({"markdown_keys": ["markdown_texts"]}, "order", "json"),
+                                                  (header, "assembly_settings", "json"), ({"imgs_in_doc": []}, "order", "json")])
+            rec.event("order", "ok", objects=[({"blocks": [[0, 1, 0], [1, None, 1]]}, "order", "json")])
+            rec.event("serialize", "ok", objects=[(js, "final_json", "utf8")])
             rec.terminal("ok", final_md=md, final_json=js)
             rec.end_page()
             (judge / f"{pid}-t1.md").write_bytes(md)
             (judge / f"{pid}-t1.json").write_bytes(js)
             rows.append({"page": f"{pid}.png", "image_sha256": "0" * 64, "trial": 1, "ms": 100.0, "error": None,
                          "md_sha256": digest(md), "page_id": pid})
+        elif kind == "blank":
+            # one header block: recognised, then dropped by markdown_ignore_labels → empty Markdown
+            exchange(pid, 0, "Chapter 1")
+            rec.event("parse", "ok", regions=["r0"], objects=[({"raw_results": {"r0": "Chapter 1"}}, "raw_response", "json"),
+                                                           ({"parsing_res_list": [
+                {"j": 0, "label": "header", "bbox": [0, 0, 10, 10], "content": "Chapter 1", "group_id": None,
+                 "quad": None, "polygon_points": None, "image_path": None}]}, "parsed_blocks", "json")])
+            rec.event("assemble", "ok", objects=[(b"", "final_md", "utf8"), ({"markdown_keys": ["markdown_texts"]}, "order", "json"),
+                                                  (header, "assembly_settings", "json"), ({"imgs_in_doc": []}, "order", "json")])
+            rec.event("assemble", "error", reason="ValueError: Blank Markdown", failure_stage="assemble")
+            rec.terminal("error", reason="ValueError: Blank Markdown", failure_stage="assemble",
+                         objects=[(b"ValueError('Blank Markdown')", "error", "utf8")])
+            rec.end_page()
+            rows.append({"page": f"{pid}.png", "image_sha256": "0" * 64, "trial": 1, "ms": 2100.0, "error": "ValueError",
+                         "md_sha256": None, "page_id": pid})
+            errors.append(f"1 {pid}.png ValueError")
         else:
             for attempt in (1, 2, 3):
                 rec.event("request", "begin", regions=["r0"], request_id="q1", attempt=attempt,
@@ -148,7 +181,7 @@ def _fill_run(root, run, rec, pages):
                          "md_sha256": None, "page_id": pid})
             errors.append(f"1 {pid}.png RuntimeError('x')")
     run["terminals"] = rec.terminals
-    run["timing"] = {"elapsed_s": 1.0, "failures": len(errors), "attempts": len(rows)}
+    run["timing"] = {"elapsed_s": 1.0, "failures": len(errors), "attempts": len(rows), "recorder_overhead_s": 0.01}
     write(root / "run.json", run)
     seal = rec.seal()
     run["seal_sha256"] = seal
@@ -182,7 +215,11 @@ class RecorderTests(unittest.TestCase):
                     rec.event("request", "begin", regions=[])              # schema violation → recorder error
                 with self.assertRaises(RecorderError):
                     rec.event("layout", "error", failure_stage="layout")   # error without reason
+                self.assertFalse(rec.closed)
                 rec.terminal("ok", final_md=b"a", final_json=b"{}")
+                self.assertTrue(rec.closed)                                 # nothing may follow the terminal
+                with self.assertRaises(RecorderError):
+                    rec.event("request", "skipped", request_id="q1", attempt=1, reason="late")
                 rec.end_page()
                 with self.assertRaises(RecorderError):
                     rec.event("layout", "ok")                               # outside a page attempt
@@ -207,7 +244,7 @@ class IntegrityTests(unittest.TestCase):
 
     def test_damage_specific_signals(self):
         cases = {"delete-object": "object missing", "corrupt-object": "object corrupted",
-                 "swap-responses": "digest/size mismatch", "truncate-failure": "no terminal",
+                 "swap-responses": "not the text consumed at parse", "truncate-failure": "no terminal",
                  "duplicate-id": "duplicate event_id", "cross-page-ref": "cross-page",
                  "tamper-seal": "events digest mismatch", "tamper-manifest": "object not in manifest"}
         for what, signal in cases.items():
@@ -216,10 +253,24 @@ class IntegrityTests(unittest.TestCase):
                 report = vf.verify(dst, SCHEMA)
                 self.assertTrue(any(signal in p for p in report["problems"]), (what, report["problems"][:4]))
 
+    def test_resealed_swap_is_caught_by_binding_not_by_digest(self):
+        dst = tamper.damage(self.run, Path(self.tmp.name) / "swap", "swap-responses")
+        report = vf.verify(dst, SCHEMA)
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["problems"], [p for p in report["problems"] if "consumed at parse" in p], report["problems"])
+        self.assertEqual(len(report["problems"]), 2)                       # both directions of the swap
+        self.assertNotIn("amended", json.loads((self.run / "manifest.json").read_text(encoding="utf8")))
+
     def test_amendment_reseals_and_leaves_original(self):
+        """An amended response is a new *input*: digests re-seal, V still names the edited binding, the
+        original run is untouched."""
         dst, hits = tamper.amend(self.run, Path(self.tmp.name) / "amend", "p000", 1, "r0", "-42", "42")
         self.assertEqual(hits, 1)
-        self.assertTrue(vf.verify(dst, SCHEMA)["ok"], vf.verify(dst, SCHEMA)["problems"])
+        report = vf.verify(dst, SCHEMA)
+        self.assertFalse(report["ok"])
+        self.assertTrue(all("not the text consumed at parse" in p for p in report["problems"]), report["problems"])
+        self.assertEqual(len(report["problems"]), 1)                       # exactly the edited region, nothing else
+        self.assertIn("amended", json.loads((dst / "manifest.json").read_text(encoding="utf8")))
         self.assertNotEqual(digest((dst / "events.jsonl").read_bytes()), digest((self.run / "events.jsonl").read_bytes()))
         self.assertTrue(vf.verify(self.run, SCHEMA)["ok"])
 
@@ -238,8 +289,9 @@ class FakeReal:
 
         @property
         def markdown(self):
-            return {"markdown_texts": "\n\n".join(b.content for b in self.data["parsing_res_list"] if b.content),
-                    "markdown_images": {}}
+            ignored = set(self.data.get("model_settings", {}).get("markdown_ignore_labels") or [])
+            texts = [b.content for b in self.data["parsing_res_list"] if b.content and b.label not in ignored]
+            return {"markdown_texts": "\n\n".join(texts), "markdown_images": {}}
 
         @property
         def json(self):
@@ -316,16 +368,41 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(rows_a["p001-t1"]["state"], "not_applicable")     # A cannot replay a response-stage failure
         self.assertEqual(rows_b["p001-t1"]["state"], "failed")
         self.assertEqual(rows_b["p001-t1"]["failure_stage"], "response")
-        self.assertIn("Error code: 500", rows_b["p001-t1"]["reason"])
+        self.assertIn("http 500", rows_b["p001-t1"]["reason"])             # rebuilt from the error events only
+        self.assertNotIn("Error code: 500", rows_b["p001-t1"]["reason"])   # the live terminal text never reached B
         self.assertEqual((sa["model_calls"], sa["network_calls"]), (0, 0))
 
+    def test_assemble_stage_failure_is_reproduced(self):
+        """A page whose recognised blocks yield empty Markdown: A and B must fail where it failed."""
+        run, _ = build_run(Path(self.tmp.name) / "blank", pages=("ok", "blank"))
+        from scripts.r003 import compare as cmp
+        outs = {}
+        for mode in ("assembly", "response"):
+            out = Path(self.tmp.name) / ("blank-" + mode)
+            rp.prepare(run, out, mode)
+            summary = rp.execute(out / "input", out / "out", mode, self.real, sandbox=False)
+            rows = {r["page_id"]: r for r in summary["rows"]}
+            self.assertEqual((rows["p001-t1"]["state"], rows["p001-t1"]["failure_stage"]), ("failed", "assemble"), rows["p001-t1"])
+            self.assertEqual(rows["p001-t1"]["reason"], "ValueError: Blank Markdown")
+            outs[mode] = out / "out"
+        report = cmp.compare(run, outs["assembly"], outs["response"])
+        for mode, m in report["modes"].items():
+            self.assertEqual((m["eligible"], m["matched"], m["mismatched"], m["unresolved"]), (2, 2, 0, 0), m["pages"])
+            self.assertEqual((m["reference_failures"], m["reference_failures_reproduced"], m["replay_failed"]), (1, 1, 1))
+
     def test_amended_copy_changes_output(self):
+        """Anti-cheat: one digit of one response changed legitimately → the replayed output changes."""
         dst, hits = tamper.amend(self.run, Path(self.tmp.name) / "amended", "p000", 1, "r0", "-42", "42")
         self.assertEqual(hits, 1)
         self._replay("response", name="base")
         self._replay("response", run=dst, name="am")
         self.assertEqual((Path(self.tmp.name) / "base/out/out/p000-t1.md").read_bytes(), ("Total -42 items" + NL + "Second block").encode())
         self.assertEqual((Path(self.tmp.name) / "am/out/out/p000-t1.md").read_bytes(), ("Total 42 items" + NL + "Second block").encode())
+        from scripts.r003 import compare as cmp
+        report = cmp.compare(self.run, response_out=Path(self.tmp.name) / "am/out")   # original reference vs amended replay
+        b = report["modes"]["response"]
+        self.assertEqual((b["matched"], b["mismatched"], b["unresolved"]), (1, 1, 0), b["pages"])
+        self.assertEqual([p["result"] for p in b["pages"] if p["page_id"] == "p000-t1"], ["parse"])
 
     def test_compare_judge(self):
         from scripts.r003 import compare as cmp
@@ -338,6 +415,44 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(b["reference_failures_reproduced"], 1)
         ok, diffs = cmp.twice_consistent(Path(self.tmp.name) / "assembly/out", Path(self.tmp.name) / "assembly/out")
         self.assertTrue(ok, diffs)
+
+    def test_summarize_from_artifacts(self):
+        """results.json is generated from the artifacts alone: V/A/B groups per source, counts only."""
+        import argparse
+        from scripts.r003 import summarize as sm
+        runs = Path(self.tmp.name) / "runs"
+        run, _ = build_run(runs / "b1-failures", pages=("ok", "blank", "peg"))
+        write(runs / "verify-b1-failures.json", vf.verify(run, SCHEMA))
+        outs = {}
+        for mode, letter in (("assembly", "a"), ("response", "b")):
+            out = runs / f"replay-{letter}-b1-failures"
+            rp.prepare(run, out, mode)
+            summary = rp.execute(out / "input", out / "out", mode, self.real, sandbox=False)
+            write(out / "replay-summary.json", {"mode": mode, "two_processes_identical": True, "differences": [],
+                                                "runs": [{"pid": summary["pid"], "guard": summary["guard"]}]})
+            outs[mode] = out / "out"
+        from scripts.r003 import compare as cmp
+        write(runs / "compare-b1-failures.json", cmp.compare(run, outs["assembly"], outs["response"]))
+        (runs / "damage").mkdir()
+        tamper.damage(run, runs / "damage" / "b1-failures-tamper-seal", "tamper-seal")
+        write(runs / "damage" / "b1-failures-tamper-seal.verify.json", vf.verify(runs / "damage" / "b1-failures-tamper-seal", SCHEMA))
+        args = sm.add_arguments(argparse.ArgumentParser()).parse_args(
+            ["--runs", str(runs), "--out", str(Path(self.tmp.name) / "results.json"), "--base", "0" * 40, "--measured", "0" * 40,
+             "--status", "PARTIAL", "--captures", "b1-failures", "--replayed", "b1-failures", "--environment-run", "b1-failures",
+             "--failures-run", "b1-failures", "--q1", "已定位", "--q2", "已定位", "--q3", "证据不足", "--q4", "已定位"])
+        self.assertEqual(sm._main(args), 0)
+        results = json.loads((Path(self.tmp.name) / "results.json").read_text(encoding="utf8"))
+        self.assertEqual((results["base_sha"], results["measured_sha"], results["status"]), ("0" * 40, "0" * 40, "PARTIAL"))
+        modes = {g["mode"]: g for g in results["replay"]}
+        self.assertEqual(sorted(modes), ["A", "B", "V"])
+        self.assertEqual((modes["V"]["eligible"], modes["V"]["unresolved"]), (4, 0))       # 3 formal attempts + 1 warmup
+        self.assertEqual((modes["A"]["eligible"], modes["A"]["matched"], modes["A"]["reference_failures_reproduced"],
+                          modes["A"]["not_attempted"]), (2, 2, 1, 0))                       # the 500 page is before A's boundary
+        self.assertEqual((modes["B"]["eligible"], modes["B"]["matched"], modes["B"]["reference_failures_reproduced"]), (3, 3, 2))
+        self.assertEqual((modes["A"]["model_calls"], modes["A"]["network_calls"]), (0, 0))
+        self.assertEqual(results["negative_controls"]["damages_rejected"], 1)
+        self.assertEqual([q["label"] for q in results["questions"]], ["已定位", "已定位", "证据不足", "已定位"])
+        self.assertEqual(len(results["questions"][0]["facts"]), 2)
 
 
 class SandboxSubprocess(unittest.TestCase):

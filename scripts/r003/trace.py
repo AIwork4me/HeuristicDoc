@@ -141,6 +141,8 @@ class Recorder:
         started = time.perf_counter_ns()
         with self._lock:
             ctx = self.ctx
+            if ctx.get("closed"):
+                raise RecorderError("Event after the terminal of this page attempt")
             ctx["seq"] += 1
             event_id = f"{ctx['page_id']}t{ctx['trial']}s{ctx['seq']}"
             if stage == "layout" and state == "ok":
@@ -197,6 +199,12 @@ class Recorder:
         with self._lock:
             return self.ctx["requests"].get((request_id, attempt), (None, None))[0]
 
+    @property
+    def closed(self):
+        """True once the current page attempt wrote its terminal (or outside any attempt)."""
+        with self._lock:
+            return self.ctx is None or self.ctx.get("closed", False)
+
     # ---- terminal and seal ----------------------------------------------------------------
     def terminal(self, state, final_md=None, final_json=None, reason=None, failure_stage=None, objects=()):
         objects = list(objects)
@@ -206,9 +214,10 @@ class Recorder:
             objects.append((final_json, "final_json", "utf8"))
         eid = self.event("terminal", state, reason=reason, failure_stage=failure_stage, objects=objects)
         with self._lock:
+            self.ctx["closed"] = True
             self.terminals.append({"page_id": self.ctx["page_id"], "trial": self.ctx["trial"],
                                    "source": self.ctx["source"], "event_id": eid, "state": state,
-                                   "failure_stage": failure_stage})
+                                   "failure_stage": failure_stage, "reason": reason})
         return eid
 
     def seal(self, extra=None):

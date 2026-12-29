@@ -46,18 +46,18 @@ class ReplayedFailure(Exception):
 def _kind(role, obj):
     if not isinstance(obj, dict):
         return None
-    if role == "layout" and "boxes" in obj and "input_path" in obj:
-        return "layout_kept"
+    if role == "layout" and "result" in obj:
+        return "layout_result"                               # the layout_det_res the final result carries
     if role == "transform" and "post_merge_blocks" in obj:
         return "transform"
     if role == "assembly_settings" and "entries" in obj:
         return "settings"
     if role == "assembly_settings" and "header" in obj:
         return "header"
+    if role == "order" and "imgs_in_doc" in obj:
+        return "imgs"                                  # figure paths: an input to assembly, not an output
     if role == "parsed_blocks" and "parsing_res_list" in obj:
         return "parsed_blocks"
-    if role == "order" and "imgs_in_doc" in obj:
-        return "order"
     return None
 
 
@@ -96,9 +96,9 @@ def prepare(run_dir, out_dir, mode, source=None):
         elif page_source == "warmup":            # warmup pages are replayed only on explicit request
             continue
         terminal = next(e for e in evs if e["stage"] == "terminal")
+        # The live failure text stays with the judge: the replay must rebuild it from the error events.
         bundle = {"page_id": page_id, "trial": trial, "source": page_source,
-                  "terminal": {"state": terminal["state"], "failure_stage": terminal.get("failure_stage"),
-                               "reason": terminal.get("reason")},
+                  "terminal": {"state": terminal["state"], "failure_stage": terminal.get("failure_stage")},
                   "events": len(evs), "responses": {}, "response_errors": {}}
         for ev in evs:
             for ref in ev["objects"]:
@@ -148,9 +148,9 @@ def replay_assembly(bundle, objects_dir, real):
     parsed = _load(objects_dir, bundle["parsed_blocks_sha"])["parsing_res_list"]
     if parsed and isinstance(parsed[0], list):
         parsed = parsed[0]                                         # older traces kept a per-page level
-    order = _load(objects_dir, bundle["order_sha"])
+    imgs = _load(objects_dir, bundle["imgs_sha"])["imgs_in_doc"]
     header = _load(objects_dir, bundle["header_sha"])
-    layout_kept = _load(objects_dir, bundle["layout_kept_sha"])
+    layout = _load(objects_dir, bundle["layout_result_sha"])["result"]
     blocks = []
     for b in parsed:
         blk = R.PaddleOCRVLBlock(label=b["label"], bbox=b["bbox"], content=b["content"], group_id=b["group_id"],
@@ -158,9 +158,9 @@ def replay_assembly(bundle, objects_dir, real):
         if b.get("image_path"):
             blk.image = {"path": b["image_path"], "img": None}
         blocks.append(blk)
-    res = dict(header["header"], doc_preprocessor_res={}, layout_det_res=layout_kept, table_res_list=[],
+    res = dict(header["header"], doc_preprocessor_res={}, layout_det_res=layout, table_res_list=[],
                parsing_res_list=blocks, spotting_res={},
-               imgs_in_doc=[{"path": d["path"], "img": None} for d in order["imgs_in_doc"]],
+               imgs_in_doc=[{"path": d["path"], "img": None} for d in imgs],
                model_settings=header["model_settings"])
     return _emit(R, res, blocks)
 
@@ -171,15 +171,19 @@ def replay_response(bundle, objects_dir, real):
     P, R = real
     terminal = bundle["terminal"]
     if terminal["state"] == "error" and terminal.get("failure_stage") == "response":
-        region = next(iter(bundle["response_errors"]), None)
-        last = bundle["response_errors"][region][-1]["reason"] if region else ""
-        # The terminal carries the exact exception text the live path raised; fall back to the HTTP error.
-        reason = terminal.get("reason") or f"RuntimeError: Exception from the 'vlm' worker: {last}"
-        raise ReplayedFailure("response", reason)
+        # The batch failed on its last recorded HTTP error; the pipeline's VLM worker wraps that
+        # exception unchanged, which is what the page attempt surfaces. Aborted requests are
+        # consequences, not the cause: take the first region whose own attempts failed.
+        cause = next((errs[-1]["reason"] for errs in bundle["response_errors"].values()
+                      if not errs[-1]["reason"].startswith("aborted_")), None)
+        if cause is None:
+            errors = list(bundle["response_errors"].values())
+            cause = errors[0][-1]["reason"] if errors else ""
+        raise ReplayedFailure("response", f"RuntimeError: Exception from the 'vlm' worker: {cause}")
     header = _load(objects_dir, bundle["header_sha"])
     settings = _load(objects_dir, bundle["settings_sha"])
     transform = _load(objects_dir, bundle["transform_sha"])
-    layout_kept = _load(objects_dir, bundle["layout_kept_sha"])
+    layout = _load(objects_dir, bundle["layout_result_sha"])["result"]
     blocks = [{"img": np.zeros(meta["crop_shape"], dtype=np.uint8) if meta.get("crop_shape") else None,
                "box": meta["box"], "label": meta["label"], "group_id": meta.get("group_id"),
                "quad": meta.get("quad"), "polygon_points": meta.get("polygon_points")}
@@ -200,7 +204,7 @@ def replay_response(bundle, objects_dir, real):
     vis = ["image", "header_image", "footer_image", "seal"] + ([] if cfg["use_chart_recognition"] else ["chart"])
     parsing, _, _ = P._PaddleOCRVLPipeline._paddleocr_vl_assemble_parsing_results(
         _self_for_assemble(P), [blocks], batch, id2pixel, set(settings.get("drop_figures", [])), vis)
-    res = dict(header["header"], doc_preprocessor_res={}, layout_det_res=layout_kept, table_res_list=[],
+    res = dict(header["header"], doc_preprocessor_res={}, layout_det_res=layout, table_res_list=[],
                parsing_res_list=parsing[0], spotting_res={}, imgs_in_doc=[], model_settings=header["model_settings"])
     return _emit(R, res, parsing[0])
 
@@ -241,16 +245,19 @@ def execute(pruned_dir, out_dir, mode, real=None, sandbox=True):
         pid = f"{bundle['page_id']}-t{bundle['trial']}"
         t0 = time.perf_counter()
         row = {"page_id": pid, "source": bundle["source"], "reference": bundle["terminal"]}
-        needed = ("parsed_blocks_sha", "order_sha", "header_sha", "layout_kept_sha") if mode == "assembly" else \
-                 ("settings_sha", "transform_sha", "header_sha", "layout_kept_sha")
+        needed = ("parsed_blocks_sha", "imgs_sha", "header_sha", "layout_result_sha") if mode == "assembly" else \
+                 ("settings_sha", "transform_sha", "header_sha", "layout_result_sha")
+        failed_at = bundle["terminal"].get("failure_stage") if bundle["terminal"]["state"] == "error" else None
+        if mode == "response" and failed_at == "response":
+            needed = ()                          # B fails from the error events alone, before any assembly input
         missing = [k for k in needed if k not in bundle]
         if import_failed:
             row.update(state="unresolved", reason="import failed: " + import_failed)
-        elif missing and bundle["terminal"]["state"] == "ok":
-            row.update(state="unresolved", reason="missing granted inputs: " + ",".join(missing))
         elif bundle["terminal"]["state"] == "error" and bundle["terminal"].get("failure_stage") not in REPLAYABLE_FAILURES[mode]:
             row.update(state="not_applicable", reason="reference failed before this mode's boundary: "
                        + str(bundle["terminal"].get("failure_stage")))
+        elif missing:
+            row.update(state="unresolved", reason="missing granted inputs: " + ",".join(missing))
         else:
             try:
                 fn = replay_assembly if mode == "assembly" else replay_response

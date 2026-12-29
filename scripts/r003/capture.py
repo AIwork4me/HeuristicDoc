@@ -39,22 +39,26 @@ def traced_render(pipe, path, md, trace, rec, page_id, trial, source, pixels):
     body = result.markdown["markdown_texts"]
     if not isinstance(body, str):
         raise ValueError("Markdown is not a string")
+    res = result.json["res"]                      # one serialisation per page (the property re-copies)
+    # Assembly inputs travel with the assembly itself, so a page that fails the blank check below
+    # still carries everything a replay needs to reach the same point.
+    header = canonical({"header": {k: result[k] for k in ("input_path", "page_index", "page_count", "width", "height")},
+                        "model_settings": res["model_settings"]})
+    imgs = canonical({"imgs_in_doc": [{"path": d["path"]} for d in result["imgs_in_doc"]]})
     rec.event("assemble", "ok", objects=[(body.encode("utf8"), "final_md", "utf8"),
                                          (canonical({"markdown_keys": sorted(result.markdown),
                                                      "markdown_images": sorted(result.markdown.get("markdown_images") or {})}),
-                                          "order", "json")])
+                                          "order", "json"),
+                                         (header, "assembly_settings", "json"), (imgs, "order", "json")])
     if not body.strip():
         raise ValueError("Blank Markdown")
     rec.set_stage("serialize")
     rec.event("order", "ok", objects=[
-        (canonical({"header": {k: result[k] for k in ("input_path", "page_index", "page_count", "width", "height")},
-                    "model_settings": result.json["res"]["model_settings"]}), "assembly_settings", "json"),
-        (canonical({"imgs_in_doc": [{"path": d["path"]} for d in result["imgs_in_doc"]],
-                    "blocks": [[b.get("block_id"), b.get("block_order"), b.get("group_id")]
-                               for b in result.json["res"]["parsing_res_list"]]}), "order", "json")])
-    trace_bytes = (json.dumps(result.json, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf8")
+        (canonical({"blocks": [[b.get("block_id"), b.get("block_order"), b.get("group_id")]
+                               for b in res["parsing_res_list"]]}), "order", "json")])
+    trace_bytes = (json.dumps({"res": res}, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf8")
     rec.event("serialize", "ok", objects=[(trace_bytes, "final_json", "utf8")])
-    b0.write(trace, result.json)
+    b0.write(trace, {"res": res})
     md.write_bytes(body.encode("utf8"))
 
 
@@ -84,9 +88,13 @@ def attempt(pipe, page, md, trace, rec, page_id, trial, source, pixels, ad_state
                 rec.event(stage, "error", reason=reason, failure_stage=failure, objects=[payload])
             except RecorderError:
                 failure, reason = "recorder", "recorder failed while recording a failure"
+        if ad_state is not None and "flush_requests" in ad_state:
+            ad_state["flush_requests"](text)     # no begin may stay unanswered past the terminal
         extras = [(f"recorder: {e}".encode("utf8"), "error", "utf8") for e in (ad_state or {}).get("recorder_errors", [])]
         rec.terminal("error", reason=reason, failure_stage=failure, objects=[payload] + extras)
     else:
+        if ad_state is not None and "flush_requests" in ad_state:
+            ad_state["flush_requests"](None)
         extras = [(f"recorder: {e}".encode("utf8"), "error", "utf8") for e in (ad_state or {}).get("recorder_errors", [])]
         rec.terminal("ok", final_md=md_bytes, final_json=json_bytes, objects=extras)
     finally:
@@ -226,6 +234,8 @@ def main(a):
     if rec is not None:
         run["events"] = {"count": rec.count, "bytes": rec.bytes}
         run["terminals"] = rec.terminals
+        # HTTP hooks that fired after a page attempt was sealed: counted, not part of any trajectory
+        run["recorder_notes"] = {"late_request_hooks": ad_state.get("late_hooks", 0)}
     # The final run.json is written once; the seal then covers it and run.json is never touched again.
     write(a.out / "run.json", run)
     if rec is not None:

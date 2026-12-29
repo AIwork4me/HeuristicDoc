@@ -41,24 +41,17 @@ def reference_terms(run_dir):
         if t.get("source") == "warmup":
             continue
         pid = f"{t['page_id']}-t{t['trial']}"
-        entry = {"state": t["state"], "failure_stage": t.get("failure_stage"), "source": t.get("source")}
+        entry = {"state": t["state"], "failure_stage": t.get("failure_stage"), "source": t.get("source"),
+                 "reason": t.get("reason")}
         if t["state"] == "ok":
-            md = Path(run_dir) / "judge" / f"{pid}.md"
-            js = Path(run_dir) / "judge" / f"{pid}.json"
+            # r002_baseline.measure writes pass i under pass-{i+1}; the first pass sits at the run root
+            dst = Path(run_dir) if t["trial"] == 1 else Path(run_dir) / f"pass-{t['trial']}"
+            md = dst / "judge" / f"{pid}.md"
+            js = dst / "judge" / f"{pid}.json"
             entry.update(md=md.read_bytes(), json=js.read_bytes())
-        else:
-            entry["reason"] = _reason_of(Path(run_dir), t)
         entry["live_ms"] = pages.get(pid, {}).get("ms")
         terms[pid] = entry
     return terms
-
-
-def _reason_of(run_dir, terminal):
-    import re
-    text = (run_dir / "errors.log").read_text(encoding="utf8") if (run_dir / "errors.log").exists() else ""
-    pattern = re.compile(rf"^{terminal['trial']} \S+ (\w+)\(", re.M)
-    m = pattern.search(text)
-    return f"{m.group(1)}: ..." if m else None
 
 
 def _replay_rows(out_dir):
@@ -127,6 +120,8 @@ def compare(reference_run, assembly_out=None, response_out=None):
         if t["state"] == "ok" and pid not in ref_parsed:
             ref_parsed[pid] = json.loads(t["json"])["res"]["parsing_res_list"]
     report = {"schema": "hd.trace.compare.v1", "reference": str(run_dir.name), "modes": {}}
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf8"))
+    evidence_bytes = manifest["events"]["bytes"] + sum(o["bytes"] for o in manifest["objects"])
     for mode, out_dir in (("assembly", assembly_out), ("response", response_out)):
         if not out_dir:
             continue
@@ -159,17 +154,22 @@ def compare(reference_run, assembly_out=None, response_out=None):
                 counts["mismatched"] += 1
                 divergences[verdict] += 1
         n = max(counts["attempted"], 1)
+        replay_states = Counter(p.get("replay") for p in per_page if p.get("replay"))
         report["modes"][mode] = {
             "eligible": counts["eligible"], "attempted": counts["attempted"], "matched": counts["matched"],
             "mismatched": counts["mismatched"], "unresolved": counts["unresolved"],
+            "replay_failed": replay_states["failed"], "replay_blocked": replay_states["blocked"],
             "ineligible_reference": counts["ineligible_reference"], "not_attempted": counts["not_attempted"],
+            "reference_failures": sum(1 for p in per_page if p.get("reference") == "error"),
             "reference_failures_reproduced": sum(1 for p in per_page if p["result"] == "match" and p["reference"] == "error"),
             "first_divergence": dict(divergences),
             "consistency_rate": round(counts["matched"] / counts["eligible"], 6) if counts["eligible"] else None,
             "replayable_coverage": round(counts["eligible"] / len(terms), 6) if terms else None,
             "model_calls": summary["model_calls"], "network_calls": summary["network_calls"],
-            "guard": summary["guard"], "pid": summary["pid"], "elapsed_s": summary["elapsed_s"],
-            "bytes_per_page": None, "pages": per_page}
+            "guard": summary["guard"], "guard_import": summary.get("guard_import"), "pid": summary["pid"],
+            "elapsed_s": summary["elapsed_s"], "replay_ms": round(sum(r.get("ms", 0) for r in rows.values()), 3),
+            "bytes_per_page": round(evidence_bytes / len(terms), 1) if terms else None,
+            "evidence_bytes": evidence_bytes, "pages": per_page}
     return report
 
 

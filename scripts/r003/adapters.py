@@ -26,7 +26,9 @@ call the original and only read what crosses the boundary. Real call chain verif
 Recorder rule: in the normal path a recorder failure propagates (a page cannot succeed on an
 unrecorded path). Inside an error path the recorder must never replace the pipeline's own
 exception, so recorder errors there are collected in state["recorder_errors"] and attached to
-the terminal event instead.
+the terminal event instead. Requests are settled at the terminal: state["flush_requests"] runs
+right before it and closes every open request (skipped, or aborted in flight with the same
+request_id+attempt), so a late dispatch can never leave a begin unanswered.
 """
 import base64
 import hashlib
@@ -112,7 +114,8 @@ def install(pipe, recorder):
     outer = pipe.paddlex_pipeline
     px = getattr(outer, "_pipeline", None) or outer
     rec = recorder
-    state = {"raw_layout_count": 0, "crop_to_region": {}, "specs": {}, "q": 0, "recorder_errors": []}
+    state = {"raw_layout_count": 0, "crop_to_region": {}, "specs": {}, "q": 0, "recorder_errors": [],
+             "late_hooks": 0}
     undo = []
     tl = threading.local()
     pending = {}      # (image bytes, query) → [[request_id, attempt, last_state], …]
@@ -157,13 +160,17 @@ def install(pipe, recorder):
             before = len(layout_det_res.get("boxes", []))
             ids = [f"b{i}" for i in range(before)]
             raw = state["raw_layout_count"]
+            # filter_overlap_boxes deep-copies its argument, so this dict is the very `layout_det_res`
+            # the final result carries (uniform pages were cleared in place before this call).
+            carried = {"result": {"input_path": None, "page_index": layout_det_res.get("page_index"),
+                                  "boxes": [jsonable(b) for b in layout_det_res.get("boxes", [])],
+                                  "warp_params": jsonable(layout_det_res.get("warp_params"))}}
             if before == 0:
                 out = original(layout_det_res, mode)
                 reason = "layout_model_returned_no_boxes" if raw == 0 else "uniform_page_cleared_boxes"
                 rec.event("select", "skipped", reason=reason,
                           objects=[(canonical({"boxes_in": 0, "raw_layout_count": raw}), "layout", "json"),
-                                   (canonical({"input_path": None, "page_index": out.get("page_index"), "boxes": [],
-                                               "warp_params": jsonable(out.get("warp_params"))}), "layout", "json")])
+                                   (canonical(carried), "layout", "json")])
                 return out
             rec.event("select", "begin", regions=ids)
             out = original(layout_det_res, mode)
@@ -173,7 +180,8 @@ def install(pipe, recorder):
             kept = {"input_path": None, "page_index": out.get("page_index"),
                     "boxes": [jsonable(b) for b in out.get("boxes", [])],
                     "warp_params": jsonable(out.get("warp_params"))}
-            objects = [(canonical(summary), "layout", "json"), (canonical(kept), "layout", "json")]
+            objects = [(canonical(summary), "layout", "json"), (canonical(carried), "layout", "json"),
+                       (canonical(kept), "layout", "json")]
             if after == 0:
                 rec.event("select", "skipped", regions=ids, reason="all_boxes_dropped_by_overlap_filter", objects=objects)
             else:
@@ -312,17 +320,21 @@ def install(pipe, recorder):
         return specs
 
     async def on_request(request):
+        if rec.closed:                                  # page attempt already sealed by its terminal
+            state["late_hooks"] += 1
+            return
         encoded, text = _key_of(request.content)
         history = pending.get((encoded, text))
         if not history:
             raise RecorderError("HTTP request without a registered spec")
-        if history[-1][2] == "error":          # SDK retry of the same body: a new attempt, same request
-            rid = history[-1][0]
-            attempt = history[-1][1] + 1
-            history.append([rid, attempt, "open"])
-            spec = dict(state["specs"][(rid, 1)])
-            spec["attempt"] = attempt
-            state["specs"][(rid, attempt)] = spec
+        last = history[-1]
+        if last[2] == "error" or (last[2] == "open" and rec.request_parent(last[0], last[1]) is not None):
+            # SDK retry of the same body: after an error response, or after a transport failure
+            # that produced no response at all. A new attempt of the same request.
+            history.append([last[0], last[1] + 1, "open"])
+            spec = dict(state["specs"][(last[0], 1)])
+            spec["attempt"] = last[1] + 1
+            state["specs"][(last[0], last[1] + 1)] = spec
         rid, attempt, _ = history[-1]
         region = req_region.get(rid)
         rec.set_stage("request")
@@ -331,6 +343,9 @@ def install(pipe, recorder):
                            (encoded, "encoded_image", "png")])
 
     async def on_response(response):
+        if rec.closed:
+            state["late_hooks"] += 1
+            return
         await response.aread()
         encoded, text = _key_of(response.request.content)
         rid, attempt, _ = pending[(encoded, text)][-1]
@@ -356,38 +371,41 @@ def install(pipe, recorder):
     undo.append(lambda: http.event_hooks["request"].remove(on_request))
     undo.append(lambda: http.event_hooks["response"].remove(on_response))
 
-    def collect_call(original):
-        def wrapped(futures):
-            try:
-                return original(futures)
-            except Exception as exc:
-                rec.set_stage("response")
-                for history in pending.values():
-                    for entry in history:
-                        if entry[2] == "open":
-                            entry[2] = "error"
-                            rid, attempt = entry[0], entry[1]
-                            parent = rec.request_parent(rid, attempt)
-                            region = req_region.get(rid)
-                            regions = [region] if region else []
-                            payload = (repr(exc).encode("utf8"), "error", "utf8")
-                            if parent is not None:                 # on the wire when the batch failed
-                                guarded(lambda: rec.event(
-                                    "response", "error", regions=regions, request_id=rid, attempt=attempt,
-                                    parents=[parent], reason="aborted_in_flight: " + type(exc).__name__,
-                                    failure_stage="response", objects=[payload]))
-                            else:                                   # registered but never sent
-                                guarded(lambda: rec.event(
-                                    "request", "skipped", regions=regions, request_id=rid, attempt=attempt,
-                                    reason="aborted_before_send: " + type(exc).__name__, objects=[payload]))
-                raise
-        return wrapped
+    def flush_requests(error_text):
+        """Called right before the terminal: no request may stay open once the attempt is sealed.
+
+        Requests the SDK registered but never dispatched are `request/skipped`; requests that were
+        on the wire when the page gave up are `response/error` with the same request_id+attempt as
+        their begin, so V still sees every begin answered. Hooks firing after the terminal are only
+        counted (state["late_hooks"]).
+        """
+        rec.set_stage("response")
+        error_type = error_text.split(":", 1)[0] if error_text else "page attempt ended"
+        for history in pending.values():
+            for entry in history:
+                if entry[2] != "open":
+                    continue
+                entry[2] = "error"
+                rid, attempt = entry[0], entry[1]
+                parent = rec.request_parent(rid, attempt)
+                region = req_region.get(rid)
+                regions = [region] if region else []
+                payload = ((error_text or "page attempt ended").encode("utf8"), "error", "utf8")
+                if parent is not None:                     # dispatched, no answer before the terminal
+                    guarded(lambda: rec.event(
+                        "response", "error", regions=regions, request_id=rid, attempt=attempt,
+                        parents=[parent], reason="aborted_in_flight: " + error_type,
+                        failure_stage="response", objects=[payload]))
+                else:                                       # registered but never dispatched
+                    guarded(lambda: rec.event(
+                        "request", "skipped", regions=regions, request_id=rid, attempt=attempt,
+                        reason="aborted_before_send: " + error_type, objects=[payload]))
 
     pred.__dict__["_hd_original_process"] = pred.process
     pred.__dict__["_hd_original_specs"] = pred._doc_vlm_genai_build_request_specs
     patch(pred, "process", process_call)
     patch(pred, "_doc_vlm_genai_build_request_specs", specs_call)
-    patch(pred, "_doc_vlm_genai_collect_responses", collect_call(pred._doc_vlm_genai_collect_responses))
+    state["flush_requests"] = flush_requests
 
     def uninstall():
         for step in reversed(undo):

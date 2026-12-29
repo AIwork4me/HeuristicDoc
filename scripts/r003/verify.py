@@ -4,7 +4,8 @@ Checks (all must pass before any comparison is computed):
   seal ↔ manifest ↔ events ↔ objects digests; every object file present, no extras, hash = name;
   schema of every event; seq/event_id monotonic and unique; parents exist in the same page+trial;
   region references declared earlier; request/response pairing by request_id+attempt;
-  exactly one terminal per page attempt, last in its stream.
+  exactly one terminal per page attempt, last in its stream;
+  the text consumed at parse equals the last response recorded per region (a re-sealed swap fails here).
 """
 import json
 from collections import Counter, defaultdict
@@ -145,7 +146,30 @@ def verify(run_dir, schema):
             problems.append(f"{page}t{trial}: request {rid} attempts {sorted(attempts)} not contiguous from 1")
     if sorted(terminal_of) != sorted(stream_end):
         problems.append("some page attempts have no terminal event")
-    from_manifest = sorted(({k: v for k, v in t.items() if k != "source"} for t in manifest["terminals"]),
+    # ---- stage binding: the text consumed at parse is the last response recorded per region -----
+    # Digests cannot see a re-sealed swap of two blocks of one page; this binding can.
+    last_ok = defaultdict(dict)
+    for ev in events:
+        if ev["stage"] == "response" and ev["state"] == "ok":
+            for obj in ev["objects"]:
+                if obj["role"] == "raw_response" and obj["format"] == "utf8":
+                    for region in ev["regions"]:
+                        last_ok[(ev["page_id"], ev["trial"])][region] = obj["sha256"]
+    for ev in events:
+        if ev["stage"] != "parse" or ev["state"] != "ok":
+            continue
+        for obj in ev["objects"]:
+            if obj["role"] != "raw_response" or obj["format"] != "json":
+                continue
+            consumed = json.loads((run_dir / "objects" / obj["sha256"]).read_bytes().decode("utf8")).get("raw_results", {})
+            recorded = last_ok.get((ev["page_id"], ev["trial"]), {})
+            for region, text in sorted(consumed.items()):
+                if region not in recorded:
+                    problems.append(f"{ev['event_id']}: region {region} consumed at parse has no recorded response")
+                elif digest((text or "").encode("utf8")) != recorded[region]:
+                    problems.append(f"{ev['event_id']}: response recorded for {region} is not the text consumed at parse")
+            counts["parse_bindings"] += len(consumed)
+    from_manifest = sorted(({k: v for k, v in t.items() if k not in ("source", "reason")} for t in manifest["terminals"]),
                            key=lambda t: (t["page_id"], t["trial"]))
     from_events = sorted(({"page_id": k[0], "trial": k[1], "event_id": v, "state": seen_ids[v]["state"],
                            "failure_stage": seen_ids[v].get("failure_stage")} for k, v in terminal_of.items()),
