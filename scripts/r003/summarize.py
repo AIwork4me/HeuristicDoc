@@ -287,7 +287,7 @@ def cache_hits(audit_full, audits):
     out = {}
     full = (audit_full or {}).get("official_r002", {})
     if full.get("cache_hits"):
-        ch = full["cache_hits"]
+        ch = full["cache_hits"]                        # attached by _main() from the full log's audit report
         rows = [{k: r.get(k) for k in ("hit_ordinal", "id_task", "n_tokens", "n_past", "sim", "sim_best", "f_keep",
                                        "peval_tokens", "eval_tokens", "outcome", "exc_code", "kind", "candidates",
                                        "match_ordinal", "match_gap_requests", "match_dt_s", "page_index",
@@ -300,7 +300,9 @@ def cache_hits(audit_full, audits):
                                 "old_time_window_heuristic": {"after_exception_within_5s": full.get("full_cache_hits_after_exception_within_5s"),
                                                              "not_preceded_by_exception": full.get("full_cache_hits_not_preceded_by_exception")}}
     for name, a in (audits or {}).items():
-        ch = (a.get("cache_hits") or {})
+        if name == "official_r002":
+            continue                                            # the full ledger above, not the per-audit summary
+        ch = (a.get("cache_hits") or {})                        # audits() already flattens summary + episodes
         if ch.get("summary") and ch["summary"].get("hits"):
             out[name] = {"summary": ch["summary"], "episodes": ch.get("exception_episodes")}
     return out
@@ -369,7 +371,7 @@ def robustness(runs_dir):
         d = _j(f)
         out["real_pixels"] = {"original_run": d["original_run"], "variant_run": d["variant_run"], "iou_min": d["iou_min"],
                               "rule": d["rule"], "summary": d["summary"],
-                              "groups": [{"orig": g["orig"], "variants": g["variants"]} for g in d["groups"]]}
+                              "groups": [{"stem_index": g["stem_index"], "orig": g["orig"], "variants": g["variants"]} for g in d["groups"]]}
     return out
 
 
@@ -380,7 +382,7 @@ def audits(runs_dir):
             a = _j(d / "audit.json")
             log = a.get("log", {})
             vram = a.get("vram", {})
-            hits = a.get("cache_hits") or {}
+            hits = (a.get("log") or {}).get("cache_hits") or {}
             out[d.name] = {"run": a.get("run"), "status": a.get("status"), "pages": a.get("pages"),
                            "log": {k: log.get(k) for k in LOG_KEYS},
                            "cache_hits": {"summary": hits.get("summary"),
@@ -574,7 +576,7 @@ def _main(a):
                                          "pages_ms": {k: fa.get("pages", {}).get(k) for k in (
                                              "attempts", "errors", "p50_ok_ms", "p95_ok_ms", "p50_all_ms", "p95_all_ms", "fail_ms_total")},
                                          "vram": {k: v for k, v in fa.get("vram", {}).items() if k != "samples"} if isinstance(fa.get("vram"), dict) else None,
-                                         "cache_hits": fa.get("cache_hits"), "hit_without_image_then_released": fa.get("log", {}).get("hit_without_image_then_released"),
+                                         "cache_hits": fa.get("log", {}).get("cache_hits"), "hit_without_image_then_released": fa.get("log", {}).get("hit_without_image_then_released"),
                                          "exception_task_id_gaps": fa.get("log", {}).get("exception_task_id_gaps"),
                                          "full_cache_hits_after_exception_within_5s": fa.get("log", {}).get("full_cache_hits_after_exception_within_5s"),
                                          "full_cache_hits_not_preceded_by_exception": fa.get("log", {}).get("full_cache_hits_not_preceded_by_exception")}
