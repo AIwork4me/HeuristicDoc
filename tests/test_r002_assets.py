@@ -1,6 +1,7 @@
 """Exercise acquisition and offline integrity checks without any real model assets."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -17,6 +18,8 @@ class AssetTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name) / "models" / "r002"
         self.lock = self.out / "lock.json"
+        self.endpoints = []
+        self.enterContext(patch.dict(os.environ)).pop("HF_ENDPOINT", None)
         cache = Path(tmp.name) / "cache"
         cache.mkdir()
         self.refs = {}
@@ -36,7 +39,7 @@ class AssetTests(unittest.TestCase):
         def url(repo_id, filename, revision, endpoint):
             rel = next(key for key in pins if Path(key).name == filename)
             self.assertEqual((repo_id, revision), pins[rel][:2])
-            self.assertEqual(endpoint, "https://huggingface.co")
+            self.endpoints.append(endpoint)
             return rel
 
         hub = SimpleNamespace(hf_hub_url=url,
@@ -48,12 +51,34 @@ class AssetTests(unittest.TestCase):
     def test_download_then_offline(self):
         data = assets.fetch(self.out)
         self.assertEqual(data["precision"], "BF16")
+        self.assertEqual(data["endpoint"], "https://huggingface.co")
+        self.assertEqual(set(self.endpoints), {"https://huggingface.co"})
         self.assertEqual(len(data["files"]), 5)
         with patch.dict(sys.modules, {"huggingface_hub": None}):
             self.assertEqual(data, assets.fetch(self.out, offline=True))
             self.assertEqual(data, assets.fetch(self.out))
             with self.assertRaises(ValueError):
                 assets.fetch(self.out.parent / "absent", offline=True)
+
+    def test_mirror_endpoint_is_recorded_and_still_verified(self):
+        mirror = "https://hf-mirror.com/"
+        with patch.dict(os.environ, {"HF_ENDPOINT": mirror}):
+            data = assets.fetch(self.out)
+            self.assertEqual(set(self.endpoints), {"https://hf-mirror.com"})
+            self.assertEqual(data["endpoint"], "https://hf-mirror.com")
+            self.assertEqual(data, assets.fetch(self.out, offline=True))
+        self.assertEqual(data, assets.fetch(self.out, offline=True))
+        # A mirror still cannot pass a substituted model through the pinned digest.
+        rel = next(name for name in data["files"] if "1.8-GGUF.gguf" in name)
+        (self.out / rel).write_bytes(b"substituted model")
+        with self.assertRaisesRegex(ValueError, "Official SHA-256"):
+            assets.fetch(self.out)
+        for value in ("http://plain.example", "https://", "https://hub.example/path", "file:///tmp"):
+            with self.subTest(value=value), patch.dict(os.environ, {"HF_ENDPOINT": value}):
+                target = self.out.parent / "rejected"
+                with self.assertRaises(ValueError):
+                    assets.fetch(target)
+                self.assertFalse(target.exists())
 
     def test_unverifiable_commit_or_blob_never_installs(self):
         ref = self.refs["layout/inference.yml"]
