@@ -81,6 +81,15 @@ def capture(run_dir):
         entry["events"] = run.get("events")
         entry["terminals"] = dict(Counter(t["state"] for t in run["terminals"] if t.get("source") != "warmup"))
         entry["recorder_notes"] = run.get("recorder_notes")
+        per_page = [r["recorder_overhead_ms"] for r in formal if r.get("recorder_overhead_ms") is not None]
+        by_pass = defaultdict(list)
+        for r in formal:
+            by_pass[r["trial"]].append(r.get("recorder_overhead_ms") or 0.0)
+        entry["recorder_overhead_ms"] = {
+            "mean_per_attempt": round(sum(per_page) / len(per_page), 1) if per_page else None,
+            "p50": _pct(per_page, 0.5), "max": round(max(per_page), 1) if per_page else None,
+            "sum_by_pass": {str(k): round(sum(v), 1) for k, v in sorted(by_pass.items())},
+            "note": "pass 1 includes writing every object once; later passes re-use the content-addressed objects"}
     return entry
 
 
@@ -117,6 +126,8 @@ def replay_groups(name, runs_dir):
     groups = [dict(common, mode="V", eligible=attempts, attempted=attempts,
                    matched=attempts if verify["ok"] else 0, mismatched=0, failed=0, unresolved=verify["problem_count"],
                    model_calls=0, network_calls=0, overhead=None, bytes_per_page=round(per_page_bytes, 1),
+                   requests=verify["counts"].get("requests", 0), http_attempts=verify["counts"].get("http_attempts", 0),
+                   requests_per_page=round(verify["counts"].get("requests", 0) / max(attempts, 1), 3),
                    problems=verify["problems"], counts=verify["counts"], roles=verify["roles"])]
     for mode, letter in (("assembly", "a"), ("response", "b")):
         if not compare or mode not in compare["modes"]:
@@ -148,6 +159,14 @@ def replay_groups(name, runs_dir):
     return groups
 
 
+LOG_KEYS = ("log_bytes", "request_starts", "image_encoded_requests", "releases", "requests_minus_image_encoded",
+            "full_cache_hits", "full_cache_hits_after_exception_within_5s", "full_cache_hits_not_preceded_by_exception",
+            "server_exceptions", "server_exception_code_500", "cancels", "cache_evictions", "warnings",
+            "request_starts_minus_releases", "task_id_monotonic")
+DAMAGES = ("delete-object", "corrupt-object", "swap-responses", "truncate-events", "truncate-failure",
+           "duplicate-id", "cross-page-ref", "tamper-seal", "tamper-manifest")
+
+
 def negative_controls(runs_dir):
     runs_dir = Path(runs_dir)
     out = []
@@ -156,7 +175,8 @@ def negative_controls(runs_dir):
             continue
         v = d.with_name(d.name + ".verify.json")
         report = _j(v) if v.is_file() else {}
-        out.append({"damage": d.name.split("-", 1)[1], "source_run": d.name.split("-", 1)[0],
+        what = next((x for x in DAMAGES if d.name.endswith("-" + x)), d.name)
+        out.append({"damage": what, "source_run": d.name[: -len(what) - 1],
                     "rejected": bool(report) and not report["ok"], "problems": report.get("problems", [])[:3]})
     amended = runs_dir / "amended"
     am = {"run": "amended", "present": amended.is_dir()}
@@ -182,12 +202,11 @@ def audits(runs_dir):
             log = a.get("log", {})
             vram = a.get("vram", {})
             out[d.name] = {"run": a.get("run"), "status": a.get("status"), "pages": a.get("pages"),
-                           "log": {k: log.get(k) for k in ("log_bytes", "request_starts", "image_encoded_requests",
-                                                           "releases", "requests_minus_image_encoded",
-                                                           "full_cache_hits_after_exception_within_5s",
-                                                           "full_cache_hits_not_preceded_by_exception",
-                                                           "request_starts_minus_releases", "task_id_monotonic")},
+                           "log": {k: log.get(k) for k in LOG_KEYS},
                            "exception_episodes": len(log.get("exception_episodes", [])),
+                           "pages_ms": {k: a.get("pages", {}).get(k) for k in ("attempts", "errors", "p50_ok_ms", "p95_ok_ms",
+                                                                               "p50_all_ms", "p95_all_ms", "fail_ms_total")
+                                        if isinstance(a.get("pages"), dict)},
                            "vram": {k: vram.get(k) for k in ("summary", "recomputed") if k in vram}
                            if isinstance(vram, dict) else vram}
     return out
@@ -252,21 +271,35 @@ def main(a):
     groups = []
     for n in a.replayed:
         groups.extend(replay_groups(n, runs_dir))
+    official = a.audit_full.get("official_r002", {})
+    examples = {n: c for n, c in caps.items() if c["source"] == "examples"}
     questions = [
         {"id": 1, "title": "3 blank Markdown pages", "label": a.q1,
-         "facts": failure_facts(runs_dir / a.failures_run),
+         "facts": [f for f in failure_facts(runs_dir / a.failures_run) if f["failure_stage"] == "assemble"],
+         "replay_A": next((g for g in groups if g["mode"] == "A" and g["run"] == a.failures_run), None),
          "basis": "b1-failures: layout boxes, select reasons, requests, responses, parsed blocks and final length per failed attempt; "
                   "classes: no boxes / recognised content empty / all blocks ignored by markdown_ignore_labels"},
         {"id": 2, "title": "2 PEG-500 pages", "label": a.q2,
          "facts": [f for f in failure_facts(runs_dir / a.failures_run) if f["failure_stage"] == "response"],
-         "replay": next((g for g in groups if g["mode"] == "B" and g["run"] == a.failures_run), None),
+         "server_log": a.audit_full.get("audit-" + a.failures_run, {}).get("log"),
+         "replay_B": next((g for g in groups if g["mode"] == "B" and g["run"] == a.failures_run), None),
          "basis": "per-attempt response errors recorded at the httpx hook; native retries unchanged; B must reproduce stage+error class"},
         {"id": 3, "title": "62 requests without image encoding in the R002 log", "label": a.q3,
-         "r002_full_log": a.audit_full.get("log") if a.audit_full else None,
+         "r002_full_log": official.get("log"), "r002_exception_episodes": official.get("exception_episodes"),
+         "same_crop_repeated": {n: {"server_log_mib": c["server_log_mib"], "requests": next(
+             (g["requests"] for g in groups if g["mode"] == "V" and g["run"] == n), None)} for n, c in examples.items()
+             if c["mode"] == "B1"},
+         "passes": {n: c["passes"] for n, c in examples.items()},
+         "audits": {k: v.get("log") for k, v in a.audit_full.items() if k != "official_r002"},
          "basis": "explicit llama.cpp marker 'need to evaluate at least 1 token' = full prompt-cache hit; denominators in audits"},
         {"id": 4, "title": "VRAM sampling gap and log level", "label": a.q4,
          "dxgi_enumeration": env_run["dxgi_enumeration"], "target": env_run["device"],
-         "basis": "DXGI re-enumerated at capture time (indices change between boots); gap audit in audits.<name>.vram"},
+         "official_vram": official.get("vram"),
+         "run_vram": {n: {"max_gap_ms": c["vram"].get("max_gap_ms"), "warnings": c["vram"].get("warnings"),
+                          "peak_mib": c["vram"].get("peak_dedicated_bytes")} for n, c in caps.items()},
+         "log_bytes_per_page": {n: round(c["server_log_mib"] * MIB / (c["attempts"] + c["warmup_pages"]))
+                                for n, c in caps.items() if c["server_log_mib"] is not None},
+         "basis": "DXGI re-enumerated at capture time (indices change between boots); gap audit in official_vram.recomputed"},
     ]
     report = {
         "task": "R003", "stage": "A/B replay", "status": a.status, "base_sha": a.base, "measured_sha": a.measured,
@@ -315,11 +348,10 @@ def _main(a):
     if a.full_audit and Path(a.full_audit).is_file():
         fa = _j(a.full_audit)
         a.audit_full["official_r002"] = {"run": fa.get("run"), "pages": fa.get("pages"), "status": fa.get("status"),
-                                         "log": {k: fa.get("log", {}).get(k) for k in (
-                                             "log_bytes", "request_starts", "image_encoded_requests", "releases",
-                                             "requests_minus_image_encoded", "full_cache_hits_after_exception_within_5s",
-                                             "full_cache_hits_not_preceded_by_exception", "request_starts_minus_releases")},
+                                         "log": {k: fa.get("log", {}).get(k) for k in LOG_KEYS},
                                          "exception_episodes": len(fa.get("log", {}).get("exception_episodes", [])),
+                                         "pages_ms": {k: fa.get("pages", {}).get(k) for k in (
+                                             "attempts", "errors", "p50_ok_ms", "p95_ok_ms", "p50_all_ms", "p95_all_ms", "fail_ms_total")},
                                          "vram": {k: v for k, v in fa.get("vram", {}).items() if k != "samples"} if isinstance(fa.get("vram"), dict) else None}
     return main(a)
 

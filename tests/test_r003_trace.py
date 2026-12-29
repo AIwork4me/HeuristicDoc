@@ -472,7 +472,9 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual((modes["A"]["model_calls"], modes["A"]["network_calls"]), (0, 0))
         self.assertEqual(results["negative_controls"]["damages_rejected"], 1)
         self.assertEqual([q["label"] for q in results["questions"]], ["已定位", "已定位", "证据不足", "已定位"])
-        self.assertEqual(len(results["questions"][0]["facts"]), 2)
+        self.assertEqual((len(results["questions"][0]["facts"]), len(results["questions"][1]["facts"])), (1, 1))  # blank / 500
+        self.assertEqual(results["questions"][0]["facts"][0]["final_md_bytes"], 0)
+        self.assertEqual(results["questions"][1]["facts"][0]["responses_error"], 3)
 
 
 class SandboxSubprocess(unittest.TestCase):
