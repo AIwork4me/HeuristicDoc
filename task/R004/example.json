@@ -1,0 +1,28 @@
+{
+  "schema": "hd.sim.example.v1",
+  "purpose": "judge_only_unit_fixture",
+  "render": {"width": 1000, "height": 1400, "coordinates": "pixel_edges"},
+  "table": {
+    "headers": ["项目", "金额（元）"],
+    "rows": [
+      {"id": "item_1", "name": "服务费", "minor": 1250, "visible": "12.50"},
+      {"id": "item_2", "name": "运费", "minor": 2000, "visible": "20.00"}
+    ],
+    "sum_minor": 3250,
+    "sum_text": "32.50",
+    "reading_order": ["item_1", "item_2", "total"]
+  },
+  "positive_pair": {
+    "variant": "pad_left_10pct",
+    "new_size": [1100, 1400],
+    "source_to_render": [[1, 0, 100], [0, 1, 0], [0, 0, 1]],
+    "same_semantics": true
+  },
+  "negative_pair": {
+    "variant": "negate_first_amount",
+    "replace": {"id": "item_1", "minor": -1250, "visible": "−12.50"},
+    "sum_minor": 750,
+    "sum_text": "7.50",
+    "same_semantics": false
+  }
+}

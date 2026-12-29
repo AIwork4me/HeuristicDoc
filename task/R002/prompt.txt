@@ -1,0 +1,1 @@
+先读本目录 TASK.md。定位并核验 AIwork4me/HeuristicDoc 的 R002 实验提交和原始证据。报告可复算、只能引用和缺失的项目，保留全部分母及运行失败。先复算已有数据，只补必要的最小实验。请把 PR、base、measured、head 与关键证据写进对应的 Markdown 正文，不要自行批准。
