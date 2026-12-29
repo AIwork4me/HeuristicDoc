@@ -139,7 +139,7 @@ def _fill_run(root, run, rec, pages):
                 {"j": 1, "label": "text", "bbox": [0, 20, 30, 40], "content": texts[1], "group_id": None, "quad": None,
                  "polygon_points": None, "image_path": None}]}, "parsed_blocks", "json")])
             md = NL.join(texts).encode()
-            js = canonical({"res": {"input_path": "X:/synthetic.png", "parsing_res_list": [
+            js = canonical({"res": {"input_path": "X:/synthetic.png", "width": 800, "height": 600, "parsing_res_list": [
                 {"block_label": "text", "block_bbox": [0, 0, 10, 10], "block_content": texts[0]},
                 {"block_label": "text", "block_bbox": [0, 20, 30, 40], "block_content": texts[1]}]}})
             rec.event("assemble", "ok", objects=[(md, "final_md", "utf8"), ({"markdown_keys": ["markdown_texts"]}, "order", "json"),
@@ -281,18 +281,33 @@ class IntegrityTests(unittest.TestCase):
             self.assertTrue(all("payload content differs" in p for p in report["problems"]))
 
     def test_amendment_reseals_and_leaves_original(self):
-        """An amended response is a new *input*: digests re-seal, V still names the edited binding, the
-        original run is untouched."""
+        """A legitimate amendment rebinds every record V checks, so the copy passes V; an inconsistent
+        edit (only the text) is still named; the original run is untouched."""
         dst, hits = tamper.amend(self.run, Path(self.tmp.name) / "amend", "p000", 1, "r0", "-42", "42")
         self.assertEqual(hits, 1)
         report = vf.verify(dst, SCHEMA)
-        self.assertFalse(report["ok"])
-        self.assertEqual(len(report["problems"]), 2, report["problems"])   # the edited response, both bindings
-        self.assertTrue(any("payload content differs" in p for p in report["problems"]))
-        self.assertTrue(any("not the text consumed at parse" in p for p in report["problems"]))
-        self.assertIn("amended", json.loads((dst / "manifest.json").read_text(encoding="utf8")))
+        self.assertTrue(report["ok"], report["problems"])
+        note = json.loads((dst / "manifest.json").read_text(encoding="utf8"))["amended"]
+        self.assertEqual(note["records_rebound"], {"response_payload": 1, "parse_raw_results": 1, "parsed_block_content": 1})
         self.assertNotEqual(digest((dst / "events.jsonl").read_bytes()), digest((self.run / "events.jsonl").read_bytes()))
+        self.assertNotEqual(digest((dst / "seal.json").read_bytes()), digest((self.run / "seal.json").read_bytes()))
+        self.assertEqual((dst / "judge" / "p000-t1.md").read_bytes(), (self.run / "judge" / "p000-t1.md").read_bytes())
         self.assertTrue(vf.verify(self.run, SCHEMA)["ok"])
+        # negative control: the first-round style edit (text only, payload left alone) must still fail
+        broken = tamper.copy_run(dst, Path(self.tmp.name) / "amend-broken")
+        events = tamper._events(broken)
+        e = next(x for x in events if x["page_id"] == "p000" and x["stage"] == "response" and x["state"] == "ok")
+        ref = next(o for o in e["objects"] if o["role"] == "raw_response" and o["format"] == "utf8")
+        old = next(o for x in tamper._events(self.run) if x["page_id"] == "p000" and x["stage"] == "response"
+                   and x["state"] == "ok" for o in x["objects"] if o["role"] == "raw_response" and o["format"] == "utf8")
+        (broken / "objects" / old["sha256"]).write_bytes((self.run / "objects" / old["sha256"]).read_bytes())
+        ref.update(sha256=old["sha256"], bytes=old["bytes"])
+        tamper._write_events(broken, events)
+        tamper._reseal(broken, events, {"damage": "text-only edit"})
+        bad = vf.verify(broken, SCHEMA)
+        self.assertFalse(bad["ok"])
+        self.assertTrue(any("payload content differs" in p for p in bad["problems"]), bad["problems"])
+        self.assertTrue(any("not the text consumed at parse" in p for p in bad["problems"]), bad["problems"])
 
 
 class FakeReal:
@@ -315,7 +330,8 @@ class FakeReal:
 
         @property
         def json(self):
-            return {"res": {"input_path": self.data["input_path"], "parsing_res_list": [
+            return {"res": {"input_path": self.data["input_path"], "width": self.data.get("width"),
+                            "height": self.data.get("height"), "parsing_res_list": [
                 {"block_label": b.label, "block_bbox": list(b.bbox), "block_content": b.content}
                 for b in self.data["parsing_res_list"]]}}
 
@@ -388,8 +404,12 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(rows_a["p001-t1"]["state"], "not_applicable")     # A cannot replay a response-stage failure
         self.assertEqual(rows_b["p001-t1"]["state"], "failed")
         self.assertEqual(rows_b["p001-t1"]["failure_stage"], "response")
-        self.assertIn("http 500", rows_b["p001-t1"]["reason"])             # rebuilt from the error events only
-        self.assertNotIn("Error code: 500", rows_b["p001-t1"]["reason"])   # the live terminal text never reached B
+        self.assertEqual(rows_b["p001-t1"]["failure_origin"], "error_events")
+        # rebuilt from the granted error events in the SDK's own message format; the body here is not JSON,
+        # so the SDK text is the bare "Error code: 500" — identical to the live terminal's reason
+        self.assertEqual(rows_b["p001-t1"]["reason"], "RuntimeError: Exception from the 'vlm' worker: Error code: 500")
+        trace_b = json.loads((Path(self.tmp.name) / "response/input/trace.json").read_text())
+        self.assertNotIn("reason", trace_b["pages"][1]["terminal"])        # the live terminal text never reached B
         self.assertEqual((sa["model_calls"], sa["network_calls"]), (0, 0))
 
     def test_assemble_stage_failure_is_reproduced(self):
@@ -409,11 +429,17 @@ class ReplayTests(unittest.TestCase):
         for mode, m in report["modes"].items():
             self.assertEqual((m["eligible"], m["matched"], m["mismatched"], m["unresolved"]), (2, 2, 0, 0), m["pages"])
             self.assertEqual((m["reference_failures"], m["reference_failures_reproduced"], m["replay_failed"]), (1, 1, 1))
+            # the matched count is two different things: a byte-identical rebuild and a reproduced failure
+            self.assertEqual((m["rebuilt_identical"], m["failure_reproduced_replayed_path"],
+                              m["failure_rebuilt_from_error_events"], m["failure_reason_identical"]), (1, 1, 0, 1))
+            failed = next(p for p in m["pages"] if p["reference"] == "error")
+            self.assertEqual((failed["failure_origin"], failed["reason_identical"]), ("replayed_path", True))
 
     def test_amended_copy_changes_output(self):
-        """Anti-cheat: one digit of one response changed legitimately → the replayed output changes."""
+        """Anti-cheat: one digit of one response changed legitimately → V passes and the replayed output changes."""
         dst, hits = tamper.amend(self.run, Path(self.tmp.name) / "amended", "p000", 1, "r0", "-42", "42")
         self.assertEqual(hits, 1)
+        self.assertTrue(vf.verify(dst, SCHEMA)["ok"])                     # a legal new input, not a damaged copy
         self._replay("response", name="base")
         self._replay("response", run=dst, name="am")
         self.assertEqual((Path(self.tmp.name) / "base/out/out/p000-t1.md").read_bytes(), ("Total -42 items" + NL + "Second block").encode())
@@ -423,6 +449,20 @@ class ReplayTests(unittest.TestCase):
         b = report["modes"]["response"]
         self.assertEqual((b["matched"], b["mismatched"], b["unresolved"]), (1, 1, 0), b["pages"])
         self.assertEqual([p["result"] for p in b["pages"] if p["page_id"] == "p000-t1"], ["parse"])
+        # A replays from the rebound parsed block and must change the same way
+        self._replay("assembly", run=dst, name="am-a")
+        self.assertEqual((Path(self.tmp.name) / "am-a/out/out/p000-t1.md").read_bytes(), ("Total 42 items" + NL + "Second block").encode())
+
+    def test_sdk_error_text_formats(self):
+        """The replay rebuilds openai 3.76.1's message from the recorded body; nothing else is needed."""
+        body = json.dumps({"error": {"code": 500, "message": "The model produced output that does not match the "
+                                                               "expected peg-native format", "type": "server_error"}}).encode()
+        self.assertEqual(rp.sdk_status_error_text(500, body),
+                         "Error code: 500 - The model produced output that does not match the expected peg-native format")
+        self.assertEqual(rp.sdk_status_error_text(503, b"Service Unavailable"), "Error code: 503")   # not JSON → bare code
+        self.assertEqual(rp.sdk_status_error_text(500, b'{"message": "x"}'), "Error code: 500 - x")      # body is the error
+        self.assertEqual(rp.sdk_transport_error_text("ReadTimeout"), "Request timed out.")
+        self.assertEqual(rp.sdk_transport_error_text("ConnectError"), "Connection error.")
 
     def test_compare_judge(self):
         from scripts.r003 import compare as cmp
@@ -433,6 +473,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual((a["matched"], a["mismatched"], a["unresolved"], a["ineligible_reference"]), (1, 0, 0, 1), a)
         self.assertEqual((b["matched"], b["mismatched"], b["unresolved"]), (2, 0, 0), b)
         self.assertEqual(b["reference_failures_reproduced"], 1)
+        self.assertEqual((b["rebuilt_identical"], b["failure_rebuilt_from_error_events"], b["failure_reason_identical"]), (1, 1, 1))
         ok, diffs = cmp.twice_consistent(Path(self.tmp.name) / "assembly/out", Path(self.tmp.name) / "assembly/out")
         self.assertTrue(ok, diffs)
 

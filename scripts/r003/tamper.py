@@ -122,16 +122,35 @@ def damage(run, out, what, page=None):
     return dst
 
 
-def amend(run, out, page, trial, region, find, replace):
-    """Change one raw response of one region, then legitimately rebuild manifest and seal.
+def _put_object(dst, data):
+    """Write an object into the copy's store (content-addressed) and return its reference fields."""
+    sha = digest(data)
+    (dst / "objects" / sha).write_bytes(data)
+    return sha, len(data)
 
-    The judge's reference outputs are copied along, so a replay of the amended input can be compared
-    with what the unamended run produced."""
+
+def amend(run, out, page, trial, region, find, replace):
+    """Change one raw response of one region legitimately, then rebuild manifest and seal.
+
+    Every record that V binds to that text is rebuilt consistently, in this order: the text recorded
+    with the response, the response payload's `content`, the text the parse consumed (`raw_results`)
+    and the parsed block's `content`. The copy is therefore a new, self-consistent *input* that
+    passes V (the first-round version edited only the text and V rightly rejected it). The judge's
+    finished outputs (final_md / final_json objects and judge/) are left exactly as the unamended
+    run produced them, so a replay of the amended input can be compared with that reference and with
+    the expected substitution. The source run is never touched.
+
+    Returns (dst, hits) where hits counts the response events that carried `find`.
+    """
     dst = copy_run(run, out, keep_outputs=True)
     events = _events(dst)
-    hit = 0
+    hit, old_text, new_text = 0, None, None
+
+    def same(e):
+        return e["page_id"] == page and e["trial"] == trial
+
     for e in events:
-        if e["page_id"] != page or e["trial"] != trial or e["stage"] != "response" or e["state"] != "ok":
+        if not same(e) or e["stage"] != "response" or e["state"] != "ok":
             continue
         if region and region not in e["regions"]:
             continue
@@ -139,15 +158,42 @@ def amend(run, out, page, trial, region, find, replace):
             if ref["role"] == "raw_response" and ref["format"] == "utf8":
                 text = (dst / "objects" / ref["sha256"]).read_bytes().decode("utf8")
                 if find in text:
-                    data = text.replace(find, replace, 1).encode("utf8")
-                    (dst / "objects" / digest(data)).write_bytes(data)
-                    ref.update(sha256=digest(data), bytes=len(data))
+                    old_text, new_text = text, text.replace(find, replace, 1)
+                    ref["sha256"], ref["bytes"] = _put_object(dst, new_text.encode("utf8"))
                     hit += 1
                     break
         if hit:
+            for ref in e["objects"]:
+                if ref["role"] == "raw_response" and ref["format"] == "json":
+                    payload = json.loads((dst / "objects" / ref["sha256"]).read_bytes().decode("utf8"))
+                    payload["choices"][0]["message"]["content"] = new_text
+                    ref["sha256"], ref["bytes"] = _put_object(dst, canonical(payload))
             break
     if not hit:
         raise ValueError("text not found in any response of the page")
+    bound = {"response_payload": 1, "parse_raw_results": 0, "parsed_block_content": 0}
+    for e in events:
+        if not same(e) or e["stage"] != "parse" or e["state"] != "ok":
+            continue
+        for ref in e["objects"]:
+            if ref["role"] == "raw_response" and ref["format"] == "json":
+                raw = json.loads((dst / "objects" / ref["sha256"]).read_bytes().decode("utf8"))
+                if raw.get("raw_results", {}).get(region) == old_text:
+                    raw["raw_results"][region] = new_text
+                    ref["sha256"], ref["bytes"] = _put_object(dst, canonical(raw))
+                    bound["parse_raw_results"] += 1
+            elif ref["role"] == "parsed_blocks":
+                blocks = json.loads((dst / "objects" / ref["sha256"]).read_bytes().decode("utf8"))
+                lst = blocks["parsing_res_list"]
+                lst = lst[0] if lst and isinstance(lst[0], list) else lst
+                for b in lst:
+                    if f"r{b['j']}" == region and b.get("content") == old_text:
+                        b["content"] = new_text
+                        bound["parsed_block_content"] += 1
+                ref["sha256"], ref["bytes"] = _put_object(dst, canonical(blocks))
+    note = {"page": page, "trial": trial, "region": region, "find": find, "replace": replace,
+            "source_run": Path(run).name, "response_events": hit, "records_rebound": bound,
+            "judge_outputs": "unchanged copies of the unamended run (reference for the judge, not an input)"}
     _write_events(dst, events)
-    _reseal(dst, events, {"page": page, "trial": trial, "region": region, "find": find, "replace": replace})
+    _reseal(dst, events, note)
     return dst, hit

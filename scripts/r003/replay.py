@@ -36,11 +36,44 @@ REPLAYABLE_FAILURES = {"assembly": {"assemble", "serialize"},          # A start
 
 
 class ReplayedFailure(Exception):
-    """The replayed path failed exactly where the live path failed."""
+    """The replayed path failed exactly where the live path failed.
 
-    def __init__(self, stage, reason):
+    origin = "replayed_path": the real assembly/serialization code produced the failing output and
+    the harness raised the live check's counterpart (e.g. Blank Markdown).
+    origin = "error_events": no pipeline code ran; the exception the live VLM worker surfaced is
+    rebuilt from the granted response/error events alone (see sdk_status_error_text).
+    """
+
+    def __init__(self, stage, reason, origin="replayed_path"):
         super().__init__(reason)
-        self.stage, self.reason = stage, reason
+        self.stage, self.reason, self.origin = stage, reason, origin
+
+
+def sdk_status_error_text(status, body):
+    """openai 3.76.1 `_parse_status_error_response`, applied to the recorded error body:
+    "Error code: <status>" plus " - <error.message>" when the body is JSON with that field."""
+    text = body.decode("utf8", "replace").strip() if isinstance(body, bytes) else str(body).strip()
+    msg = f"Error code: {status}"
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if isinstance(data, dict):
+        error = data.get("error", data)
+        message = error.get("message") if isinstance(error, dict) else None
+        if isinstance(message, str) and message:
+            msg += f" - {message}"
+    return msg
+
+
+SDK_TRANSPORT_MESSAGES = {"TimeoutException": "Request timed out."}     # openai APITimeoutError
+SDK_TRANSPORT_DEFAULT = "Connection error."                              # openai APIConnectionError
+
+
+def sdk_transport_error_text(exc_name, timeout_names=("Timeout",)):
+    """openai wraps httpx2.TimeoutException as APITimeoutError('Request timed out.'), every other
+    transport exception as APIConnectionError('Connection error.')."""
+    return "Request timed out." if any(n in exc_name for n in timeout_names) else "Connection error."
 
 
 def _kind(role, obj):
@@ -115,7 +148,12 @@ def prepare(run_dir, out_dir, mode, source=None):
                         bundle["responses"][region] = take(ref)
                 elif ref["role"] == "error" and ev["stage"] == "response":
                     for region in ev["regions"]:
-                        bundle["response_errors"].setdefault(region, []).append({"attempt": ev["attempt"], "reason": ev.get("reason")})
+                        reason = ev.get("reason") or ""
+                        entry = {"attempt": ev["attempt"], "reason": reason}
+                        if reason.startswith("http "):
+                            entry["status"] = int(reason[5:].split(":", 1)[0])
+                            entry["body_sha"] = take(ref)               # the full error body the SDK saw
+                        bundle["response_errors"].setdefault(region, []).append(entry)
                 else:
                     excluded[ref["role"] + "(unused)"] += 1
         pages.append(bundle)
@@ -171,15 +209,23 @@ def replay_response(bundle, objects_dir, real):
     P, R = real
     terminal = bundle["terminal"]
     if terminal["state"] == "error" and terminal.get("failure_stage") == "response":
-        # The batch failed on its last recorded HTTP error; the pipeline's VLM worker wraps that
-        # exception unchanged, which is what the page attempt surfaces. Aborted requests are
-        # consequences, not the cause: take the first region whose own attempts failed.
-        cause = next((errs[-1]["reason"] for errs in bundle["response_errors"].values()
-                      if not errs[-1]["reason"].startswith("aborted_")), None)
-        if cause is None:
-            errors = list(bundle["response_errors"].values())
+        # The batch failed on a recorded HTTP/transport error; the pipeline's VLM worker wraps the
+        # SDK exception unchanged ("Exception from the 'vlm' worker: <SDK message>"), which is what
+        # the page attempt surfaces. Aborted requests are consequences, not the cause: the cause is
+        # the first region whose own attempts failed, rebuilt with the SDK's own message format.
+        errors = list(bundle["response_errors"].values())
+        failing = [errs for errs in errors if not errs[-1]["reason"].startswith("aborted_")]
+        if failing:
+            last = failing[0][-1]
+            if last["reason"].startswith("transport:"):
+                cause = sdk_transport_error_text(last["reason"].split(":", 1)[1].strip())
+            elif "body_sha" in last:
+                cause = sdk_status_error_text(last["status"], (objects_dir / last["body_sha"]).read_bytes())
+            else:
+                cause = last["reason"]
+        else:
             cause = errors[0][-1]["reason"] if errors else ""
-        raise ReplayedFailure("response", f"RuntimeError: Exception from the 'vlm' worker: {cause}")
+        raise ReplayedFailure("response", f"RuntimeError: Exception from the 'vlm' worker: {cause}", "error_events")
     header = _load(objects_dir, bundle["header_sha"])
     settings = _load(objects_dir, bundle["settings_sha"])
     transform = _load(objects_dir, bundle["transform_sha"])
@@ -262,14 +308,14 @@ def execute(pruned_dir, out_dir, mode, real=None, sandbox=True):
             try:
                 fn = replay_assembly if mode == "assembly" else replay_response
                 md, js, parsed = fn(bundle, pruned_dir / "objects", real)
-                if not md.strip():
-                    raise ReplayedFailure("assemble", "ValueError: Blank Markdown")
+                if not md.strip():                                  # the live check in r002_baseline.render
+                    raise ReplayedFailure("assemble", "ValueError: Blank Markdown", "replayed_path")
                 (out_dir / "out" / f"{pid}.md").write_bytes(md)
                 (out_dir / "out" / f"{pid}.json").write_bytes(js)
                 row.update(state="ok", md_sha256=digest(md), json_sha256=digest(js), md_bytes=len(md),
                            parsed_sha256=digest(canonical(parsed)))
             except ReplayedFailure as exc:
-                row.update(state="failed", failure_stage=exc.stage, reason=exc.reason)
+                row.update(state="failed", failure_stage=exc.stage, reason=exc.reason, failure_origin=exc.origin)
                 (out_dir / "out" / f"{pid}.error").write_text(f"{exc.stage}\t{exc.reason}\n", encoding="utf8")
             except guard.Blocked as exc:
                 row.update(state="blocked", reason=f"sandbox blocked: {exc}"[:300])

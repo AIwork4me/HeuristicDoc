@@ -143,10 +143,23 @@ def compare(reference_run, assembly_out=None, response_out=None):
                 per_page.append({"page_id": pid, "result": "not_applicable", "reference": ref["state"],
                                  "replay": row["state"], "replay_ms": row.get("ms")})
                 continue
-            per_page.append({"page_id": pid, "result": verdict, "reference": ref["state"],
-                             "replay": row["state"], "replay_ms": row.get("ms")})
+            page = {"page_id": pid, "result": verdict, "reference": ref["state"],
+                    "replay": row["state"], "replay_ms": row.get("ms")}
+            if ref["state"] == "error" and verdict == "match":
+                # A reproduced failure is one of two different things; keep them apart.
+                page["failure_origin"] = row.get("failure_origin", "unknown")
+                page["reason_identical"] = (row.get("reason") or "") == (ref.get("reason") or "")
+            per_page.append(page)
             if verdict == "match":
                 counts["matched"] += 1
+                if ref["state"] == "ok":
+                    counts["rebuilt_identical"] += 1
+                elif row.get("failure_origin") == "error_events":
+                    counts["failure_rebuilt_from_error_events"] += 1
+                else:
+                    counts["failure_reproduced_replayed_path"] += 1
+                if ref["state"] == "error" and (row.get("reason") or "") == (ref.get("reason") or ""):
+                    counts["failure_reason_identical"] += 1
             elif verdict in ("unresolved",) or row["state"] in ("unresolved", "blocked"):
                 counts["unresolved"] += 1
                 divergences[row["state"]] += 1
@@ -162,6 +175,10 @@ def compare(reference_run, assembly_out=None, response_out=None):
             "ineligible_reference": counts["ineligible_reference"], "not_attempted": counts["not_attempted"],
             "reference_failures": sum(1 for p in per_page if p.get("reference") == "error"),
             "reference_failures_reproduced": sum(1 for p in per_page if p["result"] == "match" and p["reference"] == "error"),
+            "rebuilt_identical": counts["rebuilt_identical"],
+            "failure_reproduced_replayed_path": counts["failure_reproduced_replayed_path"],
+            "failure_rebuilt_from_error_events": counts["failure_rebuilt_from_error_events"],
+            "failure_reason_identical": counts["failure_reason_identical"],
             "first_divergence": dict(divergences),
             "consistency_rate": round(counts["matched"] / counts["eligible"], 6) if counts["eligible"] else None,
             "replayable_coverage": round(counts["eligible"] / len(terms), 6) if terms else None,
