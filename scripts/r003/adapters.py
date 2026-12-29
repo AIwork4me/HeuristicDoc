@@ -115,7 +115,7 @@ def install(pipe, recorder):
     px = getattr(outer, "_pipeline", None) or outer
     rec = recorder
     state = {"raw_layout_count": 0, "crop_to_region": {}, "specs": {}, "q": 0, "recorder_errors": [],
-             "late_hooks": 0}
+             "late_hooks": 0, "transport_errors": 0}
     undo = []
     tl = threading.local()
     pending = {}      # (image bytes, query) → [[request_id, attempt, last_state], …]
@@ -370,6 +370,37 @@ def install(pipe, recorder):
     http.event_hooks["response"].append(on_response)
     undo.append(lambda: http.event_hooks["request"].remove(on_request))
     undo.append(lambda: http.event_hooks["response"].remove(on_response))
+
+    # ---- transport: a request that never got a response (refused, reset, timeout) ---------------
+    # httpx has no hook for transport exceptions; the SDK turns them into APIConnectionError /
+    # APITimeoutError and the worker wraps that. Wrap the transport so the attempt is answered by a
+    # `response/error` carrying the transport exception's class, then re-raise the original exception.
+    real_transport = http._transport
+
+    class TransportProxy:
+        def __getattr__(self, name):
+            return getattr(real_transport, name)
+
+        async def handle_async_request(self, request):
+            try:
+                return await real_transport.handle_async_request(request)
+            except Exception as exc:
+                if not rec.closed:
+                    encoded, text = _key_of(request.content)
+                    history = pending.get((encoded, text))
+                    if history and history[-1][2] == "open":
+                        rid, attempt, _ = history[-1]
+                        history[-1][2] = "error"
+                        region = req_region.get(rid)
+                        parent = rec.request_parent(rid, attempt)
+                        guarded(lambda: rec.event(
+                            "response", "error", regions=[region] if region else [], request_id=rid, attempt=attempt,
+                            parents=[parent] if parent else [], reason=f"transport: {type(exc).__name__}",
+                            failure_stage="response", objects=[(repr(exc).encode("utf8"), "error", "utf8")]))
+                raise
+
+    http._transport = TransportProxy()
+    undo.append(lambda: setattr(http, "_transport", real_transport))
 
     def flush_requests(error_text):
         """Called right before the terminal: no request may stay open once the attempt is sealed.
