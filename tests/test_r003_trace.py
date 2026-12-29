@@ -115,7 +115,8 @@ def _fill_run(root, run, rec, pages):
                   objects=[({"model": "m", "messages": []}, "request", "json")])
         begin_id = rec.ctx["last"]
         rec.event("response", "ok", regions=[f"r{j}"], request_id=rid, attempt=1, parents=[begin_id],
-                  objects=[(text.encode(), "raw_response", "utf8")])
+                  objects=[(text.encode(), "raw_response", "utf8"),
+                           ({"choices": [{"message": {"content": text}}]}, "raw_response", "json")])
 
     rec.begin_page("w00", 1, "warmup", pixels, 10, 10, 3, "uint8")
     rec.event("layout", "ok", regions=["b0"], objects=[({"boxes": [{"label": "text"}], "input_path": None}, "layout", "json")])
@@ -123,7 +124,9 @@ def _fill_run(root, run, rec, pages):
     rec.end_page()
     for index, kind in enumerate(pages):
         pid = f"p{index:03d}"
-        page_prefix(pid, [block(0, "header", [0, 0, 10, 10])] if kind == "blank" else TEXT_BLOCKS)
+        page_prefix(pid, [block(0, "header", [0, 0, 10, 10])] if kind == "blank" else
+                    TEXT_BLOCKS + [block(2, "text", [0, 50, 30, 60]), block(3, "text", [0, 70, 30, 80])] if kind == "peg"
+                    else TEXT_BLOCKS)
         if kind == "ok":
             texts = ["Total -42 items", "Second block"]
             for j, text in enumerate(texts):
@@ -166,13 +169,17 @@ def _fill_run(root, run, rec, pages):
                          "md_sha256": None, "page_id": pid})
             errors.append(f"1 {pid}.png ValueError")
         else:
+            # PEG-500 page: two blocks recognised, the third fails on every attempt, the fourth is
+            # registered but never sent. No parse event: the page dies at the response stage.
+            exchange(pid, 0, "First block")
+            exchange(pid, 1, "Second block")
             for attempt in (1, 2, 3):
-                rec.event("request", "begin", regions=["r0"], request_id="q1", attempt=attempt,
+                rec.event("request", "begin", regions=["r2"], request_id="q3", attempt=attempt,
                           objects=[({"model": "m", "messages": []}, "request", "json")])
-                rec.event("response", "error", regions=["r0"], request_id="q1", attempt=attempt,
+                rec.event("response", "error", regions=["r2"], request_id="q3", attempt=attempt,
                           reason="http 500: The model produced output that does not match the expected peg-native format",
                           failure_stage="response", objects=[(b"500", "error", "utf8")])
-            rec.event("request", "skipped", regions=["r1"], request_id="q3", attempt=1,
+            rec.event("request", "skipped", regions=["r3"], request_id="q4", attempt=1,
                       reason="aborted_before_send: InternalServerError")        # registered, never sent
             rec.terminal("error", reason="RuntimeError: Exception from the 'vlm' worker: Error code: 500",
                          failure_stage="response", objects=[(b"RuntimeError('...')", "error", "utf8")])
@@ -197,8 +204,10 @@ class RecorderTests(unittest.TestCase):
             report = vf.verify(run, SCHEMA)
             self.assertTrue(report["ok"], report["problems"])
             self.assertEqual(report["counts"]["page_attempts"], 3)
-            self.assertEqual(report["counts"]["http_attempts"], 5)
+            self.assertEqual(report["counts"]["http_attempts"], 7)       # 2 + 2 recognised, 3 failed attempts
             self.assertEqual(report["counts"]["retried_requests"], 1)
+            self.assertEqual(report["counts"]["parse_bindings"], 2)
+            self.assertEqual(report["counts"]["response_bindings"], 4)
             self.assertEqual(report["counts"]["terminal_ok"], 2)
             self.assertEqual(report["counts"]["terminal_error"], 1)
             self.assertEqual(report["seal"]["manifest_sha256"], digest((run / "manifest.json").read_bytes()))
@@ -257,9 +266,19 @@ class IntegrityTests(unittest.TestCase):
         dst = tamper.damage(self.run, Path(self.tmp.name) / "swap", "swap-responses")
         report = vf.verify(dst, SCHEMA)
         self.assertFalse(report["ok"])
-        self.assertEqual(report["problems"], [p for p in report["problems"] if "consumed at parse" in p], report["problems"])
-        self.assertEqual(len(report["problems"]), 2)                       # both directions of the swap
+        kinds = ["parse" if "consumed at parse" in p else "payload" for p in report["problems"]]
+        self.assertEqual(sorted(kinds), ["parse", "parse", "payload", "payload"])   # both bindings, both directions
         self.assertNotIn("amended", json.loads((self.run / "manifest.json").read_text(encoding="utf8")))
+
+    def test_resealed_swap_on_a_page_without_parse(self):
+        """A page that died at the response stage has no consumer record; the payload↔text pair still holds."""
+        with tempfile.TemporaryDirectory() as tmp:
+            run, _ = build_run(Path(tmp) / "peg", pages=("peg",))
+            dst = tamper.damage(run, Path(tmp) / "swap", "swap-responses")
+            report = vf.verify(dst, SCHEMA)
+            self.assertFalse(report["ok"])
+            self.assertEqual(len(report["problems"]), 2, report["problems"])
+            self.assertTrue(all("payload content differs" in p for p in report["problems"]))
 
     def test_amendment_reseals_and_leaves_original(self):
         """An amended response is a new *input*: digests re-seal, V still names the edited binding, the
@@ -268,8 +287,9 @@ class IntegrityTests(unittest.TestCase):
         self.assertEqual(hits, 1)
         report = vf.verify(dst, SCHEMA)
         self.assertFalse(report["ok"])
-        self.assertTrue(all("not the text consumed at parse" in p for p in report["problems"]), report["problems"])
-        self.assertEqual(len(report["problems"]), 1)                       # exactly the edited region, nothing else
+        self.assertEqual(len(report["problems"]), 2, report["problems"])   # the edited response, both bindings
+        self.assertTrue(any("payload content differs" in p for p in report["problems"]))
+        self.assertTrue(any("not the text consumed at parse" in p for p in report["problems"]))
         self.assertIn("amended", json.loads((dst / "manifest.json").read_text(encoding="utf8")))
         self.assertNotEqual(digest((dst / "events.jsonl").read_bytes()), digest((self.run / "events.jsonl").read_bytes()))
         self.assertTrue(vf.verify(self.run, SCHEMA)["ok"])

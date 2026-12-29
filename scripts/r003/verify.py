@@ -5,7 +5,8 @@ Checks (all must pass before any comparison is computed):
   schema of every event; seq/event_id monotonic and unique; parents exist in the same page+trial;
   region references declared earlier; request/response pairing by request_id+attempt;
   exactly one terminal per page attempt, last in its stream;
-  the text consumed at parse equals the last response recorded per region (a re-sealed swap fails here).
+  the text consumed at parse equals the last response recorded per region, and each response
+  payload's content equals the text recorded with it (a re-sealed swap fails on one of these).
 """
 import json
 from collections import Counter, defaultdict
@@ -124,6 +125,17 @@ def verify(run_dir, schema):
                 requests[rk][1] += 1
                 if requests[rk][2] != ev["regions"]:
                     problems.append(f"{eid}: response region differs from its request")
+            if ev["state"] == "ok":
+                # Within one event: the server payload's content is the recorded text. Catches a
+                # re-sealed swap even on a page that never reached parse (no consumer recorded).
+                payload = next((o for o in ev["objects"] if o["role"] == "raw_response" and o["format"] == "json"), None)
+                text = next((o for o in ev["objects"] if o["role"] == "raw_response" and o["format"] == "utf8"), None)
+                if payload and text:
+                    inner = json.loads((run_dir / "objects" / payload["sha256"]).read_bytes().decode("utf8"))
+                    content = (((inner.get("choices") or [{}])[0].get("message") or {}).get("content") or "")
+                    if digest(content.encode("utf8")) != text["sha256"]:
+                        problems.append(f"{eid}: response payload content differs from the recorded text (swapped or edited)")
+                    counts["response_bindings"] += 1
         if ev["stage"] == "terminal":
             if terminal_of.get(key):
                 problems.append(f"{eid}: second terminal for {key}")

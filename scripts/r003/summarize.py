@@ -188,7 +188,7 @@ def audits(runs_dir):
                                                            "full_cache_hits_not_preceded_by_exception",
                                                            "request_starts_minus_releases", "task_id_monotonic")},
                            "exception_episodes": len(log.get("exception_episodes", [])),
-                           "vram": {k: vram.get(k) for k in vram if k in ("summary", "gaps_over_250ms", "max_gap_ms")}
+                           "vram": {k: vram.get(k) for k in ("summary", "recomputed") if k in vram}
                            if isinstance(vram, dict) else vram}
     return out
 
