@@ -94,7 +94,10 @@ def _key_of(body):
 
 def install(pipe, recorder):
     """Wrap the live pipeline. Returns (uninstall, state); wrappers never alter inputs or outputs."""
-    px = pipe.paddlex_pipeline
+    # paddleocr's PaddleOCRVL holds a paddlex AutoParallel wrapper whose __getattr__ forwards to the
+    # real _PaddleOCRVLPipeline in `_pipeline` (single device). Patch the inner object, not the wrapper.
+    outer = pipe.paddlex_pipeline
+    px = getattr(outer, "_pipeline", None) or outer
     rec = recorder
     state = {"raw_layout_count": 0, "image_owner": {}, "specs": {}, "q": 0}
     undo = []
