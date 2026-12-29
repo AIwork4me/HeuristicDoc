@@ -143,8 +143,14 @@ def main(a):
                    python=platform.python_version(), cpu=platform.processor(), bench=a.bench_id)
     cfg = b0.pipeline_options(a.assets, a.port)
     argv = b0.server_args(a)
-    packages = {k: metadata.version(k) for k in ("paddleocr", "paddlex", "paddlepaddle", "openai", "httpx2",
-                                                   "Pillow", "numpy", "opencv-python", "pydantic")}
+    packages = {}
+    for name in ("paddleocr", "paddlex", "paddlepaddle", "openai", "httpx2", "Pillow", "numpy", "pydantic"):
+        try:
+            packages[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            packages[name] = None
+    import cv2
+    packages["opencv"] = cv2.__version__
     if not packages["paddleocr"].startswith("3.8."):
         raise ValueError("Use PaddleOCR 3.8.x for this protocol")
     run_id = f"{a.mode}-{uuid.uuid4().hex[:10]}"
