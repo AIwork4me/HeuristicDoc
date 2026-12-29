@@ -46,6 +46,13 @@ def capture(run_dir):
     rows = [json.loads(l) for l in (run_dir / "pages.jsonl").read_text(encoding="utf8").splitlines() if l.strip()]
     ok_ms = [r["ms"] for r in rows if not r["error"]]
     formal = [r for r in rows]
+    # sampler fields in MiB (keys renamed accordingly); counts, intervals and warnings as recorded
+    vram = {}
+    for k, v in run["memory"].items():
+        if k in ("dxgi_index", "interval_ms", "active_samples", "idle_samples", "median_interval_ms", "max_gap_ms", "warnings"):
+            vram[k] = v
+        elif k in ("idle_median_bytes", "peak_dedicated_bytes", "peak_delta_bytes"):
+            vram[k[:-6] + "_mib"] = round(v / MIB, 1) if v is not None else None
     entry = {
         "run_dir": run_dir.name, "run_id": run.get("run_id"), "mode": run["stage"], "source": run["source"],
         "commit": run["commit"], "rocm_commit": run["rocm_commit"], "status": run["status"],
@@ -62,14 +69,11 @@ def capture(run_dir):
         "max_ms": round(max(ok_ms), 1) if ok_ms else None, "mean_ms": round(sum(ok_ms) / len(ok_ms), 1) if ok_ms else None,
         "failed_attempts_timed": True,
         "recorder_overhead_s": round(run["timing"].get("recorder_overhead_s", 0.0), 3) if run["stage"] == "B1" else None,
-        "recorder_overhead_pct": (round(100 * run["timing"]["recorder_overhead_s"] / sum(r["ms"] for r in formal), 2)
+        "recorder_overhead_pct": (round(100 * run["timing"]["recorder_overhead_s"] / (sum(r["ms"] for r in formal) / 1000), 2)
                                   if run["stage"] == "B1" and formal else None),
         "unstable_pages": 0 if run["status"] == "recorded" else None,
         "cold_start": {k: round(run[k], 3) for k in ("server_ready_s", "pipeline_ready_s", "cold_first_output_s") if k in run},
-        "vram": {k: (round(v / MIB, 1) if k.endswith("_bytes") and v is not None else v)
-                 for k, v in run["memory"].items() if k in ("dxgi_index", "interval_ms", "active_samples", "idle_samples",
-                                                           "idle_median_bytes", "peak_dedicated_bytes", "peak_delta_bytes",
-                                                           "median_interval_ms", "max_gap_ms", "warnings")},
+        "vram": vram,
         "device": run["device"], "server_sha256": run["server_sha256"], "server_log_sha256": run.get("server_log_sha256"),
         "server_log_mib": round((run_dir / "server.log").stat().st_size / MIB, 2) if (run_dir / "server.log").is_file() else None,
         "software": run["software"], "pipeline_sha256": digest(json.dumps(run["pipeline"], sort_keys=True).encode("utf8")),
@@ -136,6 +140,11 @@ def replay_groups(name, runs_dir):
         summary_path = runs_dir / f"replay-{letter}-{name}" / "replay-summary.json"
         summary = _j(summary_path) if summary_path.is_file() else {}
         procs = summary.get("runs", [])
+        # probes the libraries made while importing (counted apart from the replay itself)
+        import_probes = Counter()
+        for p in procs:
+            for f in sorted((runs_dir / f"replay-{letter}-{name}" / p.get("dir", "")).glob("replay-[0-9]*.json")):
+                import_probes.update(_j(f).get("guard_import") or {})
         groups.append(dict(common, mode="A" if mode == "assembly" else "B",
                            eligible=m["eligible"], attempted=m["attempted"], matched=m["matched"],
                            mismatched=m["mismatched"], failed=m.get("replay_failed"), unresolved=m["unresolved"],
@@ -147,8 +156,7 @@ def replay_groups(name, runs_dir):
                            model_calls=max((p["guard"].get("model_lib_import_attempts", 0) + p["guard"].get("weight_opens", 0)
                                             for p in procs), default=0),     # attempts during replay; imports counted apart
                            network_calls=max((p["guard"].get("network_attempts", 0) for p in procs), default=0),
-                           guard_import_time_probes={k: max((p["guard"].get(k, 0) for p in procs), default=0)
-                                                     for k in sorted({k for p in procs for k in p["guard"]})},
+                           guard_import_time_probes=dict(import_probes),
                            processes=len(procs), pids=[p["pid"] for p in procs],
                            two_processes_identical=summary.get("two_processes_identical"),
                            overhead={"replay_ms_per_page": round(m["replay_ms"] / max(m["attempted"], 1), 2),
@@ -296,7 +304,7 @@ def main(a):
          "dxgi_enumeration": env_run["dxgi_enumeration"], "target": env_run["device"],
          "official_vram": official.get("vram"),
          "run_vram": {n: {"max_gap_ms": c["vram"].get("max_gap_ms"), "warnings": c["vram"].get("warnings"),
-                          "peak_mib": c["vram"].get("peak_dedicated_bytes")} for n, c in caps.items()},
+                          "peak_mib": c["vram"].get("peak_dedicated_mib")} for n, c in caps.items()},
          "log_bytes_per_page": {n: round(c["server_log_mib"] * MIB / (c["attempts"] + c["warmup_pages"]))
                                 for n, c in caps.items() if c["server_log_mib"] is not None},
          "basis": "DXGI re-enumerated at capture time (indices change between boots); gap audit in official_vram.recomputed"},
