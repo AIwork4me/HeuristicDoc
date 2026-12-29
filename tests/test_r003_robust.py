@@ -71,6 +71,8 @@ class GeometryTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in (tmp / "out").iterdir() if p.suffix == ".png"),
                              ["page__left.png", "page__orig.png", "page__right.png"])
             self.assertEqual(table["page"]["left"], {"width": 100, "height": 40, "padded_width": 110, "offset_x": 10})
+            self.assertEqual([p.name for p in (tmp / "out").iterdir()], ["page__left.png", "page__orig.png", "page__right.png"])
+            self.assertTrue((tmp / "out.pad-table.json").is_file())
             with Image.open(tmp / "out" / "page__left.png") as im:
                 self.assertEqual(im.size, (110, 40))
                 self.assertEqual(im.getpixel((5, 20)), (255, 255, 255))        # left pad is white

@@ -136,7 +136,8 @@ def pad_folder(images, out):
         for side in SIDES:
             sizes[side] = pad_image(src, out / f"{stem}{SUFFIX[side]}.png", side)
         table[stem] = sizes
-    (out / "pad-table.json").write_text(json.dumps(table, indent=1), encoding="utf8")
+    # the table goes next to the image folder: capture requires an image-only directory
+    (out.parent / (out.name + ".pad-table.json")).write_text(json.dumps(table, indent=1), encoding="utf8")
     return table
 
 
@@ -275,18 +276,25 @@ def match_boxes(orig, var, dx):
 
 def variants_report(orig_run, var_run):
     """Original vs left/right variant of every stem, from two sealed B1 runs (live inference)."""
-    orig = page_facts(orig_run)
     var = page_facts(var_run)
     by_name = {f["page"]: f for f in var.values()}
+    # the same pages in the ordinary examples run (if given): natural variation across runs
+    examples_md = {}
+    if orig_run and Path(orig_run).name != Path(var_run).name:
+        rows = [json.loads(l) for l in (Path(orig_run) / "pages.jsonl").read_text(encoding="utf8").splitlines() if l.strip()]
+        for r in rows:
+            examples_md.setdefault(r["page"], set()).add(r["md_sha256"])
     groups = []
     for stem in sorted({f["page"][: -len(SUFFIX["orig"]) - 4] for f in var.values() if SUFFIX["orig"] in f["page"]}):
         base_name = stem + SUFFIX["orig"] + ".png"
         o = by_name.get(base_name)
         if o is None:
             continue
-        g = {"stem_index": len(groups), "orig": {"page_id": o["page_id"], "state": o["state"], "boxes": len(o["boxes"]), "ms": o["ms"]},
+        g = {"stem_index": len(groups), "orig": {"page_id": o["page_id"], "state": o["state"], "boxes": len(o["boxes"]), "ms": o["ms"],
+                                                 "md_identical_to_examples_run": (o["md_sha256"] in examples_md.get(stem + ".png", set()))
+                                                 if examples_md and o["state"] == "ok" else None},
              "variants": {}}
-        # the original from the first pass of the examples run, when available, is the cleaner reference
+        # the original is the __orig copy in the same run: same process, same warm-up, same pass
         for side in SIDES:
             v = by_name.get(stem + SUFFIX[side] + ".png")
             if v is None:
@@ -333,7 +341,10 @@ def variants_report(orig_run, var_run):
                          "crops_orig_total": sum(v["crops_orig"] for v in vs),
                          "responses_identical": sum(v["responses_identical"] for v in vs),
                          "responses_orig_total": sum(v["responses_orig"] for v in vs)}
+    summary["orig_md_identical_to_examples_run"] = sum(1 for g in groups if g["orig"]["md_identical_to_examples_run"])
+    summary["orig_compared_to_examples_run"] = sum(1 for g in groups if g["orig"]["md_identical_to_examples_run"] is not None)
     return {"schema": "hd.trace.variants.v1", "original_run": Path(orig_run).name, "variant_run": Path(var_run).name,
+            "original_definition": "the __orig copy of each page inside the variant run; examples run only for cross-run drift",
             "iou_min": IOU_MIN, "ratio": RATIO,
             "rule": "variant boxes inverse-projected by the padding offset; label equal and IoU ≥ iou_min; "
                     "greedy by original score, ties by centre distance",
