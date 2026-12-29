@@ -21,6 +21,7 @@ class Submission(TestCase):
         self.enterContext(mock.patch.object(s.review, "git", self.git))
         self.enterContext(mock.patch.object(s, "call", self.remote))
         self.enterContext(mock.patch("builtins.print"))
+        self.enterContext(mock.patch("subprocess.run", side_effect=AssertionError))
         self.enterContext(mock.patch("subprocess.check_output", side_effect=AssertionError))
         self.files = {BODY: b"Experiment review\n", RESULTS: b'{"status":"pending"}'}
         for name, data in self.files.items():
@@ -31,6 +32,7 @@ class Submission(TestCase):
         self.path, self.data = BODY, b"prior revision"
         self.main, self.pushed, self.pr = BASE, None, None
         self.login, self.public = "AIwork4me", "public"
+        self.resolved, self.rules = s.URL, ""
 
     def git(self, cmd, *args):
         if cmd == "status": return self.status
@@ -58,14 +60,17 @@ class Submission(TestCase):
                     base=dict(repo=dict(full_name=s.REPO), ref="main"),
                     head=dict(repo=dict(full_name=s.REPO), ref=BRANCH, sha=self.pushed))
 
-    def remote(self, *args):
+    def remote(self, *args, **kwargs):
         self.calls.append(args)
         if args[:3] == ("gh", "api", "user"): return self.login
         if args[:2] == ("gh", "api"):
             if "/pulls?" in args[2]: return json.dumps([self.pr] if self.pr else [])
             return json.dumps(dict(full_name=s.REPO, visibility=self.public,
                                    default_branch="main", fork=False))
-        if "get-url" in args: return s.URL
+        if "--get-url" in args: return self.resolved
+        if "config" in args:
+            self.assertEqual(kwargs.get("optional"), True)
+            return self.rules
         if "ls-remote" in args:
             refs = f"{self.main}\trefs/heads/main"
             if self.pushed: refs += f"\n{self.pushed}\trefs/heads/{BRANCH}"
@@ -134,3 +139,21 @@ class Submission(TestCase):
         (self.root / BODY).write_bytes(self.files[BODY].replace(b"\n", b"\r\n"))
         self.assertEqual(s.submit(BASE, True)[2], URL)
         self.assertFalse(any("push" in c for c in self.calls))
+
+    def test_url_rewrites_refuse_every_remote_write(self):
+        # Unrelated rules leave the destination alone.
+        self.rules = "url.https://other.example/.pushinsteadof https://gitlab.com/"
+        self.assertEqual(s.submit(BASE, True)[2], URL)
+        for resolved, rules in (
+            ("https://evil.example/x.git", ""),
+            (s.URL, "url.https://evil.example/.pushinsteadof https://github.com/"),
+            (s.URL, "url.https://evil.example/.pushinsteadof https://github.com/AIwork4me"),
+        ):
+            with self.subTest(resolved=resolved, rules=rules):
+                self.resolved, self.rules = resolved, rules
+                self.pushed = self.pr = None
+                self.calls.clear()
+                with self.assertRaisesRegex(ValueError, "push target"):
+                    s.submit(BASE, True)
+        self.assertFalse(any("push" in c or "create" in c or "--refs" in c for c in self.calls))
+        self.assertEqual(len(list((self.root / "review").glob("*.zip"))), 1)
