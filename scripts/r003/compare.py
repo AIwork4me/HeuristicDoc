@@ -63,9 +63,9 @@ def _reason_of(run_dir, terminal):
 
 def _replay_rows(out_dir):
     out_dir = Path(out_dir)
-    if not list(out_dir.glob("replay-*.json")) and (out_dir / "process-1").is_dir():
+    if (out_dir / "process-1").is_dir():
         out_dir = out_dir / "process-1"                     # two-process layout: judge the first
-    files = sorted(out_dir.glob("replay-*.json"), key=lambda p: p.stat().st_mtime)
+    files = sorted(out_dir.glob("replay-[0-9]*.json"), key=lambda p: p.stat().st_mtime)
     if not files:
         raise ValueError(f"No replay summary in {out_dir}")
     summary = json.loads(files[-1].read_text(encoding="utf8"))
