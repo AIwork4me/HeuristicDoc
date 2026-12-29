@@ -8,6 +8,8 @@
     python -m scripts.r003_trace compare --reference runs/r003/b1 --assembly runs/r003/a --response runs/r003/b
 
 `capture` takes the same arguments as scripts.r002_baseline plus --mode b0|b1 and --source.
+`fault` drives the real pipeline against a loopback stub that answers with scripted VLM-service faults.
+`pad`, `shift`, `variants` and `shifted` build and judge the same-source padding variants (robustness).
 `damage` and `amend` build independent copies for the integrity and anti-cheat checks.
 `summarize` turns the artifacts of one cycle into reports/r003/results.json (counts and digests only).
 """
@@ -23,6 +25,7 @@ from scripts.r003 import compare as compare_mod
 from scripts.r003 import replay as replay_mod
 from scripts.r003 import summarize as summarize_mod
 from scripts.r003 import verify as verify_mod
+from scripts.r003 import worker_fault as worker_fault_mod
 from scripts.r003.trace import load_schema, write
 
 
@@ -95,6 +98,37 @@ def cmd_amend(a):
     return 0
 
 
+def cmd_pad(a):
+    from scripts.r003 import robust
+    table = robust.pad_folder(a.images, a.out)
+    print("padded", len(table), "pages ->", a.out, "e.g.", next(iter(table.values()))["left"])
+    return 0
+
+
+def cmd_shift(a):
+    from scripts.r003 import robust
+    dst, n = robust.shift_run(a.run, a.out, a.side)
+    print("shifted", a.side, "->", dst, "objects", n)
+    return 0
+
+
+def cmd_variants(a):
+    from scripts.r003 import robust
+    report = robust.variants_report(a.orig_run, a.variant_run)
+    write(a.out, report)
+    print(json.dumps(report["summary"], ensure_ascii=False, indent=1))
+    return 0
+
+
+def cmd_shifted(a):
+    from scripts.r003 import robust
+    report = robust.shifted_report(a.reference, a.shifted, a.assembly, a.response)
+    write(a.out, report)
+    print(json.dumps({m: {k: v for k, v in d.items() if k != "pages"} for m, d in report["modes"].items()},
+                     ensure_ascii=False, indent=1))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -116,6 +150,17 @@ def main(argv=None):
     for arg in ("page", "region", "find", "replace"):
         p.add_argument("--" + arg, required=True)
     p.set_defaults(fn=cmd_amend)
+    p = worker_fault_mod.add_arguments(sub.add_parser("fault", help=worker_fault_mod.__doc__.splitlines()[0]))
+    p.set_defaults(fn=lambda a: worker_fault_mod.main(a))
+    p = sub.add_parser("pad"); p.add_argument("--images", type=Path, required=True); p.add_argument("--out", type=Path, required=True)
+    p.set_defaults(fn=cmd_pad)
+    p = sub.add_parser("shift"); p.add_argument("--run", type=Path, required=True); p.add_argument("--side", choices=("left", "right"), required=True)
+    p.add_argument("--out", type=Path, required=True); p.set_defaults(fn=cmd_shift)
+    p = sub.add_parser("variants"); p.add_argument("--orig-run", type=Path, required=True); p.add_argument("--variant-run", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True); p.set_defaults(fn=cmd_variants)
+    p = sub.add_parser("shifted"); p.add_argument("--reference", type=Path, required=True); p.add_argument("--shifted", type=Path, required=True)
+    p.add_argument("--assembly", type=Path); p.add_argument("--response", type=Path); p.add_argument("--out", type=Path, required=True)
+    p.set_defaults(fn=cmd_shifted)
     p = sub.add_parser("summarize", help="build reports/r003/results.json from the artifacts under --runs")
     summarize_mod.add_arguments(p)
     p.set_defaults(fn=lambda a: summarize_mod._main(a))

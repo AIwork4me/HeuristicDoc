@@ -6,8 +6,12 @@ or the official set. Layout under --runs, by convention of the documented comman
 
     <name>/                         capture (run.json, pages.jsonl, events.jsonl, manifest.json, seal.json …)
     verify-<name>.json compare-<name>.json replay-{a,b}-<name>/replay-summary.json
-    damage/<src>-<what>/ (+ .verify.json)   amended/ verify-amended.json compare-amended.json
-    audit-<name>/audit.json
+    damage/<src>-<what>/ (+ .verify.json)   amended2/ verify-amended2.json compare-amended2.json replay-{a,b}-amended2/
+    audit-<name>/audit.json                 (the full-log audit carries the per-request cache-hit ledger)
+    fault-<name>/ verify-fault-<name>.json compare-fault-<name>.json replay-{a,b}-fault-<name>/
+    shift-{left,right}/ verify-shift-<side>.json shifted-<side>.json   (record shift, offline)
+    b1-robustness/ variants.json replay-{a,b}-b1-robustness/ compare-b1-robustness.json   (real pixels, live chain)
+Round 2 keeps the cycle-5 captures (b1-examples-1/2, b1-failures: adapter v1) and adds adapter-v2 captures.
 """
 import argparse
 import json
@@ -48,7 +52,7 @@ def capture(run_dir):
     formal = [r for r in rows]
     # sampler fields in MiB (keys renamed accordingly); counts, intervals and warnings as recorded
     vram = {}
-    for k, v in run["memory"].items():
+    for k, v in run.get("memory", {}).items():
         if k in ("dxgi_index", "interval_ms", "active_samples", "idle_samples", "median_interval_ms", "max_gap_ms", "warnings"):
             vram[k] = v
         elif k in ("idle_median_bytes", "peak_dedicated_bytes", "peak_delta_bytes"):
@@ -97,23 +101,52 @@ def capture(run_dir):
     return entry
 
 
+def _pages(d):
+    out = {}
+    for l in (Path(d) / "pages.jsonl").read_text(encoding="utf8").splitlines():
+        if l.strip():
+            r = json.loads(l)
+            out[(r["page"], r["trial"])] = r
+    return out
+
+
+def paired_timing(a_dir, b_dir, a_rows, b_rows):
+    """B − A per (page, trial): the only pairing that compares the same input. Both pairs of a
+    round are reported; the mean (what the wall clock shows) and the median (the typical page) are
+    different numbers when a few large pages dominate, so both are given, also per pass."""
+    keys = sorted(set(a_rows) & set(b_rows))
+    diff = [b_rows[k]["ms"] - a_rows[k]["ms"] for k in keys]
+    per_pass = defaultdict(list)
+    for k, d in zip(keys, diff):
+        per_pass[k[1]].append(d)
+    run_a, run_b = _j(Path(a_dir) / "run.json"), _j(Path(b_dir) / "run.json")
+    wall = run_b["timing"]["elapsed_s"] - run_a["timing"]["elapsed_s"]
+    rec = run_b["timing"].get("recorder_overhead_s")
+    out = {"n": len(diff), "min_ms": round(min(diff), 1) if diff else None, "p50_ms": _pct(diff, 0.5),
+           "mean_ms": round(sum(diff) / len(diff), 1) if diff else None, "max_ms": round(max(diff), 1) if diff else None,
+           "positive": sum(1 for d in diff if d > 0), "negative": sum(1 for d in diff if d < 0),
+           "sum_s": round(sum(diff) / 1000, 3), "wall_s": round(wall, 3),
+           "mean_by_pass_ms": {str(t): round(sum(v) / len(v), 1) for t, v in sorted(per_pass.items())},
+           "sum_by_pass_s": {str(t): round(sum(v) / 1000, 3) for t, v in sorted(per_pass.items())},
+           "recorder_s": round(rec, 3) if rec is not None else None,
+           "recorder_share_of_sum": round(rec / (sum(diff) / 1000), 3) if rec and sum(diff) > 0 else None,
+           "unexplained_s": round(sum(diff) / 1000 - rec, 3) if rec is not None else None,
+           "pages_per_s_a": round(run_a["timing"]["attempts"] / run_a["timing"]["elapsed_s"], 4),
+           "pages_per_s_b": round(run_b["timing"]["attempts"] / run_b["timing"]["elapsed_s"], 4),
+           "pairing_key": "(page, trial) = image file name + pass number"}
+    return out
+
+
 def pair(a_dir, b_dir):
-    """B0-vs-B1 (or B0-vs-B0) on the same inputs: per (page, trial) Markdown digest comparison."""
-    def rows(d):
-        out = {}
-        for l in (Path(d) / "pages.jsonl").read_text(encoding="utf8").splitlines():
-            if l.strip():
-                r = json.loads(l)
-                out[(r["page"], r["trial"])] = r
-        return out
-    a, b = rows(a_dir), rows(b_dir)
+    """B0-vs-B1 (or B0-vs-B0) on the same inputs: per (page, trial) Markdown digest and timing."""
+    a, b = _pages(a_dir), _pages(b_dir)
     comparable = sorted(set(a) & set(b))
     md_same = sum(1 for k in comparable if a[k]["md_sha256"] == b[k]["md_sha256"])
     state_same = sum(1 for k in comparable if (a[k]["error"] is None) == (b[k]["error"] is None))
     drift = [{"trial": k[1], "a_error": a[k]["error"], "b_error": b[k]["error"]} for k in comparable
              if a[k]["md_sha256"] != b[k]["md_sha256"] or (a[k]["error"] is None) != (b[k]["error"] is None)]
     return {"a": Path(a_dir).name, "b": Path(b_dir).name, "attempts": len(comparable), "md_identical": md_same,
-            "state_identical": state_same, "natural_drift": drift}
+            "state_identical": state_same, "natural_drift": drift, "timing": paired_timing(a_dir, b_dir, a, b)}
 
 
 def replay_groups(name, runs_dir):
@@ -151,6 +184,10 @@ def replay_groups(name, runs_dir):
                            ineligible_reference=m["ineligible_reference"], not_attempted=m["not_attempted"],
                            reference_failures=m.get("reference_failures"),
                            reference_failures_reproduced=m["reference_failures_reproduced"],
+                           rebuilt_identical=m.get("rebuilt_identical"),
+                           failure_reproduced_replayed_path=m.get("failure_reproduced_replayed_path"),
+                           failure_rebuilt_from_error_events=m.get("failure_rebuilt_from_error_events"),
+                           failure_reason_identical=m.get("failure_reason_identical"),
                            first_divergence=m["first_divergence"], consistency_rate=m["consistency_rate"],
                            replayable_coverage=m["replayable_coverage"],
                            model_calls=max((p["guard"].get("model_lib_import_attempts", 0) + p["guard"].get("weight_opens", 0)
@@ -170,7 +207,8 @@ def replay_groups(name, runs_dir):
 LOG_KEYS = ("log_bytes", "request_starts", "image_encoded_requests", "releases", "requests_minus_image_encoded",
             "full_cache_hits", "full_cache_hits_after_exception_within_5s", "full_cache_hits_not_preceded_by_exception",
             "server_exceptions", "server_exception_code_500", "cancels", "cache_evictions", "warnings",
-            "request_starts_minus_releases", "task_id_monotonic")
+            "request_starts_minus_releases", "task_id_monotonic", "hit_without_image_then_released", "cache_update_lines",
+            "image_decoded", "generated_tokens", "prompt_eval_tokens", "eval_tokens")
 DAMAGES = ("delete-object", "corrupt-object", "swap-responses", "truncate-events", "truncate-failure",
            "duplicate-id", "cross-page-ref", "tamper-seal", "tamper-manifest")
 
@@ -186,20 +224,153 @@ def negative_controls(runs_dir):
         what = next((x for x in DAMAGES if d.name.endswith("-" + x)), d.name)
         out.append({"damage": what, "source_run": d.name[: -len(what) - 1],
                     "rejected": bool(report) and not report["ok"], "problems": report.get("problems", [])[:3]})
-    amended = runs_dir / "amended"
-    am = {"run": "amended", "present": amended.is_dir()}
+    amended = runs_dir / "amended2"
+    am = {"run": "amended2", "present": amended.is_dir()}
     if amended.is_dir():
         run = _j(amended / "run.json")
-        va = _j(runs_dir / "verify-amended.json") if (runs_dir / "verify-amended.json").is_file() else {}
-        ca = _j(runs_dir / "compare-amended.json") if (runs_dir / "compare-amended.json").is_file() else {}
+        note = run.get("amended") or {}
+        va = _j(runs_dir / "verify-amended2.json") if (runs_dir / "verify-amended2.json").is_file() else {}
+        ca = _j(runs_dir / "compare-amended2.json") if (runs_dir / "compare-amended2.json").is_file() else {}
         b = ca.get("modes", {}).get("response", {})
-        am.update(note=run.get("amended"), verify_ok=va.get("ok"), verify_problems=va.get("problems", [])[:3],
-                  original_verify_ok=(_j(runs_dir / "verify-after-amend.json")["ok"]
-                                      if (runs_dir / "verify-after-amend.json").is_file() else None),
+        a = ca.get("modes", {}).get("assembly", {})
+        # independent expectation: the original Markdown of the amended page with the same substitution
+        expected = {}
+        ref_run = runs_dir / note.get("source_run", "") if note.get("source_run") else None
+        pid = f"{note.get('page')}-t{note.get('trial')}"
+        for mode, letter in (("response", "b"), ("assembly", "a")):
+            out_md = runs_dir / f"replay-{letter}-amended2" / "process-1" / "out" / f"{pid}.md"
+            judge_md = amended / "judge" / f"{pid}.md"
+            if out_md.is_file() and judge_md.is_file() and note.get("find") is not None:
+                orig = judge_md.read_bytes().decode("utf8")
+                want = orig.replace(note["find"], note["replace"], 1)
+                expected[mode] = {"output_changed": out_md.read_bytes() != judge_md.read_bytes(),
+                                  "equals_expected_substitution": out_md.read_bytes().decode("utf8") == want,
+                                  "find_occurrences_in_original_md": orig.count(note["find"])}
+        am.update(note=note, verify_ok=va.get("ok"), verify_problems=va.get("problems", [])[:3],
+                  source_run_seal_unchanged=None,
                   replay_mismatched=b.get("mismatched"), replay_matched=b.get("matched"),
-                  changed_pages=[p["page_id"] for p in b.get("pages", []) if p["result"] not in ("match",)])
+                  replay_rebuilt_identical=b.get("rebuilt_identical"), replay_a_rebuilt_identical=a.get("rebuilt_identical"),
+                  changed_pages=[p["page_id"] for p in b.get("pages", []) if p["result"] not in ("match",)],
+                  expected=expected)
     return {"damages": out, "damages_rejected": sum(1 for d in out if d["rejected"]), "damages_total": len(out),
             "amendment": am}
+
+
+def failure_budget(dirs):
+    """How often the five official failure pages were executed in total, from every cycle's pages.jsonl.
+    The task allowed at most one reproduction per case; this counts what actually ran."""
+    cycles, hashes, total = [], None, 0
+    for d in dirs:
+        f = Path(d) / "b1-failures" / "pages.jsonl"
+        if not f.is_file():
+            continue
+        run = _j(Path(d) / "b1-failures" / "run.json")
+        rows = [json.loads(l) for l in f.read_text(encoding="utf8").splitlines() if l.strip()]
+        h = [r["image_sha256"] for r in rows]
+        hashes = h if hashes is None else hashes
+        stages = Counter(t.get("failure_stage") for t in run["terminals"] if t.get("source") != "warmup")
+        cycles.append({"dir": Path(d).name, "run_id": run["run_id"], "commit": run["commit"], "attempts": len(rows),
+                       "failures": sum(1 for r in rows if r["error"]), "same_inputs_as_first_cycle": h == hashes,
+                       "failure_stages": dict(stages), "error_types": dict(Counter(r["error"] for r in rows if r["error"])),
+                       "ms_total": round(sum(r["ms"] for r in rows))})
+        total += len(rows)
+    per_page = max((c["attempts"] for c in cycles), default=0)
+    return {"cycles": cycles, "cycles_with_failures_run": len(cycles), "executions_total": total,
+            "executions_per_page": per_page if cycles else 0, "pages": len(hashes) if hashes else 0,
+            "authorized": "at most one reproduction per case (task/R003/TASK.md §2)",
+            "deviation": "each case was executed once per cycle; the discarded cycles were not exempted from the budget" if per_page > 1 else None,
+            "this_round": "0 (no official page was run in round 2)"}
+
+
+def cache_hits(audit_full, audits):
+    """Per-request ledger of the full-cache hits in the R002 log + the controlled B1 runs."""
+    out = {}
+    full = (audit_full or {}).get("official_r002", {})
+    if full.get("cache_hits"):
+        ch = full["cache_hits"]
+        rows = [{k: r.get(k) for k in ("hit_ordinal", "id_task", "n_tokens", "n_past", "sim", "sim_best", "f_keep",
+                                       "peval_tokens", "eval_tokens", "outcome", "exc_code", "kind", "candidates",
+                                       "match_ordinal", "match_gap_requests", "match_dt_s", "page_index",
+                                       "match_page_index", "match_same_page", "prev_ordinal", "prev_id_task",
+                                       "prev_outcome", "prev_n_tokens", "d_lines")} for r in ch["rows"]]
+        out["official_r002"] = {"summary": ch["summary"], "episodes": ch["exception_episodes"], "rows": rows,
+                                "hit_without_image_then_released": full.get("hit_without_image_then_released"),
+                                "requests_minus_image_encoded": full.get("requests_minus_image_encoded"),
+                                "exception_task_id_gaps": full.get("exception_task_id_gaps"),
+                                "old_time_window_heuristic": {"after_exception_within_5s": full.get("full_cache_hits_after_exception_within_5s"),
+                                                             "not_preceded_by_exception": full.get("full_cache_hits_not_preceded_by_exception")}}
+    for name, a in (audits or {}).items():
+        ch = (a.get("cache_hits") or {})
+        if ch.get("summary") and ch["summary"].get("hits"):
+            out[name] = {"summary": ch["summary"], "episodes": ch.get("exception_episodes")}
+    return out
+
+
+def faults(runs_dir, names):
+    """Offline synthetic faults through the real worker chain: live error vs replayed error."""
+    out = []
+    for n in names:
+        d = Path(runs_dir) / n
+        if not (d / "run.json").is_file():
+            continue
+        run = _j(d / "run.json")
+        va = _j(Path(runs_dir) / f"verify-{n}.json") if (Path(runs_dir) / f"verify-{n}.json").is_file() else {}
+        ca = _j(Path(runs_dir) / f"compare-{n}.json") if (Path(runs_dir) / f"compare-{n}.json").is_file() else {}
+        b = ca.get("modes", {}).get("response", {})
+        a = ca.get("modes", {}).get("assembly", {})
+        evs = defaultdict(list)
+        for l in (d / "events.jsonl").read_bytes().split(b"\n"):
+            if l:
+                e = json.loads(l)
+                evs[(e["page_id"], e["trial"])].append(e)
+        per_page = []
+        for t in run["terminals"]:
+            if t.get("source") == "warmup":
+                continue
+            ev = evs[(t["page_id"], t["trial"])]
+            begins = Counter(e["request_id"] for e in ev if e["stage"] == "request" and e["state"] == "begin")
+            per_page.append({"page_id": t["page_id"], "state": t["state"], "failure_stage": t.get("failure_stage"),
+                             "reason": t.get("reason"), "requests": len(begins),
+                             "http_attempts_per_request": sorted(set(begins.values())),
+                             "http_attempts": sum(begins.values()),
+                             "requests_skipped": sum(1 for e in ev if e["stage"] == "request" and e["state"] == "skipped"),
+                             "aborted_in_flight": sum(1 for e in ev if e["stage"] == "response" and (e.get("reason") or "").startswith("aborted_in_flight")),
+                             "transport_errors": sum(1 for e in ev if (e.get("reason") or "").startswith("transport:")),
+                             "http_errors": sum(1 for e in ev if (e.get("reason") or "").startswith("http ")),
+                             "responses_ok": sum(1 for e in ev if e["stage"] == "response" and e["state"] == "ok")})
+        out.append({"run": n, "fault": run.get("fault"), "stub": run.get("stub"), "run_id": run["run_id"], "commit": run["commit"],
+                    "attempts": run["timing"]["attempts"], "failures": run["timing"]["failures"],
+                    "error_classes": dict(Counter(p["reason"].split(":", 1)[0] for p in per_page if p["reason"])),
+                    "live_reasons": sorted({p["reason"] for p in per_page if p["reason"]}),
+                    "verify_ok": va.get("ok"), "pages": per_page,
+                    "replay_B": {k: b.get(k) for k in ("eligible", "matched", "rebuilt_identical", "failure_rebuilt_from_error_events",
+                                                       "failure_reproduced_replayed_path", "failure_reason_identical", "mismatched",
+                                                       "unresolved", "model_calls", "network_calls")},
+                    "replay_A": {k: a.get(k) for k in ("eligible", "matched", "rebuilt_identical", "ineligible_reference",
+                                                       "mismatched", "unresolved", "model_calls", "network_calls")}})
+    return out
+
+
+def robustness(runs_dir):
+    """Record shift (offline) and real padded pixels (live chain), kept apart."""
+    out = {"record_shift": {}, "real_pixels": None}
+    for side in ("left", "right"):
+        f = Path(runs_dir) / f"shifted-{side}.json"
+        v = Path(runs_dir) / f"verify-shift-{side}.json"
+        if f.is_file():
+            d = _j(f)
+            out["record_shift"][side] = {"objects_shifted": d.get("objects_shifted"),
+                                         "verify_ok": _j(v)["ok"] if v.is_file() else None,
+                                         "modes": {m: {k: x for k, x in md.items() if k != "pages"} for m, md in d["modes"].items()},
+                                         "image_tag_pages": {m: [p["page_id"] for p in md["pages"] if p["verdict"] == "image_tag_only"]
+                                                             for m, md in d["modes"].items()}}
+    f = Path(runs_dir) / "variants.json"
+    if f.is_file():
+        d = _j(f)
+        out["real_pixels"] = {"original_run": d["original_run"], "variant_run": d["variant_run"], "iou_min": d["iou_min"],
+                              "rule": d["rule"], "summary": d["summary"],
+                              "groups": [{"orig": g["orig"], "variants": g["variants"]} for g in d["groups"]]}
+    return out
 
 
 def audits(runs_dir):
@@ -209,8 +380,14 @@ def audits(runs_dir):
             a = _j(d / "audit.json")
             log = a.get("log", {})
             vram = a.get("vram", {})
+            hits = a.get("cache_hits") or {}
             out[d.name] = {"run": a.get("run"), "status": a.get("status"), "pages": a.get("pages"),
                            "log": {k: log.get(k) for k in LOG_KEYS},
+                           "cache_hits": {"summary": hits.get("summary"),
+                                          "episodes": [{k: e.get(k) for k in ("attempts", "image_encodings", "cache_hits",
+                                                                              "eval_tokens", "peval_tokens", "duration_ms",
+                                                                              "same_generated_length", "unparsed_output", "n_tokens")}
+                                                       for e in hits.get("exception_episodes", [])]} if hits else None,
                            "exception_episodes": len(log.get("exception_episodes", [])),
                            "pages_ms": {k: a.get("pages", {}).get(k) for k in ("attempts", "errors", "p50_ok_ms", "p95_ok_ms",
                                                                                "p50_all_ms", "p95_all_ms", "fail_ms_total")
@@ -269,6 +446,34 @@ def git_log(base, measured):
     return [{"sha": l.split(" ", 1)[0], "change": l.split(" ", 1)[1]} for l in out.splitlines() if l.strip()]
 
 
+def c_path(runs_dir, robust_run):
+    """C · the live full chain (CPU layout + HIP service + assembly) on the padded public pages, judged
+    by V/A/B like any capture. Reported as a control, never as a speed-up claim."""
+    d = Path(runs_dir) / robust_run
+    if not (d / "run.json").is_file():
+        return {"status": "not_run", "reason": "no robustness capture"}
+    run = _j(d / "run.json")
+    v = Path(runs_dir) / f"verify-{robust_run}.json"
+    c = Path(runs_dir) / f"compare-{robust_run}.json"
+    out = {"status": "run", "capture": robust_run, "run_id": run["run_id"], "commit": run["commit"],
+           "attempts": run["timing"]["attempts"], "failures": run["timing"]["failures"],
+           "what_ran": "real PaddleOCRVL: CPU layout, crop/merge, HIP llama-server for every block, assembly, serialisation",
+           "inputs": "7 public example pages × {original, left +10 % white, right +10 % white} × passes as run",
+           "verify_ok": _j(v)["ok"] if v.is_file() else None}
+    if c.is_file():
+        m = _j(c)["modes"]
+        for mode in ("assembly", "response"):
+            if mode in m:
+                out[mode] = {k: m[mode].get(k) for k in ("eligible", "attempted", "matched", "rebuilt_identical", "mismatched",
+                                                        "unresolved", "failure_rebuilt_from_error_events", "model_calls", "network_calls",
+                                                        "replay_ms", "bytes_per_page")}
+                out[mode]["replay_ms_per_page"] = round(m[mode]["replay_ms"] / max(m[mode]["attempted"], 1), 2)
+    ms = sorted(r["ms"] for r in (json.loads(l) for l in (d / "pages.jsonl").read_text(encoding="utf8").splitlines() if l.strip()) if not r["error"])
+    out["live_ms"] = {"p50": _pct(ms, 0.5), "p95": _pct(ms, 0.95), "n": len(ms), "sum_s": round(sum(ms) / 1000, 2)}
+    out["note"] = "replay time and live time are reported separately; no page-speed claim is derived from their ratio"
+    return out
+
+
 def main(a):
     runs_dir = Path(a.runs)
     names = a.captures or sorted(d.name for d in runs_dir.iterdir()
@@ -299,6 +504,7 @@ def main(a):
              if c["mode"] == "B1"},
          "passes": {n: c["passes"] for n, c in examples.items()},
          "audits": {k: v.get("log") for k, v in a.audit_full.items() if k != "official_r002"},
+         "per_request_ledger": "cache_hits.official_r002 (62 rows: id_task, n_tokens, n_past, sim, previous request, candidates, page index)",
          "basis": "explicit llama.cpp marker 'need to evaluate at least 1 token' = full prompt-cache hit; denominators in audits"},
         {"id": 4, "title": "VRAM sampling gap and log level", "label": a.q4,
          "dxgi_enumeration": env_run["dxgi_enumeration"], "target": env_run["device"],
@@ -321,8 +527,12 @@ def main(a):
         "pairs": [pair(runs_dir / x, runs_dir / y) for x, y in (p.split(":") for p in a.pairs)],
         "replay": groups,
         "negative_controls": negative_controls(runs_dir),
+        "failure_budget": failure_budget([runs_dir] + list(a.prev_runs or [])),
+        "cache_hits": cache_hits(a.audit_full, a.audit_full),
+        "faults": faults(runs_dir, a.faults or []),
+        "robustness": robustness(runs_dir),
         "audits": a.audit_full,
-        "c_path": {"status": "not_run", "reason": a.c_reason},
+        "c_path": c_path(runs_dir, a.robust_run) if a.robust_run else {"status": "not_run", "reason": a.c_reason},
         "questions": questions,
     }
     write(a.out, report)
@@ -346,8 +556,11 @@ def add_arguments(ap):
     ap.add_argument("--full-audit", type=Path, help="audit.json of the R002 official run")
     for q in ("q1", "q2", "q3", "q4"):
         ap.add_argument("--" + q, required=True, help="已定位 / 未复现 / 未解释 / 证据不足")
-    ap.add_argument("--c-reason", default="C (full-chain control against live inference) is out of this round's budget; "
+    ap.add_argument("--c-reason", default="C (full-chain control against live inference) was not run; "
                                           "A/B timings are not page-speed claims")
+    ap.add_argument("--robust-run", help="capture of the padded public pages (real pixels, live chain = C path)")
+    ap.add_argument("--faults", nargs="*", default=[], help="fault-<name> captures made with the offline fault harness")
+    ap.add_argument("--prev-runs", nargs="*", default=[], help="earlier cycle directories counted by the failure budget")
     return ap
 
 
@@ -360,7 +573,11 @@ def _main(a):
                                          "exception_episodes": len(fa.get("log", {}).get("exception_episodes", [])),
                                          "pages_ms": {k: fa.get("pages", {}).get(k) for k in (
                                              "attempts", "errors", "p50_ok_ms", "p95_ok_ms", "p50_all_ms", "p95_all_ms", "fail_ms_total")},
-                                         "vram": {k: v for k, v in fa.get("vram", {}).items() if k != "samples"} if isinstance(fa.get("vram"), dict) else None}
+                                         "vram": {k: v for k, v in fa.get("vram", {}).items() if k != "samples"} if isinstance(fa.get("vram"), dict) else None,
+                                         "cache_hits": fa.get("cache_hits"), "hit_without_image_then_released": fa.get("log", {}).get("hit_without_image_then_released"),
+                                         "exception_task_id_gaps": fa.get("log", {}).get("exception_task_id_gaps"),
+                                         "full_cache_hits_after_exception_within_5s": fa.get("log", {}).get("full_cache_hits_after_exception_within_5s"),
+                                         "full_cache_hits_not_preceded_by_exception": fa.get("log", {}).get("full_cache_hits_not_preceded_by_exception")}
     return main(a)
 
 
