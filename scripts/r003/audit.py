@@ -23,17 +23,38 @@ R_CANCEL = re.compile(r"stop: cancel task, id_task = (\d+)")
 R_EXC = re.compile(r"got exception: (\{.*\})\s*$")
 R_EVICT = re.compile(r"cache size limit reached")
 R_DECODE = re.compile(r"^\S+\s+I image decoded \(batch \d+/\d+\) in (\d+) ms")
-R_TASK = re.compile(r"processing task, is_child")
+R_TASKID = re.compile(r"\| task (-?\d+) \|")
+R_NEWTOK = re.compile(r"new prompt, .*task\.n_tokens = (\d+)")
+R_CACHED = re.compile(r"cached n_tokens = (\d+)")
+R_SIMBEST = re.compile(r"LCP similarity, sim_best = ([\d.]+)")
+R_FOUND = re.compile(r"found better prompt with f_keep = ([\d.]+), sim = ([\d.]+)")
+R_NBATCH = re.compile(r"n_tokens_batch = (\d+)")
+R_UNPARSED = re.compile(r"unparsed peg-native output")
 
 
 def ts_seconds(m):
     return int(m.group(1)) * 60 + int(m.group(2)) + int(m.group(3)) / 1000 + int(m.group(4)) / 1e6
 
 
+def _new_request(ordinal, t, line):
+    return {"ordinal": ordinal, "line_start": line, "t_start": t, "id_task": None, "n_tokens": None,
+            "cached_n_tokens": None, "sim_best": None, "f_keep": None, "sim": None, "mtmd": False,
+            "image_tokens": None, "hit": False,
+            "n_past": None, "peval_ms": None, "peval_tokens": None, "eval_tokens": None, "unparsed_output": False,
+            "released": False, "outcome": None, "exc_code": None, "gen_tokens": None, "t_end": None, "line_end": None,
+            "release_before_exception": None}
+
+
 def stream_audit(path):
-    """Yield nothing; return aggregate counts. Holds O(1) memory per line."""
+    """Yield nothing; return aggregate counts plus the per-request ledger. Streams line by line.
+
+    Every request is one ledger row from `chat format:` to its release/exception line. The ledger is
+    what makes the cache-hit correspondence exact: with one slot a full prompt-cache hit can only
+    reuse the prompt the slot processed just before, so each hit is paired with the previous request
+    by id_task, token count and outcome instead of a time-window heuristic.
+    """
     c = Counter()
-    starts, hits, exceptions, cancels = [], [], [], []
+    exceptions, cancels = [], []
     task_ids = []
     chunks = Counter()
     peval_ms = peval_tok = eval_ms = eval_tok = total_ms = 0
@@ -42,12 +63,20 @@ def stream_audit(path):
     decode_ms = 0
     first_ts = last_ts = None
     lines = 0
-    prev_release = None
-    open_request = None
-    contexts = []
+    ledger = []
+    cur = None
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             lines += 1
+            if first_ts is None:                                  # the first lines are not update lines
+                m0 = TS.match(line)
+                if m0:
+                    first_ts = ts_seconds(m0)
+            if "update:" in line[:60] or " update:" in line:      # 98 % of the lines: decided on a substring
+                c["cache_update_lines"] += 1
+                if "cache size limit reached" in line:
+                    c["cache_evictions"] += 1
+                continue
             m = TS.match(line)
             t = ts_seconds(m) if m else None
             if t is not None:
@@ -55,27 +84,53 @@ def stream_audit(path):
                 last_ts = t
             if " W " in line[:40] or " E " in line[:40]:
                 c["warnings" if " W " in line[:40] else "errors"] += 1
-            if R_START.search(line):
+            if "chat format:" in line:
                 c["request_starts"] += 1
-                starts.append(t)
-                open_request = {"start": t, "mtmd": False, "hit": False}
+                cur = _new_request(c["request_starts"], t, lines)
+                ledger.append(cur)
+            elif cur is not None and "processing task, is_child" in line:
+                mt = R_TASKID.search(line)
+                if mt:
+                    cur["id_task"] = int(mt.group(1))
+                    task_ids.append(int(mt.group(1)))
+            elif cur is not None and "new prompt" in line:
+                mt = R_NEWTOK.search(line)
+                if mt:
+                    cur["n_tokens"] = int(mt.group(1))
+            elif cur is not None and "selected slot by LCP similarity" in line:
+                ms = R_SIMBEST.search(line)
+                if ms:
+                    cur["sim_best"] = float(ms.group(1))
+            elif cur is not None and "found better prompt" in line:
+                mf = R_FOUND.search(line)
+                if mf:
+                    cur["f_keep"], cur["sim"] = float(mf.group(1)), float(mf.group(2))
+            elif cur is not None and "cached n_tokens" in line:
+                mc = R_CACHED.search(line)
+                if mc:
+                    cur["cached_n_tokens"] = int(mc.group(1))
             elif "process_mtmd" in line:
                 mm = R_MTMD.search(line)
                 if mm:
                     chunks[int(mm.group(1))] += 1
                 c["image_encoded_requests"] += 1
-                if open_request is not None:
-                    open_request["mtmd"] = True
+                if cur is not None:
+                    cur["mtmd"] = True
             elif "need to evaluate at least" in line:
                 mh = R_HIT.search(line)
                 c["full_cache_hits"] += 1
-                if open_request is not None:
-                    open_request["hit"] = True
-                hits.append((t, int(mh.group(2)) if mh else None, int(mh.group(3)) if mh else None))
+                if cur is not None:
+                    cur["hit"] = True
+                    if mh:
+                        cur["n_past"] = int(mh.group(2))
             elif R_DECODE.match(line):
                 c["image_decoded"] += 1
                 decode_ms += int(R_DECODE.match(line).group(1))
-            elif "print_timing" in line:
+            elif cur is not None and "decoding image batch" in line:
+                mi = R_NBATCH.search(line)
+                if mi:
+                    cur["image_tokens"] = int(mi.group(1))
+            elif cur is not None and "print_timing" in line:
                 for rx, name in ((R_PEVAL, "peval"), (R_EVAL, "eval"), (R_TOTAL, "total")):
                     mm = rx.search(line)
                     if mm:
@@ -83,8 +138,10 @@ def stream_audit(path):
                         ms, tok = float(mm.group(1)), int(mm.group(2))
                         if name == "peval":
                             peval_ms += ms; peval_tok += tok
+                            cur["peval_ms"], cur["peval_tokens"] = ms, tok
                         elif name == "eval":
                             eval_ms += ms; eval_tok += tok
+                            cur["eval_tokens"] = tok
                         else:
                             total_ms += ms
             elif "release:" in line and "stop processing" in line:
@@ -93,10 +150,14 @@ def stream_audit(path):
                 if mr:
                     n_tokens_generated += int(mr.group(1))
                     truncated += int(mr.group(2))
-                if open_request is not None:
-                    if open_request["hit"] and not open_request["mtmd"]:
-                        c["hit_without_image_then_released"] += 1
-                    open_request = None
+                if cur is not None:
+                    cur["released"] = True
+                    cur["gen_tokens"] = int(mr.group(1)) if mr else None
+                    cur["t_end"], cur["line_end"] = t, lines
+                    if cur["outcome"] is None:
+                        cur["outcome"] = "release"
+                    else:
+                        cur["release_before_exception"] = False     # the exception line came first
             elif "stop: cancel task" in line:
                 mc = R_CANCEL.search(line)
                 c["cancels"] += 1
@@ -111,32 +172,31 @@ def stream_audit(path):
                         code = "?"
                 c[f"server_exceptions"] += 1
                 c[f"server_exception_code_{code}"] += 1
-                exceptions.append({"t": t, "line": lines, "code": code})
-                open_request = None
-            elif "processing task, is_child" in line:
-                mt = re.search(r"task (-?\d+)", line)
-                if mt:
-                    task_ids.append(int(mt.group(1)))
+                exceptions.append({"t": t, "line": lines, "code": code, "id_task": cur["id_task"] if cur else None})
+                if cur is not None:
+                    cur["exc_code"] = code
+                    cur["outcome"] = "exception"
+                    cur["release_before_exception"] = cur["released"]
+                    if cur["t_end"] is None:
+                        cur["t_end"], cur["line_end"] = t, lines
+            elif cur is not None and R_UNPARSED.search(line):
+                cur["unparsed_output"] = True
             elif R_EVICT.search(line):
                 c["cache_evictions"] += 1
-            elif "update:" in line[:60] or " update:" in line:
-                c["cache_update_lines"] += 1
-    # ---- hit context: was a hit immediately preceded by an exception (i.e., a retry)?
+    c["hit_without_image_then_released"] = sum(1 for r in ledger if r["hit"] and not r["mtmd"] and r["released"])
+    hit_rows, hit_summary, episodes = hit_correspondence(ledger)
+    # kept for continuity with the first report: the time-window heuristic, now computed from the ledger
     exc_times = sorted(e["t"] for e in exceptions if e["t"] is not None)
-    hit_after_exc = 0
-    for t, _, _ in hits:
-        if t is None:
-            continue
-        if any(0 <= t - x <= 5.0 for x in exc_times):
-            hit_after_exc += 1
+    hit_after_exc = sum(1 for r in ledger if r["hit"] and r["t_start"] is not None
+                        and any(0 <= r["t_start"] - x <= 5.0 for x in exc_times))
     # ---- exception episodes: cancels+exceptions within 30 s of each other belong to one failing request
     timeline = sorted([{"t": c_["t"], "kind": "cancel", "id_task": c_["id_task"], "line": c_["line"]} for c_ in cancels]
                       + [{"t": e["t"], "kind": "exception", "id_task": None, "line": e["line"], "code": e["code"]} for e in exceptions],
                       key=lambda x: (x["t"] is None, x["t"] or 0))
-    episodes = []
+    old_episodes = []
     for item in timeline:
-        if episodes and item["t"] is not None and episodes[-1]["t_end"] is not None and item["t"] - episodes[-1]["t_end"] <= 30:
-            ep = episodes[-1]
+        if old_episodes and item["t"] is not None and old_episodes[-1]["t_end"] is not None and item["t"] - old_episodes[-1]["t_end"] <= 30:
+            ep = old_episodes[-1]
             ep["t_end"] = item["t"]
             if item["kind"] == "exception":
                 ep["attempts"] += 1
@@ -144,11 +204,10 @@ def stream_audit(path):
             else:
                 ep["id_tasks"].append(item["id_task"])
         else:
-            episodes.append({"t_start": item["t"], "t_end": item["t"], "attempts": int(item["kind"] == "exception"),
-                             "id_tasks": [item["id_task"]] if item["kind"] == "cancel" else [], "lines": [item["line"]]})
-    task_gaps = [[b - a for a, b in zip(ep["id_tasks"], ep["id_tasks"][1:])] for ep in episodes]
+            old_episodes.append({"t_start": item["t"], "t_end": item["t"], "attempts": int(item["kind"] == "exception"),
+                                 "id_tasks": [item["id_task"]] if item["kind"] == "cancel" else [], "lines": [item["line"]]})
     inter = []
-    for ep in episodes:
+    for ep in old_episodes:
         gaps = []
         for a, b in zip(ep["id_tasks"], ep["id_tasks"][1:]):
             gaps.append(b - a)
@@ -165,14 +224,166 @@ def stream_audit(path):
         "total_time_ms_sum": round(total_ms, 1),
         "full_cache_hits_after_exception_within_5s": hit_after_exc,
         "full_cache_hits_not_preceded_by_exception": c["full_cache_hits"] - hit_after_exc,
-        "exception_episodes": episodes,
+        "exception_episodes": old_episodes,
         "exception_task_id_gaps": inter,
         "requests_minus_image_encoded": c["releases"] - c["image_encoded_requests"],
         "requests_minus_cache_hits": c["releases"] - c["full_cache_hits"],
         "request_starts_minus_releases": c["request_starts"] - c["releases"],
         "task_id_monotonic": all(b >= a for a, b in zip(task_ids, task_ids[1:])),
+        "ledger": {"requests": len(ledger), "without_id_task": sum(1 for r in ledger if r["id_task"] is None),
+                   "without_end": sum(1 for r in ledger if r["outcome"] is None)},
+        "cache_hits": {"summary": hit_summary, "rows": hit_rows, "exception_episodes": episodes},
     }
     return result
+
+
+def implied_generated(r):
+    """Tokens the matched cache entry generated, from the server's f_keep = n_tokens / (n_tokens + gen - 1)."""
+    if r.get("f_keep") and r["f_keep"] > 0 and r["n_tokens"]:
+        return int(round(r["n_tokens"] / r["f_keep"])) - r["n_tokens"] + 1
+    return None
+
+
+def hit_correspondence(ledger):
+    """Pair every full prompt-cache hit with the earlier request whose prompt it reused.
+
+    Returns (rows, summary, episodes). The server log carries no request body, so the pairing uses
+    what it does carry. A hit is `retry_after_exception` when the request just before it failed
+    server-side with the same prompt length: the SDK re-sent the identical body (exact by
+    construction). Otherwise it is `repeat_after_release`: the same crop+prompt was processed
+    earlier in the run. Candidates are earlier image-encoded requests with the same prompt length
+    and the generated length the server's f_keep implies; the nearest one is reported together with
+    the candidate count, because a length is not an identity (many crops tokenize to the same
+    length). An episode is one failing request plus its retries: attempts = requests, the image is
+    encoded only on the first, the retries are served from the prompt cache.
+    """
+    rows, kinds = [], Counter()
+    for i, r in enumerate(ledger):
+        if not r["hit"]:
+            continue
+        prev = ledger[i - 1] if i else None
+        same_len = bool(prev) and prev["n_tokens"] is not None and prev["n_tokens"] == r["n_tokens"]
+        gen = implied_generated(r)
+        row = {
+            "hit_ordinal": r["ordinal"], "id_task": r["id_task"], "n_tokens": r["n_tokens"], "n_past": r["n_past"],
+            "cached_n_tokens": r["cached_n_tokens"], "sim_best": r["sim_best"], "f_keep": r["f_keep"], "sim": r["sim"],
+            "image_encoded": r["mtmd"], "peval_tokens": r["peval_tokens"], "eval_tokens": r["eval_tokens"],
+            "outcome": r["outcome"], "exc_code": r["exc_code"], "line_start": r["line_start"],
+            "prev_ordinal": prev["ordinal"] if prev else None, "prev_id_task": prev["id_task"] if prev else None,
+            "prev_n_tokens": prev["n_tokens"] if prev else None, "prev_outcome": prev["outcome"] if prev else None,
+            "prev_eval_tokens": prev["eval_tokens"] if prev else None,
+            "prev_unparsed_output": prev["unparsed_output"] if prev else None,
+            "dt_after_prev_end_ms": (round((r["t_start"] - prev["t_end"]) * 1000, 1)
+                                     if prev and r["t_start"] is not None and prev["t_end"] is not None else None),
+            "d_lines": r["line_start"] - prev["line_end"] if prev and prev["line_end"] is not None else None}
+        if prev and prev["outcome"] == "exception" and same_len:
+            kind, cands = "retry_after_exception", [prev]
+        else:
+            cands = [e for e in ledger[:i] if e["mtmd"] and e["n_tokens"] == r["n_tokens"]
+                     and (gen is None or e["eval_tokens"] == gen)]
+            kind = "repeat_after_release" if cands else "unexplained"
+        kinds[kind] += 1
+        row.update(kind=kind, implied_generated=gen, candidates=len(cands),
+                   match_ordinal=cands[-1]["ordinal"] if cands else None,
+                   match_id_task=cands[-1]["id_task"] if cands else None,
+                   match_eval_tokens=cands[-1]["eval_tokens"] if cands else None,
+                   match_gap_requests=(r["ordinal"] - cands[-1]["ordinal"]) if cands else None,
+                   match_dt_s=(round(r["t_start"] - cands[-1]["t_end"], 1)
+                               if cands and r["t_start"] is not None and cands[-1]["t_end"] is not None else None))
+        rows.append(row)
+    episodes = []
+    for r in ledger:
+        if r["outcome"] != "exception":
+            continue
+        if episodes and r["ordinal"] - episodes[-1]["last_ordinal"] == 1 and r["n_tokens"] == episodes[-1]["n_tokens"]:
+            ep = episodes[-1]
+            ep["attempts"] += 1
+            ep["id_tasks"].append(r["id_task"])
+            ep["image_encodings"] += int(r["mtmd"])
+            ep["cache_hits"] += int(r["hit"])
+            ep["eval_tokens"].append(r["eval_tokens"])
+            ep["peval_tokens"].append(r["peval_tokens"])
+            ep["unparsed_output"].append(r["unparsed_output"])
+            ep["last_ordinal"] = r["ordinal"]
+            ep["t_end"] = r["t_end"]
+        else:
+            episodes.append({"first_ordinal": r["ordinal"], "last_ordinal": r["ordinal"], "n_tokens": r["n_tokens"],
+                             "attempts": 1, "id_tasks": [r["id_task"]], "image_encodings": int(r["mtmd"]),
+                             "cache_hits": int(r["hit"]), "eval_tokens": [r["eval_tokens"]],
+                             "peval_tokens": [r["peval_tokens"]], "exc_code": r["exc_code"],
+                             "unparsed_output": [r["unparsed_output"]], "t_start": r["t_start"], "t_end": r["t_end"]})
+    for ep in episodes:
+        ep["duration_ms"] = (round((ep["t_end"] - ep["t_start"]) * 1000, 1)
+                             if ep["t_start"] is not None and ep["t_end"] is not None else None)
+        ep["same_generated_length"] = len(set(ep["eval_tokens"])) == 1
+    hits = [r for r in ledger if r["hit"]]
+    repeats = [row for row in rows if row["kind"] == "repeat_after_release"]
+    run = best = 0
+    for r in ledger:
+        run = run + 1 if (r["hit"] and r["outcome"] == "release") else 0
+        best = max(best, run)
+    summary = {
+        "hits": len(hits), **{k: kinds[k] for k in ("retry_after_exception", "repeat_after_release", "unexplained")},
+        "hits_without_image_encoding": sum(1 for r in hits if not r["mtmd"]),
+        "requests_without_image_encoding": sum(1 for r in ledger if not r["mtmd"]),
+        "hits_with_sim_best_1": sum(1 for r in hits if r["sim_best"] == 1.0),
+        "hits_with_sim_1": sum(1 for r in hits if r["sim"] == 1.0),
+        "hits_n_past_eq_n_tokens": sum(1 for r in hits if r["n_past"] == r["n_tokens"]),
+        "hits_peval_tokens_le_1": sum(1 for r in hits if r["peval_tokens"] is not None and r["peval_tokens"] <= 1),
+        "hits_ending_in_exception": sum(1 for r in hits if r["outcome"] == "exception"),
+        "repeats_unique_candidate": sum(1 for row in repeats if row["candidates"] == 1),
+        "repeats_candidate_count_min": min((row["candidates"] for row in repeats), default=None),
+        "repeats_candidate_count_max": max((row["candidates"] for row in repeats), default=None),
+        "repeats_gap_requests_min": min((row["match_gap_requests"] for row in repeats), default=None),
+        "repeats_gap_requests_max": max((row["match_gap_requests"] for row in repeats), default=None),
+        "repeats_gap_seconds_min": min((row["match_dt_s"] for row in repeats if row["match_dt_s"] is not None), default=None),
+        "repeats_gap_seconds_max": max((row["match_dt_s"] for row in repeats if row["match_dt_s"] is not None), default=None),
+        "repeats_in_a_row_max": best,
+        "exception_episodes": len(episodes),
+        "episodes_attempts": [ep["attempts"] for ep in episodes],
+        "episodes_image_encodings": [ep["image_encodings"] for ep in episodes],
+        "episodes_cache_hits": [ep["cache_hits"] for ep in episodes],
+        "episodes_same_generated_length": [ep["same_generated_length"] for ep in episodes],
+        "episodes_unparsed_output": [all(ep["unparsed_output"]) for ep in episodes],
+        "episodes_duration_ms": [ep["duration_ms"] for ep in episodes],
+        "note": "server log has no request body: retry pairs are exact (SDK re-sends the identical body); repeat "
+                "pairs are candidates by prompt length + implied generated length, nearest reported",
+    }
+    return rows, summary, episodes
+
+
+def ledger_times(path):
+    """(t_start, ordinal) of every request start, from the compact marker lines only."""
+    out = []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if "chat format:" in line[:60]:
+                m = TS.match(line)
+                if m:
+                    out.append(ts_seconds(m))
+    return out
+
+
+def place_hits(rows, windows, starts):
+    """Page index (0-based over the formal attempts) of each hit and of its matched request.
+
+    The windows come from attribute(): approximate page boundaries from cumulative per-page ms.
+    A request before the first window or after the last one is reported as None.
+    """
+    import bisect
+    bounds = [w[0] for w in windows]
+    def page_of(ordinal):
+        t = starts[ordinal - 1]
+        i = bisect.bisect_right(bounds, t) - 1
+        if i < 0 or t > windows[i][1]:
+            return None
+        return i
+    for row in rows:
+        row["page_index"] = page_of(row["hit_ordinal"])
+        row["match_page_index"] = page_of(row["match_ordinal"]) if row.get("match_ordinal") else None
+        row["match_same_page"] = (row["page_index"] == row["match_page_index"]
+                                  if row["page_index"] is not None and row.get("match_page_index") is not None else None)
+    return rows
 
 
 def vram_audit(vram_dir):
@@ -275,6 +486,7 @@ def attribute(log, rows, run, warmup_dir=None):
         p["cancels_in_window"] = sum(1 for t, kind in exc if kind == "cancel" and s <= t <= e)
         p["exception_offsets_s"] = [round(t - s, 3) for t, kind in exc if kind == "exception" and s <= t <= e]
     return {"method": "cumulative per-page ms + mean inter-page overhead; T0 = first request after the warmup prefix",
+            "t0": t0, "windows": [[round(w[0], 6), round(w[1], 6)] for w in windows],
             "warmup_requests_expected": warm, "warmup_requests_observed": before,
             "request_starts": len(starts), "attributed": sum(req_counts), "unattributed_before": before,
             "unattributed_after": len(starts) - after, "unattributed_in_gaps": gaps,
@@ -336,6 +548,9 @@ def audit(run_dir, server_log="server.log", vram="vram"):
     log = stream_audit(run_dir / server_log) if (run_dir / server_log).exists() else None
     mem = vram_audit(run_dir / vram) if (run_dir / vram).is_dir() else None
     attribution = attribute(run_dir / server_log, rows, run, run_dir / "warmup") if (run_dir / server_log).exists() else None
+    if log and attribution and attribution.get("windows"):
+        log["cache_hits"]["rows"] = place_hits(log["cache_hits"]["rows"], attribution["windows"], ledger_times(run_dir / server_log))
+        attribution.pop("windows")                                   # 1,651 pairs: keep audit.json compact
     return {
         "schema": "hd.trace.audit.v1", "run": str(run_dir.name),
         "commit": run.get("commit"), "rocm_commit": run.get("rocm_commit"), "status": run.get("status"),
