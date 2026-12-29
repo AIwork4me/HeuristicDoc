@@ -1,0 +1,3668 @@
+{
+  "task": "R003",
+  "stage": "A/B replay",
+  "status": "PARTIAL",
+  "base_sha": "600cee53bae5bd26bd4b382acf554ca7a56f8515",
+  "measured_sha": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+  "code_commits": [
+    {
+      "sha": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "change": "R003 summarize: recorder overhead percentage in consistent units, VRAM keys named in MiB, import-time guard probes read from the per-process summaries"
+    },
+    {
+      "sha": "606f6e3fdd4ca13a01c1fdd097f2f3deb2bd3835",
+      "change": "R003 V/audit: a missing object must be reported, not crash the check"
+    },
+    {
+      "sha": "39458e9c6a4a660604757353f91f9325bff45d82",
+      "change": "R003 summarize: damage names, request counts per page, recorder overhead by pass, cache and VRAM facts for the four questions"
+    },
+    {
+      "sha": "73036b3a86f7bf664a651879b625220e349106f4",
+      "change": "R003 V: bind each response payload to the text recorded with it"
+    },
+    {
+      "sha": "ba39cab07d20f82b35afcbce57c7260341868e55",
+      "change": "R003 recorder: carry the pre-filter layout result, close open requests at the terminal, bind responses to parse"
+    },
+    {
+      "sha": "655c41caa506c3e0f17a046cf233886ff4af3546",
+      "change": "R003 judge: read the per-process replay summary, not the orchestrator's replay-summary.json"
+    },
+    {
+      "sha": "38b67bf46c35ae224a6dfdda6285dd107c14a2b9",
+      "change": "R003: record a request that never reached the wire as request/skipped"
+    },
+    {
+      "sha": "da047c2a17b41974a9ef7b282fe6580a5cc9e23f",
+      "change": "R003: key requests by the exact PNG bytes the predictor sends; seal after the final run.json"
+    },
+    {
+      "sha": "7b502a694c3a0cc8adf614ba4ff5f1bcbc3c4963",
+      "change": "R003 adapters: bind requests to regions by image bytes, never mask a pipeline error"
+    },
+    {
+      "sha": "7591b2c4aafe83912a4184e5e8849a69dedd417d",
+      "change": "R003 adapters: wrap the inner _PaddleOCRVLPipeline behind paddlex's AutoParallel wrapper"
+    },
+    {
+      "sha": "5c668c968f1ed04759717959b19e5715a58c8978",
+      "change": "R003 capture: read the OpenCV version from cv2 itself (metadata name differs in the R002 venv)"
+    },
+    {
+      "sha": "341cf0455cad8ba585aa5511b2307741188f9eea",
+      "change": "R003: record, verify and replay PaddleOCR-VL trajectories without the model"
+    }
+  ],
+  "environment": {
+    "device": {
+      "dxgi_index": 0,
+      "adapter": "AMD Radeon RX 7900 XTX",
+      "vendor_id": 4098,
+      "luid": "0x00000000_0x00013af9",
+      "capacity_bytes": 25728102400
+    },
+    "dxgi_enumeration": [
+      {
+        "dxgi_index": 0,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x00013af9",
+        "capacity_bytes": 25728102400
+      },
+      {
+        "dxgi_index": 1,
+        "adapter": "Intel(R) UHD Graphics 770",
+        "vendor_id": 32902,
+        "luid": "0x00000000_0x00015855",
+        "capacity_bytes": 134217728
+      },
+      {
+        "dxgi_index": 2,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x0001f6f0",
+        "capacity_bytes": 25728102400
+      }
+    ],
+    "software": {
+      "paddleocr": "3.8.0",
+      "paddlex": "3.8.0",
+      "paddlepaddle": "3.2.1",
+      "openai": "3.76.1",
+      "httpx2": "2.18.4",
+      "Pillow": "12.1.0",
+      "numpy": "2.3.5",
+      "pydantic": "2.14.4",
+      "opencv": "4.10.0"
+    },
+    "rocm_commit": "1bd1f4f53e3cc8dd51cc0577769deaef3cf28404",
+    "server_sha256": "26a27d7516cb0405e402f9c71efecc168c93635be54ddccf4eac3267b9677f28",
+    "pipeline_sha256": "5de745ce889621d951d10b3a5869a236017f74c157cd49dfa2a10a34d764cc1b",
+    "machine": {
+      "adapter": "AMD Radeon RX 7900 XTX",
+      "driver": "32.0.32029.2010",
+      "os": "Windows-10-10.0.26300-SP0",
+      "python": "3.11.18",
+      "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+      "bench": "xtx-01"
+    },
+    "timing_boundary": "path-through-md-and-json-close-v1 (per page; excludes inter-page logging)",
+    "instrumentation": "bypass-adapters-v1",
+    "mode_definition": "B0 = R002 code path unchanged; B1 = B0 + in-process bypass adapters only"
+  },
+  "captures": {
+    "link-b0-smoke": {
+      "run_dir": "link-b0-smoke",
+      "run_id": "b0-d885c789dd",
+      "mode": "B0",
+      "source": "smoke",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "rocm_commit": "1bd1f4f53e3cc8dd51cc0577769deaef3cf28404",
+      "status": "recorded",
+      "scope": "smoke",
+      "passes": 1,
+      "pages": 3,
+      "warmup_pages": 3,
+      "batch": 1,
+      "concurrency": 1,
+      "timing_boundary": "path-through-md-and-json-close-v1 (per page; excludes inter-page logging)",
+      "attempts": 3,
+      "success": 3,
+      "failures": 0,
+      "error_types": {},
+      "elapsed_s": 6.31,
+      "pages_per_s": 0.4755,
+      "p50_ms": 2102.8,
+      "p95_ms": 2168.3,
+      "min_ms": 2019.9,
+      "max_ms": 2175.5,
+      "mean_ms": 2099.4,
+      "failed_attempts_timed": true,
+      "recorder_overhead_s": null,
+      "recorder_overhead_pct": null,
+      "unstable_pages": 0,
+      "cold_start": {
+        "server_ready_s": 1.792,
+        "pipeline_ready_s": 5.866,
+        "cold_first_output_s": 8.804
+      },
+      "vram": {
+        "dxgi_index": 0,
+        "interval_ms": 100,
+        "active_samples": 208,
+        "idle_samples": 50,
+        "idle_median_mib": 1279.6,
+        "peak_dedicated_mib": 4053.9,
+        "peak_delta_mib": 2774.3,
+        "median_interval_ms": 100.5059,
+        "max_gap_ms": 100.9094,
+        "warnings": []
+      },
+      "device": {
+        "dxgi_index": 0,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x00013af9",
+        "capacity_bytes": 25728102400
+      },
+      "server_sha256": "26a27d7516cb0405e402f9c71efecc168c93635be54ddccf4eac3267b9677f28",
+      "server_log_sha256": "25c6c77c3e71cd9777d707719af6a8debeeafc861b8a7e3dc922d7159f273eaf",
+      "server_log_mib": 0.03,
+      "software": {
+        "paddleocr": "3.8.0",
+        "paddlex": "3.8.0",
+        "paddlepaddle": "3.2.1",
+        "openai": "3.76.1",
+        "httpx2": "2.18.4",
+        "Pillow": "12.1.0",
+        "numpy": "2.3.5",
+        "pydantic": "2.14.4",
+        "opencv": "4.10.0"
+      },
+      "pipeline_sha256": "5de745ce889621d951d10b3a5869a236017f74c157cd49dfa2a10a34d764cc1b",
+      "instrumentation": "none",
+      "evidence_sha256": {
+        "run.json": "b607c978ad8512eae03f40fdcbdd1b1c9051e2c35f69333df7c8fbc6bbbb33cb",
+        "pages.jsonl": "70591f5abfc42d2242f128f4294960cd6f1203d6e4afdc519daad41a9a91e3e8"
+      }
+    },
+    "link-b1-smoke": {
+      "run_dir": "link-b1-smoke",
+      "run_id": "b1-b777425de5",
+      "mode": "B1",
+      "source": "smoke",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "rocm_commit": "1bd1f4f53e3cc8dd51cc0577769deaef3cf28404",
+      "status": "recorded",
+      "scope": "smoke",
+      "passes": 1,
+      "pages": 3,
+      "warmup_pages": 3,
+      "batch": 1,
+      "concurrency": 1,
+      "timing_boundary": "path-through-md-and-json-close-v1 (per page; excludes inter-page logging)",
+      "attempts": 3,
+      "success": 3,
+      "failures": 0,
+      "error_types": {},
+      "elapsed_s": 6.612,
+      "pages_per_s": 0.4537,
+      "p50_ms": 2194.2,
+      "p95_ms": 2225.3,
+      "min_ms": 2185.7,
+      "max_ms": 2228.8,
+      "mean_ms": 2202.9,
+      "failed_attempts_timed": true,
+      "recorder_overhead_s": 0.18,
+      "recorder_overhead_pct": 2.73,
+      "unstable_pages": 0,
+      "cold_start": {
+        "server_ready_s": 1.767,
+        "pipeline_ready_s": 5.83,
+        "cold_first_output_s": 8.391
+      },
+      "vram": {
+        "dxgi_index": 0,
+        "interval_ms": 100,
+        "active_samples": 209,
+        "idle_samples": 50,
+        "idle_median_mib": 1261.3,
+        "peak_dedicated_mib": 4057.9,
+        "peak_delta_mib": 2796.5,
+        "median_interval_ms": 100.49600000000001,
+        "max_gap_ms": 100.697,
+        "warnings": []
+      },
+      "device": {
+        "dxgi_index": 0,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x00013af9",
+        "capacity_bytes": 25728102400
+      },
+      "server_sha256": "26a27d7516cb0405e402f9c71efecc168c93635be54ddccf4eac3267b9677f28",
+      "server_log_sha256": "a9cad908328b227a13fb6acfc6b7fc7683642b2c48629028afff51bde38ad061",
+      "server_log_mib": 0.03,
+      "software": {
+        "paddleocr": "3.8.0",
+        "paddlex": "3.8.0",
+        "paddlepaddle": "3.2.1",
+        "openai": "3.76.1",
+        "httpx2": "2.18.4",
+        "Pillow": "12.1.0",
+        "numpy": "2.3.5",
+        "pydantic": "2.14.4",
+        "opencv": "4.10.0"
+      },
+      "pipeline_sha256": "5de745ce889621d951d10b3a5869a236017f74c157cd49dfa2a10a34d764cc1b",
+      "instrumentation": "bypass-adapters-v1",
+      "evidence_sha256": {
+        "run.json": "1a8b43ab33efe5a6fcdae2316f848f7547ba771853fc85bbd2fe94c1349a0386",
+        "pages.jsonl": "a08582e3152e96ff127d36ced923864fac508a5b2bdd9a87fd4419f053520067",
+        "events.jsonl": "d8ea97045ec44b2d14aa6baa9980e4574ace3072f682539a585be8b66e168606",
+        "manifest.json": "ad6e4d8e5791612a004ca129d7d564e46d06adbb19b02c3376afe1e83f6e0fa3",
+        "seal.json": "d6320491299b6cbe3e610d4f381d53f18791d12b4571a872f896fbf9c8b38637"
+      },
+      "events": {
+        "count": 90,
+        "bytes": 38904
+      },
+      "terminals": {
+        "ok": 3
+      },
+      "recorder_notes": {
+        "late_request_hooks": 0
+      },
+      "recorder_overhead_ms": {
+        "mean_per_attempt": 60.1,
+        "p50": 61.3,
+        "max": 67.1,
+        "sum_by_pass": {
+          "1": 180.3
+        },
+        "note": "pass 1 includes writing every object once; later passes re-use the content-addressed objects"
+      }
+    },
+    "b0-examples-1": {
+      "run_dir": "b0-examples-1",
+      "run_id": "b0-f6025176ae",
+      "mode": "B0",
+      "source": "examples",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "rocm_commit": "1bd1f4f53e3cc8dd51cc0577769deaef3cf28404",
+      "status": "recorded",
+      "scope": "smoke",
+      "passes": 3,
+      "pages": 7,
+      "warmup_pages": 3,
+      "batch": 1,
+      "concurrency": 1,
+      "timing_boundary": "path-through-md-and-json-close-v1 (per page; excludes inter-page logging)",
+      "attempts": 21,
+      "success": 21,
+      "failures": 0,
+      "error_types": {},
+      "elapsed_s": 82.245,
+      "pages_per_s": 0.2553,
+      "p50_ms": 3033.4,
+      "p95_ms": 7506.0,
+      "min_ms": 2240.8,
+      "max_ms": 7610.8,
+      "mean_ms": 3915.2,
+      "failed_attempts_timed": true,
+      "recorder_overhead_s": null,
+      "recorder_overhead_pct": null,
+      "unstable_pages": 0,
+      "cold_start": {
+        "server_ready_s": 1.814,
+        "pipeline_ready_s": 5.871,
+        "cold_first_output_s": 8.804
+      },
+      "vram": {
+        "dxgi_index": 0,
+        "interval_ms": 100,
+        "active_samples": 965,
+        "idle_samples": 50,
+        "idle_median_mib": 1261.3,
+        "peak_dedicated_mib": 4087.7,
+        "peak_delta_mib": 2826.3,
+        "median_interval_ms": 100.49754999999999,
+        "max_gap_ms": 100.7986,
+        "warnings": []
+      },
+      "device": {
+        "dxgi_index": 0,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x00013af9",
+        "capacity_bytes": 25728102400
+      },
+      "server_sha256": "26a27d7516cb0405e402f9c71efecc168c93635be54ddccf4eac3267b9677f28",
+      "server_log_sha256": "fdfb2409600875c0e8bc6ce7093b3a5513012f209dabeea2f569ec37f372dba1",
+      "server_log_mib": 3.99,
+      "software": {
+        "paddleocr": "3.8.0",
+        "paddlex": "3.8.0",
+        "paddlepaddle": "3.2.1",
+        "openai": "3.76.1",
+        "httpx2": "2.18.4",
+        "Pillow": "12.1.0",
+        "numpy": "2.3.5",
+        "pydantic": "2.14.4",
+        "opencv": "4.10.0"
+      },
+      "pipeline_sha256": "5de745ce889621d951d10b3a5869a236017f74c157cd49dfa2a10a34d764cc1b",
+      "instrumentation": "none",
+      "evidence_sha256": {
+        "run.json": "f7f76b5dc8e5b41c001bb66b4d626a7eb66d2e8b9203d7dc45bb32706591a7aa",
+        "pages.jsonl": "8fc37348f5af226713c73f135e471efbc8a67b9a861ce5985ea8965c25382621"
+      }
+    },
+    "b0-examples-2": {
+      "run_dir": "b0-examples-2",
+      "run_id": "b0-dc75690b16",
+      "mode": "B0",
+      "source": "examples",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "rocm_commit": "1bd1f4f53e3cc8dd51cc0577769deaef3cf28404",
+      "status": "recorded",
+      "scope": "smoke",
+      "passes": 3,
+      "pages": 7,
+      "warmup_pages": 3,
+      "batch": 1,
+      "concurrency": 1,
+      "timing_boundary": "path-through-md-and-json-close-v1 (per page; excludes inter-page logging)",
+      "attempts": 21,
+      "success": 21,
+      "failures": 0,
+      "error_types": {},
+      "elapsed_s": 81.003,
+      "pages_per_s": 0.2593,
+      "p50_ms": 3043.4,
+      "p95_ms": 7483.7,
+      "min_ms": 2027.0,
+      "max_ms": 7565.2,
+      "mean_ms": 3856.3,
+      "failed_attempts_timed": true,
+      "recorder_overhead_s": null,
+      "recorder_overhead_pct": null,
+      "unstable_pages": 0,
+      "cold_start": {
+        "server_ready_s": 1.813,
+        "pipeline_ready_s": 5.799,
+        "cold_first_output_s": 8.321
+      },
+      "vram": {
+        "dxgi_index": 0,
+        "interval_ms": 100,
+        "active_samples": 947,
+        "idle_samples": 50,
+        "idle_median_mib": 1265.1,
+        "peak_dedicated_mib": 4061.4,
+        "peak_delta_mib": 2796.3,
+        "median_interval_ms": 100.4802,
+        "max_gap_ms": 100.9108,
+        "warnings": []
+      },
+      "device": {
+        "dxgi_index": 0,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x00013af9",
+        "capacity_bytes": 25728102400
+      },
+      "server_sha256": "26a27d7516cb0405e402f9c71efecc168c93635be54ddccf4eac3267b9677f28",
+      "server_log_sha256": "f50e2f8596ad73445ed760b43eb1e749b822118065224c5761176ee03cfc32e5",
+      "server_log_mib": 3.99,
+      "software": {
+        "paddleocr": "3.8.0",
+        "paddlex": "3.8.0",
+        "paddlepaddle": "3.2.1",
+        "openai": "3.76.1",
+        "httpx2": "2.18.4",
+        "Pillow": "12.1.0",
+        "numpy": "2.3.5",
+        "pydantic": "2.14.4",
+        "opencv": "4.10.0"
+      },
+      "pipeline_sha256": "5de745ce889621d951d10b3a5869a236017f74c157cd49dfa2a10a34d764cc1b",
+      "instrumentation": "none",
+      "evidence_sha256": {
+        "run.json": "1f8c315d7531dab54b8083704ab5ee1c7b8618abd718e1738bb1faacec5173f4",
+        "pages.jsonl": "eb060f2d640202d0e1c16fcedb1135bdb1cd6855138e2c2e726c709567ff0af1"
+      }
+    },
+    "b1-examples-1": {
+      "run_dir": "b1-examples-1",
+      "run_id": "b1-941909064b",
+      "mode": "B1",
+      "source": "examples",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "rocm_commit": "1bd1f4f53e3cc8dd51cc0577769deaef3cf28404",
+      "status": "recorded",
+      "scope": "smoke",
+      "passes": 3,
+      "pages": 7,
+      "warmup_pages": 3,
+      "batch": 1,
+      "concurrency": 1,
+      "timing_boundary": "path-through-md-and-json-close-v1 (per page; excludes inter-page logging)",
+      "attempts": 21,
+      "success": 21,
+      "failures": 0,
+      "error_types": {},
+      "elapsed_s": 88.335,
+      "pages_per_s": 0.2377,
+      "p50_ms": 3173.7,
+      "p95_ms": 8332.1,
+      "min_ms": 2311.5,
+      "max_ms": 8366.8,
+      "mean_ms": 4205.3,
+      "failed_attempts_timed": true,
+      "recorder_overhead_s": 4.12,
+      "recorder_overhead_pct": 4.67,
+      "unstable_pages": 0,
+      "cold_start": {
+        "server_ready_s": 1.549,
+        "pipeline_ready_s": 5.471,
+        "cold_first_output_s": 8.005
+      },
+      "vram": {
+        "dxgi_index": 0,
+        "interval_ms": 100,
+        "active_samples": 1019,
+        "idle_samples": 50,
+        "idle_median_mib": 1265.1,
+        "peak_dedicated_mib": 4066.4,
+        "peak_delta_mib": 2801.3,
+        "median_interval_ms": 100.48384999999999,
+        "max_gap_ms": 100.9018,
+        "warnings": []
+      },
+      "device": {
+        "dxgi_index": 0,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x00013af9",
+        "capacity_bytes": 25728102400
+      },
+      "server_sha256": "26a27d7516cb0405e402f9c71efecc168c93635be54ddccf4eac3267b9677f28",
+      "server_log_sha256": "a4da0eec22d6effe224b7d96173990c8b9fa7e0f2d12b06e55491520245175c6",
+      "server_log_mib": 3.99,
+      "software": {
+        "paddleocr": "3.8.0",
+        "paddlex": "3.8.0",
+        "paddlepaddle": "3.2.1",
+        "openai": "3.76.1",
+        "httpx2": "2.18.4",
+        "Pillow": "12.1.0",
+        "numpy": "2.3.5",
+        "pydantic": "2.14.4",
+        "opencv": "4.10.0"
+      },
+      "pipeline_sha256": "5de745ce889621d951d10b3a5869a236017f74c157cd49dfa2a10a34d764cc1b",
+      "instrumentation": "bypass-adapters-v1",
+      "evidence_sha256": {
+        "run.json": "ec46ace04fe618632d2247300d2b283c9597941ac0e91b79af24432ee0e73bb5",
+        "pages.jsonl": "9a2a5883c8397e7a62e36d57f733ab4800d772c46339817ecf7e13c395c6b6c3",
+        "events.jsonl": "b510816be6ad9b638c786c088d71068924959019034f52f7be6a764e59148190",
+        "manifest.json": "d036713cc41447dfbd78f9cd1e3f2493e5dcc16eee57fe3b62c59ad4434b022d",
+        "seal.json": "9c11a524a9acad97f136b494acff8ab3d29102d942859caa90b1d6b697a33a4b"
+      },
+      "events": {
+        "count": 960,
+        "bytes": 555152
+      },
+      "terminals": {
+        "ok": 21
+      },
+      "recorder_notes": {
+        "late_request_hooks": 0
+      },
+      "recorder_overhead_ms": {
+        "mean_per_attempt": 196.2,
+        "p50": 111.3,
+        "max": 703.7,
+        "sum_by_pass": {
+          "1": 2038.0,
+          "2": 648.0,
+          "3": 1434.1
+        },
+        "note": "pass 1 includes writing every object once; later passes re-use the content-addressed objects"
+      }
+    },
+    "b1-examples-2": {
+      "run_dir": "b1-examples-2",
+      "run_id": "b1-996646d192",
+      "mode": "B1",
+      "source": "examples",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "rocm_commit": "1bd1f4f53e3cc8dd51cc0577769deaef3cf28404",
+      "status": "recorded",
+      "scope": "smoke",
+      "passes": 3,
+      "pages": 7,
+      "warmup_pages": 3,
+      "batch": 1,
+      "concurrency": 1,
+      "timing_boundary": "path-through-md-and-json-close-v1 (per page; excludes inter-page logging)",
+      "attempts": 21,
+      "success": 21,
+      "failures": 0,
+      "error_types": {},
+      "elapsed_s": 87.147,
+      "pages_per_s": 0.241,
+      "p50_ms": 3171.4,
+      "p95_ms": 8345.5,
+      "min_ms": 2316.5,
+      "max_ms": 8356.3,
+      "mean_ms": 4148.3,
+      "failed_attempts_timed": true,
+      "recorder_overhead_s": 3.054,
+      "recorder_overhead_pct": 3.51,
+      "unstable_pages": 0,
+      "cold_start": {
+        "server_ready_s": 1.554,
+        "pipeline_ready_s": 5.508,
+        "cold_first_output_s": 8.647
+      },
+      "vram": {
+        "dxgi_index": 0,
+        "interval_ms": 100,
+        "active_samples": 1014,
+        "idle_samples": 50,
+        "idle_median_mib": 1265.1,
+        "peak_dedicated_mib": 4061.4,
+        "peak_delta_mib": 2796.3,
+        "median_interval_ms": 100.4823,
+        "max_gap_ms": 100.7333,
+        "warnings": []
+      },
+      "device": {
+        "dxgi_index": 0,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x00013af9",
+        "capacity_bytes": 25728102400
+      },
+      "server_sha256": "26a27d7516cb0405e402f9c71efecc168c93635be54ddccf4eac3267b9677f28",
+      "server_log_sha256": "647f3f788f46d0d7e8d7064d5eb9015546bf97c1e1503b27ef02b06165b70efc",
+      "server_log_mib": 3.99,
+      "software": {
+        "paddleocr": "3.8.0",
+        "paddlex": "3.8.0",
+        "paddlepaddle": "3.2.1",
+        "openai": "3.76.1",
+        "httpx2": "2.18.4",
+        "Pillow": "12.1.0",
+        "numpy": "2.3.5",
+        "pydantic": "2.14.4",
+        "opencv": "4.10.0"
+      },
+      "pipeline_sha256": "5de745ce889621d951d10b3a5869a236017f74c157cd49dfa2a10a34d764cc1b",
+      "instrumentation": "bypass-adapters-v1",
+      "evidence_sha256": {
+        "run.json": "2cd1f24c09fdc6ba751fc15aeec86761e7069a290fda135d91829ad592279cbb",
+        "pages.jsonl": "1c4305b7330952e4579b211112cc8689c6f5ee3231266aff4ebd96ddbf8ed661",
+        "events.jsonl": "1c1727e58da85f8fa00d5ade3c627ba5b0db2b34c5734597561883e439e31085",
+        "manifest.json": "c89be71bc59542ace3a72c7b815c9d7d6a8c7cb26856a29e9714ba9bd1704393",
+        "seal.json": "bc3d299f2003e92a2b8b0c7edd7b1e82f7ba35546058dcffd065a15c62005bfd"
+      },
+      "events": {
+        "count": 960,
+        "bytes": 555153
+      },
+      "terminals": {
+        "ok": 21
+      },
+      "recorder_notes": {
+        "late_request_hooks": 0
+      },
+      "recorder_overhead_ms": {
+        "mean_per_attempt": 145.4,
+        "p50": 115.7,
+        "max": 693.7,
+        "sum_by_pass": {
+          "1": 2031.8,
+          "2": 523.0,
+          "3": 499.5
+        },
+        "note": "pass 1 includes writing every object once; later passes re-use the content-addressed objects"
+      }
+    },
+    "b1-failures": {
+      "run_dir": "b1-failures",
+      "run_id": "b1-2006cbab50",
+      "mode": "B1",
+      "source": "failures",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "rocm_commit": "1bd1f4f53e3cc8dd51cc0577769deaef3cf28404",
+      "status": "failed_pages",
+      "scope": "smoke",
+      "passes": 1,
+      "pages": 5,
+      "warmup_pages": 3,
+      "batch": 1,
+      "concurrency": 1,
+      "timing_boundary": "path-through-md-and-json-close-v1 (per page; excludes inter-page logging)",
+      "attempts": 5,
+      "success": 0,
+      "failures": 5,
+      "error_types": {
+        "ValueError": 3,
+        "RuntimeError": 2
+      },
+      "elapsed_s": 21.176,
+      "pages_per_s": 0.2361,
+      "p50_ms": null,
+      "p95_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "mean_ms": null,
+      "failed_attempts_timed": true,
+      "recorder_overhead_s": 0.766,
+      "recorder_overhead_pct": 3.62,
+      "unstable_pages": null,
+      "cold_start": {
+        "server_ready_s": 1.802,
+        "pipeline_ready_s": 5.764,
+        "cold_first_output_s": 8.338
+      },
+      "vram": {
+        "dxgi_index": 0,
+        "interval_ms": 100,
+        "active_samples": 353,
+        "idle_samples": 50,
+        "idle_median_mib": 1265.1,
+        "peak_dedicated_mib": 4204.7,
+        "peak_delta_mib": 2939.7,
+        "median_interval_ms": 100.47935,
+        "max_gap_ms": 100.7316,
+        "warnings": []
+      },
+      "device": {
+        "dxgi_index": 0,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x00013af9",
+        "capacity_bytes": 25728102400
+      },
+      "server_sha256": "26a27d7516cb0405e402f9c71efecc168c93635be54ddccf4eac3267b9677f28",
+      "server_log_sha256": "8d1f792f81441ee50ed68210a265a6d75c85e5fdca7c2b8290056bef5198148c",
+      "server_log_mib": 0.15,
+      "software": {
+        "paddleocr": "3.8.0",
+        "paddlex": "3.8.0",
+        "paddlepaddle": "3.2.1",
+        "openai": "3.76.1",
+        "httpx2": "2.18.4",
+        "Pillow": "12.1.0",
+        "numpy": "2.3.5",
+        "pydantic": "2.14.4",
+        "opencv": "4.10.0"
+      },
+      "pipeline_sha256": "5de745ce889621d951d10b3a5869a236017f74c157cd49dfa2a10a34d764cc1b",
+      "instrumentation": "bypass-adapters-v1",
+      "evidence_sha256": {
+        "run.json": "9a9aa7c30e5d530fe82e80687ee5e274812b7d612880091fa8b9d42f9c29f4e2",
+        "pages.jsonl": "0419401fec61a6932cc4a03f3c575d3dda2fb2cbc01564ebf1e6a7ebf0c0c0c3",
+        "events.jsonl": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+        "manifest.json": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+        "seal.json": "b5606735cdd5828a88853777ccb6d40bf5fb62390dc75f8a3e141e4c43eec81e",
+        "errors.log": "70d03401e0227aa7c1ae7c59af6a3f81a1b2d7a013d045759621d36c9a4e43df"
+      },
+      "events": {
+        "count": 172,
+        "bytes": 89717
+      },
+      "terminals": {
+        "error": 5
+      },
+      "recorder_notes": {
+        "late_request_hooks": 0
+      },
+      "recorder_overhead_ms": {
+        "mean_per_attempt": 153.2,
+        "p50": 68.2,
+        "max": 415.3,
+        "sum_by_pass": {
+          "1": 766.0
+        },
+        "note": "pass 1 includes writing every object once; later passes re-use the content-addressed objects"
+      }
+    }
+  },
+  "pairs": [
+    {
+      "a": "b0-examples-1",
+      "b": "b1-examples-1",
+      "attempts": 21,
+      "md_identical": 21,
+      "state_identical": 21,
+      "natural_drift": []
+    },
+    {
+      "a": "b0-examples-2",
+      "b": "b1-examples-2",
+      "attempts": 21,
+      "md_identical": 21,
+      "state_identical": 21,
+      "natural_drift": []
+    },
+    {
+      "a": "b0-examples-1",
+      "b": "b0-examples-2",
+      "attempts": 21,
+      "md_identical": 21,
+      "state_identical": 21,
+      "natural_drift": []
+    },
+    {
+      "a": "b1-examples-1",
+      "b": "b1-examples-2",
+      "attempts": 21,
+      "md_identical": 21,
+      "state_identical": 21,
+      "natural_drift": []
+    },
+    {
+      "a": "link-b0-smoke",
+      "b": "link-b1-smoke",
+      "attempts": 3,
+      "md_identical": 3,
+      "state_identical": 3,
+      "natural_drift": []
+    }
+  ],
+  "replay": [
+    {
+      "source": "smoke",
+      "run": "link-b1-smoke",
+      "run_id": "b1-b777425de5",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "d8ea97045ec44b2d14aa6baa9980e4574ace3072f682539a585be8b66e168606",
+        "manifest_sha256": "ad6e4d8e5791612a004ca129d7d564e46d06adbb19b02c3376afe1e83f6e0fa3",
+        "objects_sha256": "1181aaa4e7c49734aea1758f8f91e5058dd276f7a69930616b200fa00d68e959",
+        "run_id": "b1-b777425de5",
+        "terminals": 6
+      },
+      "evidence_sha256": {
+        "run.json": "1a8b43ab33efe5a6fcdae2316f848f7547ba771853fc85bbd2fe94c1349a0386",
+        "pages.jsonl": "a08582e3152e96ff127d36ced923864fac508a5b2bdd9a87fd4419f053520067",
+        "events.jsonl": "d8ea97045ec44b2d14aa6baa9980e4574ace3072f682539a585be8b66e168606",
+        "manifest.json": "ad6e4d8e5791612a004ca129d7d564e46d06adbb19b02c3376afe1e83f6e0fa3",
+        "seal.json": "d6320491299b6cbe3e610d4f381d53f18791d12b4571a872f896fbf9c8b38637"
+      },
+      "mode": "V",
+      "eligible": 6,
+      "attempted": 6,
+      "matched": 6,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "overhead": null,
+      "bytes_per_page": 59329.7,
+      "requests": 6,
+      "http_attempts": 6,
+      "requests_per_page": 1.0,
+      "problems": [],
+      "counts": {
+        "event_bytes": 38904,
+        "events": 90,
+        "http_attempts": 6,
+        "object_bytes": 317074,
+        "objects": 116,
+        "page_attempts": 6,
+        "parse_bindings": 6,
+        "requests": 6,
+        "response_bindings": 6,
+        "retried_requests": 0,
+        "stage_assemble.ok": 6,
+        "stage_crop.ok": 12,
+        "stage_input.begin": 6,
+        "stage_layout.begin": 6,
+        "stage_layout.ok": 6,
+        "stage_order.ok": 6,
+        "stage_parse.ok": 6,
+        "stage_request.begin": 6,
+        "stage_response.ok": 6,
+        "stage_select.begin": 6,
+        "stage_select.ok": 12,
+        "stage_serialize.ok": 6,
+        "stage_terminal.ok": 6,
+        "terminal_ok": 6
+      },
+      "roles": {
+        "assembly_settings": 12,
+        "crop": 12,
+        "encoded_image": 6,
+        "final_json": 12,
+        "final_md": 6,
+        "layout": 20,
+        "order": 4,
+        "parsed_blocks": 6,
+        "pixels": 8,
+        "raw_response": 18,
+        "request": 6,
+        "transform": 6
+      }
+    },
+    {
+      "source": "smoke",
+      "run": "link-b1-smoke",
+      "run_id": "b1-b777425de5",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "d8ea97045ec44b2d14aa6baa9980e4574ace3072f682539a585be8b66e168606",
+        "manifest_sha256": "ad6e4d8e5791612a004ca129d7d564e46d06adbb19b02c3376afe1e83f6e0fa3",
+        "objects_sha256": "1181aaa4e7c49734aea1758f8f91e5058dd276f7a69930616b200fa00d68e959",
+        "run_id": "b1-b777425de5",
+        "terminals": 6
+      },
+      "evidence_sha256": {
+        "run.json": "1a8b43ab33efe5a6fcdae2316f848f7547ba771853fc85bbd2fe94c1349a0386",
+        "pages.jsonl": "a08582e3152e96ff127d36ced923864fac508a5b2bdd9a87fd4419f053520067",
+        "events.jsonl": "d8ea97045ec44b2d14aa6baa9980e4574ace3072f682539a585be8b66e168606",
+        "manifest.json": "ad6e4d8e5791612a004ca129d7d564e46d06adbb19b02c3376afe1e83f6e0fa3",
+        "seal.json": "d6320491299b6cbe3e610d4f381d53f18791d12b4571a872f896fbf9c8b38637"
+      },
+      "mode": "A",
+      "eligible": 3,
+      "attempted": 3,
+      "matched": 3,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "ineligible_reference": 0,
+      "not_attempted": 0,
+      "reference_failures": 0,
+      "reference_failures_reproduced": 0,
+      "first_divergence": {},
+      "consistency_rate": 1.0,
+      "replayable_coverage": 1.0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "guard_import_time_probes": {
+        "network_attempts": 2,
+        "weight_opens": 0,
+        "outside_opens": 0,
+        "judge_opens": 0,
+        "process_spawns": 6,
+        "model_lib_import_attempts": 2,
+        "model_lib_probes": 20
+      },
+      "processes": 2,
+      "pids": [
+        19748,
+        22264
+      ],
+      "two_processes_identical": true,
+      "overhead": {
+        "replay_ms_per_page": 8.46,
+        "recorder_ms_per_page": 30.0
+      },
+      "bytes_per_page": 118659.3,
+      "pages": [
+        {
+          "page_id": "p000-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        }
+      ]
+    },
+    {
+      "source": "smoke",
+      "run": "link-b1-smoke",
+      "run_id": "b1-b777425de5",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "d8ea97045ec44b2d14aa6baa9980e4574ace3072f682539a585be8b66e168606",
+        "manifest_sha256": "ad6e4d8e5791612a004ca129d7d564e46d06adbb19b02c3376afe1e83f6e0fa3",
+        "objects_sha256": "1181aaa4e7c49734aea1758f8f91e5058dd276f7a69930616b200fa00d68e959",
+        "run_id": "b1-b777425de5",
+        "terminals": 6
+      },
+      "evidence_sha256": {
+        "run.json": "1a8b43ab33efe5a6fcdae2316f848f7547ba771853fc85bbd2fe94c1349a0386",
+        "pages.jsonl": "a08582e3152e96ff127d36ced923864fac508a5b2bdd9a87fd4419f053520067",
+        "events.jsonl": "d8ea97045ec44b2d14aa6baa9980e4574ace3072f682539a585be8b66e168606",
+        "manifest.json": "ad6e4d8e5791612a004ca129d7d564e46d06adbb19b02c3376afe1e83f6e0fa3",
+        "seal.json": "d6320491299b6cbe3e610d4f381d53f18791d12b4571a872f896fbf9c8b38637"
+      },
+      "mode": "B",
+      "eligible": 3,
+      "attempted": 3,
+      "matched": 3,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "ineligible_reference": 0,
+      "not_attempted": 0,
+      "reference_failures": 0,
+      "reference_failures_reproduced": 0,
+      "first_divergence": {},
+      "consistency_rate": 1.0,
+      "replayable_coverage": 1.0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "guard_import_time_probes": {
+        "network_attempts": 2,
+        "weight_opens": 0,
+        "outside_opens": 0,
+        "judge_opens": 0,
+        "process_spawns": 6,
+        "model_lib_import_attempts": 2,
+        "model_lib_probes": 20
+      },
+      "processes": 2,
+      "pids": [
+        26676,
+        28468
+      ],
+      "two_processes_identical": true,
+      "overhead": {
+        "replay_ms_per_page": 24.91,
+        "recorder_ms_per_page": 30.0
+      },
+      "bytes_per_page": 118659.3,
+      "pages": [
+        {
+          "page_id": "p000-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        }
+      ]
+    },
+    {
+      "source": "examples",
+      "run": "b1-examples-1",
+      "run_id": "b1-941909064b",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "b510816be6ad9b638c786c088d71068924959019034f52f7be6a764e59148190",
+        "manifest_sha256": "d036713cc41447dfbd78f9cd1e3f2493e5dcc16eee57fe3b62c59ad4434b022d",
+        "objects_sha256": "355ad0cc25cbaac1ed9252c045f1010aae5b4371a5e4dbfb949d1a0e7e36fc67",
+        "run_id": "b1-941909064b",
+        "terminals": 24
+      },
+      "evidence_sha256": {
+        "run.json": "ec46ace04fe618632d2247300d2b283c9597941ac0e91b79af24432ee0e73bb5",
+        "pages.jsonl": "9a2a5883c8397e7a62e36d57f733ab4800d772c46339817ecf7e13c395c6b6c3",
+        "events.jsonl": "b510816be6ad9b638c786c088d71068924959019034f52f7be6a764e59148190",
+        "manifest.json": "d036713cc41447dfbd78f9cd1e3f2493e5dcc16eee57fe3b62c59ad4434b022d",
+        "seal.json": "9c11a524a9acad97f136b494acff8ab3d29102d942859caa90b1d6b697a33a4b"
+      },
+      "mode": "V",
+      "eligible": 24,
+      "attempted": 24,
+      "matched": 24,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "overhead": null,
+      "bytes_per_page": 503707.5,
+      "requests": 324,
+      "http_attempts": 324,
+      "requests_per_page": 13.5,
+      "problems": [],
+      "counts": {
+        "event_bytes": 555152,
+        "events": 960,
+        "http_attempts": 324,
+        "object_bytes": 11533829,
+        "objects": 894,
+        "page_attempts": 24,
+        "parse_bindings": 324,
+        "requests": 324,
+        "response_bindings": 324,
+        "retried_requests": 0,
+        "stage_assemble.ok": 24,
+        "stage_crop.ok": 48,
+        "stage_input.begin": 24,
+        "stage_layout.begin": 24,
+        "stage_layout.ok": 24,
+        "stage_order.ok": 24,
+        "stage_parse.ok": 24,
+        "stage_request.begin": 324,
+        "stage_response.ok": 324,
+        "stage_select.begin": 24,
+        "stage_select.ok": 48,
+        "stage_serialize.ok": 24,
+        "stage_terminal.ok": 24,
+        "terminal_ok": 24
+      },
+      "roles": {
+        "assembly_settings": 20,
+        "crop": 127,
+        "encoded_image": 110,
+        "final_json": 20,
+        "final_md": 10,
+        "layout": 39,
+        "order": 15,
+        "parsed_blocks": 10,
+        "pixels": 18,
+        "raw_response": 405,
+        "request": 110,
+        "transform": 10
+      }
+    },
+    {
+      "source": "examples",
+      "run": "b1-examples-1",
+      "run_id": "b1-941909064b",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "b510816be6ad9b638c786c088d71068924959019034f52f7be6a764e59148190",
+        "manifest_sha256": "d036713cc41447dfbd78f9cd1e3f2493e5dcc16eee57fe3b62c59ad4434b022d",
+        "objects_sha256": "355ad0cc25cbaac1ed9252c045f1010aae5b4371a5e4dbfb949d1a0e7e36fc67",
+        "run_id": "b1-941909064b",
+        "terminals": 24
+      },
+      "evidence_sha256": {
+        "run.json": "ec46ace04fe618632d2247300d2b283c9597941ac0e91b79af24432ee0e73bb5",
+        "pages.jsonl": "9a2a5883c8397e7a62e36d57f733ab4800d772c46339817ecf7e13c395c6b6c3",
+        "events.jsonl": "b510816be6ad9b638c786c088d71068924959019034f52f7be6a764e59148190",
+        "manifest.json": "d036713cc41447dfbd78f9cd1e3f2493e5dcc16eee57fe3b62c59ad4434b022d",
+        "seal.json": "9c11a524a9acad97f136b494acff8ab3d29102d942859caa90b1d6b697a33a4b"
+      },
+      "mode": "A",
+      "eligible": 21,
+      "attempted": 21,
+      "matched": 21,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "ineligible_reference": 0,
+      "not_attempted": 0,
+      "reference_failures": 0,
+      "reference_failures_reproduced": 0,
+      "first_divergence": {},
+      "consistency_rate": 1.0,
+      "replayable_coverage": 1.0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "guard_import_time_probes": {
+        "network_attempts": 2,
+        "weight_opens": 0,
+        "outside_opens": 0,
+        "judge_opens": 0,
+        "process_spawns": 6,
+        "model_lib_import_attempts": 2,
+        "model_lib_probes": 20
+      },
+      "processes": 2,
+      "pids": [
+        23848,
+        17016
+      ],
+      "two_processes_identical": true,
+      "overhead": {
+        "replay_ms_per_page": 5.51,
+        "recorder_ms_per_page": 171.67
+      },
+      "bytes_per_page": 575665.8,
+      "pages": [
+        {
+          "page_id": "p000-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p000-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p000-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        }
+      ]
+    },
+    {
+      "source": "examples",
+      "run": "b1-examples-1",
+      "run_id": "b1-941909064b",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "b510816be6ad9b638c786c088d71068924959019034f52f7be6a764e59148190",
+        "manifest_sha256": "d036713cc41447dfbd78f9cd1e3f2493e5dcc16eee57fe3b62c59ad4434b022d",
+        "objects_sha256": "355ad0cc25cbaac1ed9252c045f1010aae5b4371a5e4dbfb949d1a0e7e36fc67",
+        "run_id": "b1-941909064b",
+        "terminals": 24
+      },
+      "evidence_sha256": {
+        "run.json": "ec46ace04fe618632d2247300d2b283c9597941ac0e91b79af24432ee0e73bb5",
+        "pages.jsonl": "9a2a5883c8397e7a62e36d57f733ab4800d772c46339817ecf7e13c395c6b6c3",
+        "events.jsonl": "b510816be6ad9b638c786c088d71068924959019034f52f7be6a764e59148190",
+        "manifest.json": "d036713cc41447dfbd78f9cd1e3f2493e5dcc16eee57fe3b62c59ad4434b022d",
+        "seal.json": "9c11a524a9acad97f136b494acff8ab3d29102d942859caa90b1d6b697a33a4b"
+      },
+      "mode": "B",
+      "eligible": 21,
+      "attempted": 21,
+      "matched": 21,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "ineligible_reference": 0,
+      "not_attempted": 0,
+      "reference_failures": 0,
+      "reference_failures_reproduced": 0,
+      "first_divergence": {},
+      "consistency_rate": 1.0,
+      "replayable_coverage": 1.0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "guard_import_time_probes": {
+        "network_attempts": 2,
+        "weight_opens": 0,
+        "outside_opens": 0,
+        "judge_opens": 0,
+        "process_spawns": 6,
+        "model_lib_import_attempts": 2,
+        "model_lib_probes": 20
+      },
+      "processes": 2,
+      "pids": [
+        14808,
+        27048
+      ],
+      "two_processes_identical": true,
+      "overhead": {
+        "replay_ms_per_page": 9.25,
+        "recorder_ms_per_page": 171.67
+      },
+      "bytes_per_page": 575665.8,
+      "pages": [
+        {
+          "page_id": "p000-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p000-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p000-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        }
+      ]
+    },
+    {
+      "source": "examples",
+      "run": "b1-examples-2",
+      "run_id": "b1-996646d192",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "1c1727e58da85f8fa00d5ade3c627ba5b0db2b34c5734597561883e439e31085",
+        "manifest_sha256": "c89be71bc59542ace3a72c7b815c9d7d6a8c7cb26856a29e9714ba9bd1704393",
+        "objects_sha256": "16fe78242e57a1647be4c928123d12694f1dafdf50c32c3854e4037a18f22468",
+        "run_id": "b1-996646d192",
+        "terminals": 24
+      },
+      "evidence_sha256": {
+        "run.json": "2cd1f24c09fdc6ba751fc15aeec86761e7069a290fda135d91829ad592279cbb",
+        "pages.jsonl": "1c4305b7330952e4579b211112cc8689c6f5ee3231266aff4ebd96ddbf8ed661",
+        "events.jsonl": "1c1727e58da85f8fa00d5ade3c627ba5b0db2b34c5734597561883e439e31085",
+        "manifest.json": "c89be71bc59542ace3a72c7b815c9d7d6a8c7cb26856a29e9714ba9bd1704393",
+        "seal.json": "bc3d299f2003e92a2b8b0c7edd7b1e82f7ba35546058dcffd065a15c62005bfd"
+      },
+      "mode": "V",
+      "eligible": 24,
+      "attempted": 24,
+      "matched": 24,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "overhead": null,
+      "bytes_per_page": 503715.6,
+      "requests": 324,
+      "http_attempts": 324,
+      "requests_per_page": 13.5,
+      "problems": [],
+      "counts": {
+        "event_bytes": 555153,
+        "events": 960,
+        "http_attempts": 324,
+        "object_bytes": 11534022,
+        "objects": 894,
+        "page_attempts": 24,
+        "parse_bindings": 324,
+        "requests": 324,
+        "response_bindings": 324,
+        "retried_requests": 0,
+        "stage_assemble.ok": 24,
+        "stage_crop.ok": 48,
+        "stage_input.begin": 24,
+        "stage_layout.begin": 24,
+        "stage_layout.ok": 24,
+        "stage_order.ok": 24,
+        "stage_parse.ok": 24,
+        "stage_request.begin": 324,
+        "stage_response.ok": 324,
+        "stage_select.begin": 24,
+        "stage_select.ok": 48,
+        "stage_serialize.ok": 24,
+        "stage_terminal.ok": 24,
+        "terminal_ok": 24
+      },
+      "roles": {
+        "assembly_settings": 20,
+        "crop": 127,
+        "encoded_image": 110,
+        "final_json": 20,
+        "final_md": 10,
+        "layout": 39,
+        "order": 15,
+        "parsed_blocks": 10,
+        "pixels": 18,
+        "raw_response": 405,
+        "request": 110,
+        "transform": 10
+      }
+    },
+    {
+      "source": "examples",
+      "run": "b1-examples-2",
+      "run_id": "b1-996646d192",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "1c1727e58da85f8fa00d5ade3c627ba5b0db2b34c5734597561883e439e31085",
+        "manifest_sha256": "c89be71bc59542ace3a72c7b815c9d7d6a8c7cb26856a29e9714ba9bd1704393",
+        "objects_sha256": "16fe78242e57a1647be4c928123d12694f1dafdf50c32c3854e4037a18f22468",
+        "run_id": "b1-996646d192",
+        "terminals": 24
+      },
+      "evidence_sha256": {
+        "run.json": "2cd1f24c09fdc6ba751fc15aeec86761e7069a290fda135d91829ad592279cbb",
+        "pages.jsonl": "1c4305b7330952e4579b211112cc8689c6f5ee3231266aff4ebd96ddbf8ed661",
+        "events.jsonl": "1c1727e58da85f8fa00d5ade3c627ba5b0db2b34c5734597561883e439e31085",
+        "manifest.json": "c89be71bc59542ace3a72c7b815c9d7d6a8c7cb26856a29e9714ba9bd1704393",
+        "seal.json": "bc3d299f2003e92a2b8b0c7edd7b1e82f7ba35546058dcffd065a15c62005bfd"
+      },
+      "mode": "A",
+      "eligible": 21,
+      "attempted": 21,
+      "matched": 21,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "ineligible_reference": 0,
+      "not_attempted": 0,
+      "reference_failures": 0,
+      "reference_failures_reproduced": 0,
+      "first_divergence": {},
+      "consistency_rate": 1.0,
+      "replayable_coverage": 1.0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "guard_import_time_probes": {
+        "network_attempts": 2,
+        "weight_opens": 0,
+        "outside_opens": 0,
+        "judge_opens": 0,
+        "process_spawns": 6,
+        "model_lib_import_attempts": 2,
+        "model_lib_probes": 20
+      },
+      "processes": 2,
+      "pids": [
+        31080,
+        18760
+      ],
+      "two_processes_identical": true,
+      "overhead": {
+        "replay_ms_per_page": 4.82,
+        "recorder_ms_per_page": 127.25
+      },
+      "bytes_per_page": 575675.0,
+      "pages": [
+        {
+          "page_id": "p000-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p000-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p000-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        }
+      ]
+    },
+    {
+      "source": "examples",
+      "run": "b1-examples-2",
+      "run_id": "b1-996646d192",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "1c1727e58da85f8fa00d5ade3c627ba5b0db2b34c5734597561883e439e31085",
+        "manifest_sha256": "c89be71bc59542ace3a72c7b815c9d7d6a8c7cb26856a29e9714ba9bd1704393",
+        "objects_sha256": "16fe78242e57a1647be4c928123d12694f1dafdf50c32c3854e4037a18f22468",
+        "run_id": "b1-996646d192",
+        "terminals": 24
+      },
+      "evidence_sha256": {
+        "run.json": "2cd1f24c09fdc6ba751fc15aeec86761e7069a290fda135d91829ad592279cbb",
+        "pages.jsonl": "1c4305b7330952e4579b211112cc8689c6f5ee3231266aff4ebd96ddbf8ed661",
+        "events.jsonl": "1c1727e58da85f8fa00d5ade3c627ba5b0db2b34c5734597561883e439e31085",
+        "manifest.json": "c89be71bc59542ace3a72c7b815c9d7d6a8c7cb26856a29e9714ba9bd1704393",
+        "seal.json": "bc3d299f2003e92a2b8b0c7edd7b1e82f7ba35546058dcffd065a15c62005bfd"
+      },
+      "mode": "B",
+      "eligible": 21,
+      "attempted": 21,
+      "matched": 21,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "ineligible_reference": 0,
+      "not_attempted": 0,
+      "reference_failures": 0,
+      "reference_failures_reproduced": 0,
+      "first_divergence": {},
+      "consistency_rate": 1.0,
+      "replayable_coverage": 1.0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "guard_import_time_probes": {
+        "network_attempts": 2,
+        "weight_opens": 0,
+        "outside_opens": 0,
+        "judge_opens": 0,
+        "process_spawns": 6,
+        "model_lib_import_attempts": 2,
+        "model_lib_probes": 20
+      },
+      "processes": 2,
+      "pids": [
+        19864,
+        2204
+      ],
+      "two_processes_identical": true,
+      "overhead": {
+        "replay_ms_per_page": 10.17,
+        "recorder_ms_per_page": 127.25
+      },
+      "bytes_per_page": 575675.0,
+      "pages": [
+        {
+          "page_id": "p000-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p000-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p000-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p001-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p002-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p003-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p004-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p005-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t1",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t2",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        },
+        {
+          "page_id": "p006-t3",
+          "result": "match",
+          "reference": "ok",
+          "replay": "ok"
+        }
+      ]
+    },
+    {
+      "source": "failures",
+      "run": "b1-failures",
+      "run_id": "b1-2006cbab50",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+        "manifest_sha256": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+        "objects_sha256": "47c20bfa38f67220d2ab106eda6e394af635df89aa523e050da0cfc95efc355b",
+        "run_id": "b1-2006cbab50",
+        "terminals": 8
+      },
+      "evidence_sha256": {
+        "run.json": "9a9aa7c30e5d530fe82e80687ee5e274812b7d612880091fa8b9d42f9c29f4e2",
+        "pages.jsonl": "0419401fec61a6932cc4a03f3c575d3dda2fb2cbc01564ebf1e6a7ebf0c0c0c3",
+        "events.jsonl": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+        "manifest.json": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+        "seal.json": "b5606735cdd5828a88853777ccb6d40bf5fb62390dc75f8a3e141e4c43eec81e",
+        "errors.log": "70d03401e0227aa7c1ae7c59af6a3f81a1b2d7a013d045759621d36c9a4e43df"
+      },
+      "mode": "V",
+      "eligible": 8,
+      "attempted": 8,
+      "matched": 8,
+      "mismatched": 0,
+      "failed": 0,
+      "unresolved": 0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "overhead": null,
+      "bytes_per_page": 1364760.1,
+      "requests": 30,
+      "http_attempts": 34,
+      "requests_per_page": 3.75,
+      "problems": [],
+      "counts": {
+        "event_bytes": 89717,
+        "events": 172,
+        "failure_stage_assemble": 3,
+        "failure_stage_response": 2,
+        "http_attempts": 34,
+        "object_bytes": 10828364,
+        "objects": 273,
+        "page_attempts": 8,
+        "parse_bindings": 5,
+        "requests": 30,
+        "response_bindings": 27,
+        "retried_requests": 2,
+        "stage_assemble.error": 3,
+        "stage_assemble.ok": 6,
+        "stage_crop.ok": 16,
+        "stage_input.begin": 8,
+        "stage_layout.begin": 8,
+        "stage_layout.ok": 8,
+        "stage_order.ok": 3,
+        "stage_parse.ok": 6,
+        "stage_request.begin": 34,
+        "stage_request.skipped": 12,
+        "stage_response.error": 7,
+        "stage_response.ok": 27,
+        "stage_select.begin": 7,
+        "stage_select.ok": 15,
+        "stage_select.skipped": 1,
+        "stage_serialize.ok": 3,
+        "stage_terminal.error": 5,
+        "stage_terminal.ok": 3,
+        "terminal_error": 5,
+        "terminal_ok": 3
+      },
+      "roles": {
+        "assembly_settings": 14,
+        "crop": 51,
+        "encoded_image": 42,
+        "error": 4,
+        "final_json": 6,
+        "final_md": 4,
+        "layout": 28,
+        "order": 4,
+        "parsed_blocks": 6,
+        "pixels": 13,
+        "raw_response": 60,
+        "request": 34,
+        "transform": 8
+      }
+    },
+    {
+      "source": "failures",
+      "run": "b1-failures",
+      "run_id": "b1-2006cbab50",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+        "manifest_sha256": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+        "objects_sha256": "47c20bfa38f67220d2ab106eda6e394af635df89aa523e050da0cfc95efc355b",
+        "run_id": "b1-2006cbab50",
+        "terminals": 8
+      },
+      "evidence_sha256": {
+        "run.json": "9a9aa7c30e5d530fe82e80687ee5e274812b7d612880091fa8b9d42f9c29f4e2",
+        "pages.jsonl": "0419401fec61a6932cc4a03f3c575d3dda2fb2cbc01564ebf1e6a7ebf0c0c0c3",
+        "events.jsonl": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+        "manifest.json": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+        "seal.json": "b5606735cdd5828a88853777ccb6d40bf5fb62390dc75f8a3e141e4c43eec81e",
+        "errors.log": "70d03401e0227aa7c1ae7c59af6a3f81a1b2d7a013d045759621d36c9a4e43df"
+      },
+      "mode": "A",
+      "eligible": 3,
+      "attempted": 5,
+      "matched": 3,
+      "mismatched": 0,
+      "failed": 3,
+      "unresolved": 0,
+      "ineligible_reference": 2,
+      "not_attempted": 0,
+      "reference_failures": 5,
+      "reference_failures_reproduced": 3,
+      "first_divergence": {},
+      "consistency_rate": 1.0,
+      "replayable_coverage": 0.6,
+      "model_calls": 0,
+      "network_calls": 0,
+      "guard_import_time_probes": {
+        "network_attempts": 2,
+        "weight_opens": 0,
+        "outside_opens": 0,
+        "judge_opens": 0,
+        "process_spawns": 6,
+        "model_lib_import_attempts": 2,
+        "model_lib_probes": 20
+      },
+      "processes": 2,
+      "pids": [
+        5924,
+        22104
+      ],
+      "two_processes_identical": true,
+      "overhead": {
+        "replay_ms_per_page": 1.82,
+        "recorder_ms_per_page": 95.75
+      },
+      "bytes_per_page": 2183616.2,
+      "pages": [
+        {
+          "page_id": "p000-t1",
+          "result": "match",
+          "reference": "error",
+          "replay": "failed"
+        },
+        {
+          "page_id": "p001-t1",
+          "result": "match",
+          "reference": "error",
+          "replay": "failed"
+        },
+        {
+          "page_id": "p002-t1",
+          "result": "not_applicable",
+          "reference": "error",
+          "replay": "not_applicable"
+        },
+        {
+          "page_id": "p003-t1",
+          "result": "match",
+          "reference": "error",
+          "replay": "failed"
+        },
+        {
+          "page_id": "p004-t1",
+          "result": "not_applicable",
+          "reference": "error",
+          "replay": "not_applicable"
+        }
+      ]
+    },
+    {
+      "source": "failures",
+      "run": "b1-failures",
+      "run_id": "b1-2006cbab50",
+      "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+      "seal": {
+        "events_sha256": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+        "manifest_sha256": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+        "objects_sha256": "47c20bfa38f67220d2ab106eda6e394af635df89aa523e050da0cfc95efc355b",
+        "run_id": "b1-2006cbab50",
+        "terminals": 8
+      },
+      "evidence_sha256": {
+        "run.json": "9a9aa7c30e5d530fe82e80687ee5e274812b7d612880091fa8b9d42f9c29f4e2",
+        "pages.jsonl": "0419401fec61a6932cc4a03f3c575d3dda2fb2cbc01564ebf1e6a7ebf0c0c0c3",
+        "events.jsonl": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+        "manifest.json": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+        "seal.json": "b5606735cdd5828a88853777ccb6d40bf5fb62390dc75f8a3e141e4c43eec81e",
+        "errors.log": "70d03401e0227aa7c1ae7c59af6a3f81a1b2d7a013d045759621d36c9a4e43df"
+      },
+      "mode": "B",
+      "eligible": 5,
+      "attempted": 5,
+      "matched": 5,
+      "mismatched": 0,
+      "failed": 5,
+      "unresolved": 0,
+      "ineligible_reference": 0,
+      "not_attempted": 0,
+      "reference_failures": 5,
+      "reference_failures_reproduced": 5,
+      "first_divergence": {},
+      "consistency_rate": 1.0,
+      "replayable_coverage": 1.0,
+      "model_calls": 0,
+      "network_calls": 0,
+      "guard_import_time_probes": {
+        "network_attempts": 2,
+        "weight_opens": 0,
+        "outside_opens": 0,
+        "judge_opens": 0,
+        "process_spawns": 6,
+        "model_lib_import_attempts": 2,
+        "model_lib_probes": 20
+      },
+      "processes": 2,
+      "pids": [
+        2904,
+        22152
+      ],
+      "two_processes_identical": true,
+      "overhead": {
+        "replay_ms_per_page": 2.12,
+        "recorder_ms_per_page": 95.75
+      },
+      "bytes_per_page": 2183616.2,
+      "pages": [
+        {
+          "page_id": "p000-t1",
+          "result": "match",
+          "reference": "error",
+          "replay": "failed"
+        },
+        {
+          "page_id": "p001-t1",
+          "result": "match",
+          "reference": "error",
+          "replay": "failed"
+        },
+        {
+          "page_id": "p002-t1",
+          "result": "match",
+          "reference": "error",
+          "replay": "failed"
+        },
+        {
+          "page_id": "p003-t1",
+          "result": "match",
+          "reference": "error",
+          "replay": "failed"
+        },
+        {
+          "page_id": "p004-t1",
+          "result": "match",
+          "reference": "error",
+          "replay": "failed"
+        }
+      ]
+    }
+  ],
+  "negative_controls": {
+    "damages": [
+      {
+        "damage": "corrupt-object",
+        "source_run": "b1-examples-1",
+        "rejected": true,
+        "problems": [
+          "object corrupted: 848a6ffcbc11"
+        ]
+      },
+      {
+        "damage": "cross-page-ref",
+        "source_run": "b1-examples-1",
+        "rejected": true,
+        "problems": [
+          "events.jsonl digest/size mismatch (truncated or edited)",
+          "p001t1s10: parent p000t1s1 belongs to another page attempt (cross-page reference)"
+        ]
+      },
+      {
+        "damage": "delete-object",
+        "source_run": "b1-examples-1",
+        "rejected": true,
+        "problems": [
+          "object missing: 29eb7f59e526"
+        ]
+      },
+      {
+        "damage": "duplicate-id",
+        "source_run": "b1-examples-1",
+        "rejected": true,
+        "problems": [
+          "events.jsonl digest/size mismatch (truncated or edited)",
+          "w00t1s10: duplicate event_id",
+          "w00t1s10: seq 10 not consecutive after 10"
+        ]
+      },
+      {
+        "damage": "swap-responses",
+        "source_run": "b1-examples-1",
+        "rejected": true,
+        "problems": [
+          "p000t1s10: response payload content differs from the recorded text (swapped or edited)",
+          "p000t1s12: response payload content differs from the recorded text (swapped or edited)",
+          "p000t1s19: response recorded for r0 is not the text consumed at parse"
+        ]
+      },
+      {
+        "damage": "tamper-manifest",
+        "source_run": "b1-examples-1",
+        "rejected": true,
+        "problems": [
+          "seal: manifest digest mismatch (tampered manifest or seal)",
+          "seal: objects digest mismatch",
+          "object not in manifest: 0011b7cfefb7"
+        ]
+      },
+      {
+        "damage": "tamper-seal",
+        "source_run": "b1-examples-1",
+        "rejected": true,
+        "problems": [
+          "seal: events digest mismatch (tampered seal)"
+        ]
+      },
+      {
+        "damage": "truncate-events",
+        "source_run": "b1-examples-1",
+        "rejected": true,
+        "problems": [
+          "events.jsonl digest/size mismatch (truncated or edited)",
+          "events.jsonl does not end with a newline (truncated last event)",
+          "line 481: invalid event (Expecting ':' delimiter: line 1 column 41 (char 40))"
+        ]
+      },
+      {
+        "damage": "corrupt-object",
+        "source_run": "b1-failures",
+        "rejected": true,
+        "problems": [
+          "object corrupted: 848a6ffcbc11"
+        ]
+      },
+      {
+        "damage": "cross-page-ref",
+        "source_run": "b1-failures",
+        "rejected": true,
+        "problems": [
+          "events.jsonl digest/size mismatch (truncated or edited)",
+          "p001t1s10: parent p000t1s1 belongs to another page attempt (cross-page reference)"
+        ]
+      },
+      {
+        "damage": "delete-object",
+        "source_run": "b1-failures",
+        "rejected": true,
+        "problems": [
+          "object missing: fa6f1d83e512"
+        ]
+      },
+      {
+        "damage": "duplicate-id",
+        "source_run": "b1-failures",
+        "rejected": true,
+        "problems": [
+          "events.jsonl digest/size mismatch (truncated or edited)",
+          "w00t1s10: duplicate event_id",
+          "w00t1s10: seq 10 not consecutive after 10"
+        ]
+      },
+      {
+        "damage": "swap-responses",
+        "source_run": "b1-failures",
+        "rejected": true,
+        "problems": [
+          "p004t1s10: response payload content differs from the recorded text (swapped or edited)",
+          "p004t1s12: response payload content differs from the recorded text (swapped or edited)"
+        ]
+      },
+      {
+        "damage": "tamper-manifest",
+        "source_run": "b1-failures",
+        "rejected": true,
+        "problems": [
+          "seal: manifest digest mismatch (tampered manifest or seal)",
+          "seal: objects digest mismatch",
+          "object not in manifest: 020e29e80105"
+        ]
+      },
+      {
+        "damage": "tamper-seal",
+        "source_run": "b1-failures",
+        "rejected": true,
+        "problems": [
+          "seal: events digest mismatch (tampered seal)"
+        ]
+      },
+      {
+        "damage": "truncate-events",
+        "source_run": "b1-failures",
+        "rejected": true,
+        "problems": [
+          "events.jsonl digest/size mismatch (truncated or edited)",
+          "events.jsonl does not end with a newline (truncated last event)",
+          "line 87: invalid event (Expecting ':' delimiter: line 1 column 41 (char 40))"
+        ]
+      },
+      {
+        "damage": "truncate-failure",
+        "source_run": "b1-failures",
+        "rejected": true,
+        "problems": [
+          "events.jsonl digest/size mismatch (truncated or edited)",
+          "some page attempts have no terminal event",
+          "manifest terminal list differs from events"
+        ]
+      }
+    ],
+    "damages_rejected": 17,
+    "damages_total": 17,
+    "amendment": {
+      "run": "amended",
+      "present": true,
+      "note": {
+        "page": "p004",
+        "trial": 1,
+        "region": "r3",
+        "find": "1",
+        "replace": "2"
+      },
+      "verify_ok": false,
+      "verify_problems": [
+        "p004t1s12: response payload content differs from the recorded text (swapped or edited)",
+        "p004t1s89: response recorded for r3 is not the text consumed at parse"
+      ],
+      "original_verify_ok": true,
+      "replay_mismatched": 1,
+      "replay_matched": 20,
+      "changed_pages": [
+        "p004-t1"
+      ]
+    }
+  },
+  "audits": {
+    "audit-b0-examples-1": {
+      "run": "b0-examples-1",
+      "status": "recorded",
+      "pages": {
+        "attempts": 21,
+        "errors": 0,
+        "error_types": {},
+        "error_rows": [],
+        "ms_sum": 82.22,
+        "elapsed_s": 82.245,
+        "inter_page_overhead_s": 0.025,
+        "p50_ok_ms": 3033.4,
+        "p95_ok_ms": 7506.0,
+        "p50_all_ms": 3033.4,
+        "p95_all_ms": 7506.0,
+        "percentile_method": "linear interpolation on sorted values, index (n-1)*p",
+        "fail_ms_total": 0
+      },
+      "log": {
+        "log_bytes": 4184529,
+        "request_starts": 324,
+        "image_encoded_requests": 110,
+        "releases": 324,
+        "requests_minus_image_encoded": 214,
+        "full_cache_hits": 214,
+        "full_cache_hits_after_exception_within_5s": 0,
+        "full_cache_hits_not_preceded_by_exception": 214,
+        "server_exceptions": null,
+        "server_exception_code_500": null,
+        "cancels": null,
+        "cache_evictions": null,
+        "warnings": 428,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "exception_episodes": 0,
+      "pages_ms": {
+        "attempts": 21,
+        "errors": 0,
+        "p50_ok_ms": 3033.4,
+        "p95_ok_ms": 7506.0,
+        "p50_all_ms": 3033.4,
+        "p95_all_ms": 7506.0,
+        "fail_ms_total": 0
+      },
+      "vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 965,
+          "idle_samples": 50,
+          "idle_median_bytes": 1322594304.0,
+          "peak_dedicated_bytes": 4286226432,
+          "peak_delta_bytes": 2963632128.0,
+          "median_interval_ms": 100.49754999999999,
+          "max_gap_ms": 100.7986,
+          "warnings": [],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 0
+        },
+        "recomputed": {
+          "samples_read": 1015,
+          "gaps_over_250ms": 0,
+          "gaps_over_500ms": 0,
+          "gaps_over_1000ms": 0,
+          "max_gap_ms": 101.02,
+          "gaps_over_250": []
+        }
+      }
+    },
+    "audit-b0-examples-2": {
+      "run": "b0-examples-2",
+      "status": "recorded",
+      "pages": {
+        "attempts": 21,
+        "errors": 0,
+        "error_types": {},
+        "error_rows": [],
+        "ms_sum": 80.982,
+        "elapsed_s": 81.003,
+        "inter_page_overhead_s": 0.021,
+        "p50_ok_ms": 3043.4,
+        "p95_ok_ms": 7483.7,
+        "p50_all_ms": 3043.4,
+        "p95_all_ms": 7483.7,
+        "percentile_method": "linear interpolation on sorted values, index (n-1)*p",
+        "fail_ms_total": 0
+      },
+      "log": {
+        "log_bytes": 4184530,
+        "request_starts": 324,
+        "image_encoded_requests": 110,
+        "releases": 324,
+        "requests_minus_image_encoded": 214,
+        "full_cache_hits": 214,
+        "full_cache_hits_after_exception_within_5s": 0,
+        "full_cache_hits_not_preceded_by_exception": 214,
+        "server_exceptions": null,
+        "server_exception_code_500": null,
+        "cancels": null,
+        "cache_evictions": null,
+        "warnings": 428,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "exception_episodes": 0,
+      "pages_ms": {
+        "attempts": 21,
+        "errors": 0,
+        "p50_ok_ms": 3043.4,
+        "p95_ok_ms": 7483.7,
+        "p50_all_ms": 3043.4,
+        "p95_all_ms": 7483.7,
+        "fail_ms_total": 0
+      },
+      "vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 947,
+          "idle_samples": 50,
+          "idle_median_bytes": 1326526464.0,
+          "peak_dedicated_bytes": 4258701312,
+          "peak_delta_bytes": 2932174848.0,
+          "median_interval_ms": 100.4802,
+          "max_gap_ms": 100.9108,
+          "warnings": [],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 0
+        },
+        "recomputed": {
+          "samples_read": 997,
+          "gaps_over_250ms": 0,
+          "gaps_over_500ms": 0,
+          "gaps_over_1000ms": 0,
+          "max_gap_ms": 101.127,
+          "gaps_over_250": []
+        }
+      }
+    },
+    "audit-b1-examples-1": {
+      "run": "b1-examples-1",
+      "status": "recorded",
+      "pages": {
+        "attempts": 21,
+        "errors": 0,
+        "error_types": {},
+        "error_rows": [],
+        "ms_sum": 88.312,
+        "elapsed_s": 88.335,
+        "inter_page_overhead_s": 0.023,
+        "p50_ok_ms": 3173.7,
+        "p95_ok_ms": 8332.1,
+        "p50_all_ms": 3173.7,
+        "p95_all_ms": 8332.1,
+        "percentile_method": "linear interpolation on sorted values, index (n-1)*p",
+        "fail_ms_total": 0
+      },
+      "log": {
+        "log_bytes": 4184534,
+        "request_starts": 324,
+        "image_encoded_requests": 110,
+        "releases": 324,
+        "requests_minus_image_encoded": 214,
+        "full_cache_hits": 214,
+        "full_cache_hits_after_exception_within_5s": 0,
+        "full_cache_hits_not_preceded_by_exception": 214,
+        "server_exceptions": null,
+        "server_exception_code_500": null,
+        "cancels": null,
+        "cache_evictions": null,
+        "warnings": 428,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "exception_episodes": 0,
+      "pages_ms": {
+        "attempts": 21,
+        "errors": 0,
+        "p50_ok_ms": 3173.7,
+        "p95_ok_ms": 8332.1,
+        "p50_all_ms": 3173.7,
+        "p95_all_ms": 8332.1,
+        "fail_ms_total": 0
+      },
+      "vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 1019,
+          "idle_samples": 50,
+          "idle_median_bytes": 1326526464.0,
+          "peak_dedicated_bytes": 4263944192,
+          "peak_delta_bytes": 2937417728.0,
+          "median_interval_ms": 100.48384999999999,
+          "max_gap_ms": 100.9018,
+          "warnings": [],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 0
+        },
+        "recomputed": {
+          "samples_read": 1069,
+          "gaps_over_250ms": 0,
+          "gaps_over_500ms": 0,
+          "gaps_over_1000ms": 0,
+          "max_gap_ms": 100.662,
+          "gaps_over_250": []
+        }
+      }
+    },
+    "audit-b1-examples-2": {
+      "run": "b1-examples-2",
+      "status": "recorded",
+      "pages": {
+        "attempts": 21,
+        "errors": 0,
+        "error_types": {},
+        "error_rows": [],
+        "ms_sum": 87.114,
+        "elapsed_s": 87.147,
+        "inter_page_overhead_s": 0.033,
+        "p50_ok_ms": 3171.4,
+        "p95_ok_ms": 8345.5,
+        "p50_all_ms": 3171.4,
+        "p95_all_ms": 8345.5,
+        "percentile_method": "linear interpolation on sorted values, index (n-1)*p",
+        "fail_ms_total": 0
+      },
+      "log": {
+        "log_bytes": 4184534,
+        "request_starts": 324,
+        "image_encoded_requests": 110,
+        "releases": 324,
+        "requests_minus_image_encoded": 214,
+        "full_cache_hits": 214,
+        "full_cache_hits_after_exception_within_5s": 0,
+        "full_cache_hits_not_preceded_by_exception": 214,
+        "server_exceptions": null,
+        "server_exception_code_500": null,
+        "cancels": null,
+        "cache_evictions": null,
+        "warnings": 428,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "exception_episodes": 0,
+      "pages_ms": {
+        "attempts": 21,
+        "errors": 0,
+        "p50_ok_ms": 3171.4,
+        "p95_ok_ms": 8345.5,
+        "p50_all_ms": 3171.4,
+        "p95_all_ms": 8345.5,
+        "fail_ms_total": 0
+      },
+      "vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 1014,
+          "idle_samples": 50,
+          "idle_median_bytes": 1326526464.0,
+          "peak_dedicated_bytes": 4258701312,
+          "peak_delta_bytes": 2932174848.0,
+          "median_interval_ms": 100.4823,
+          "max_gap_ms": 100.7333,
+          "warnings": [],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 0
+        },
+        "recomputed": {
+          "samples_read": 1064,
+          "gaps_over_250ms": 0,
+          "gaps_over_500ms": 0,
+          "gaps_over_1000ms": 0,
+          "max_gap_ms": 101.019,
+          "gaps_over_250": []
+        }
+      }
+    },
+    "audit-b1-failures": {
+      "run": "b1-failures",
+      "status": "failed_pages",
+      "pages": {
+        "attempts": 5,
+        "errors": 5,
+        "error_types": {
+          "ValueError": 3,
+          "RuntimeError": 2
+        },
+        "error_rows": [
+          {
+            "trial": 1,
+            "error": "ValueError",
+            "detail": "ValueError"
+          },
+          {
+            "trial": 1,
+            "error": "ValueError",
+            "detail": "ValueError"
+          },
+          {
+            "trial": 1,
+            "error": "RuntimeError",
+            "detail": "RuntimeError"
+          },
+          {
+            "trial": 1,
+            "error": "ValueError",
+            "detail": "ValueError"
+          },
+          {
+            "trial": 1,
+            "error": "RuntimeError",
+            "detail": "RuntimeError"
+          }
+        ],
+        "ms_sum": 21.172,
+        "elapsed_s": 21.176,
+        "inter_page_overhead_s": 0.004,
+        "p50_ok_ms": null,
+        "p95_ok_ms": null,
+        "p50_all_ms": 2914.5,
+        "p95_all_ms": 8905.8,
+        "percentile_method": "linear interpolation on sorted values, index (n-1)*p",
+        "fail_ms_total": 21172.338
+      },
+      "log": {
+        "log_bytes": 152567,
+        "request_starts": 33,
+        "image_encoded_requests": 29,
+        "releases": 33,
+        "requests_minus_image_encoded": 4,
+        "full_cache_hits": 4,
+        "full_cache_hits_after_exception_within_5s": 4,
+        "full_cache_hits_not_preceded_by_exception": 0,
+        "server_exceptions": 6,
+        "server_exception_code_500": 6,
+        "cancels": 6,
+        "cache_evictions": null,
+        "warnings": 26,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "exception_episodes": 1,
+      "pages_ms": {
+        "attempts": 5,
+        "errors": 5,
+        "p50_ok_ms": null,
+        "p95_ok_ms": null,
+        "p50_all_ms": 2914.5,
+        "p95_all_ms": 8905.8,
+        "fail_ms_total": 21172.338
+      },
+      "vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 353,
+          "idle_samples": 50,
+          "idle_median_bytes": 1326526464.0,
+          "peak_dedicated_bytes": 4408983552,
+          "peak_delta_bytes": 3082457088.0,
+          "median_interval_ms": 100.47935,
+          "max_gap_ms": 100.7316,
+          "warnings": [],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 0
+        },
+        "recomputed": {
+          "samples_read": 403,
+          "gaps_over_250ms": 0,
+          "gaps_over_500ms": 0,
+          "gaps_over_1000ms": 0,
+          "max_gap_ms": 101.4,
+          "gaps_over_250": []
+        }
+      }
+    },
+    "audit-full": {
+      "run": "b0-full",
+      "status": "failed_pages",
+      "pages": {
+        "attempts": 1651,
+        "errors": 5,
+        "error_types": {
+          "ValueError": 3,
+          "RuntimeError": 2
+        },
+        "error_rows": [
+          {
+            "trial": 1,
+            "error": "ValueError",
+            "detail": "ValueError('Blank Markdown')"
+          },
+          {
+            "trial": 1,
+            "error": "ValueError",
+            "detail": "ValueError('Blank Markdown')"
+          },
+          {
+            "trial": 1,
+            "error": "RuntimeError",
+            "detail": "RuntimeError(\"Exception from the 'vlm' worker: Error code: 500 - The model produced output that does not match the expected peg-native format\")"
+          },
+          {
+            "trial": 1,
+            "error": "ValueError",
+            "detail": "ValueError('Blank Markdown')"
+          },
+          {
+            "trial": 1,
+            "error": "RuntimeError",
+            "detail": "RuntimeError(\"Exception from the 'vlm' worker: Error code: 500 - The model produced output that does not match the expected peg-native format\")"
+          }
+        ],
+        "ms_sum": 10155.301,
+        "elapsed_s": 10164.492,
+        "inter_page_overhead_s": 9.191,
+        "p50_ok_ms": 4785.2,
+        "p95_ok_ms": 15825.8,
+        "p50_all_ms": 4772.6,
+        "p95_all_ms": 15808.8,
+        "percentile_method": "linear interpolation on sorted values, index (n-1)*p",
+        "fail_ms_total": 20592.93
+      },
+      "log": {
+        "log_bytes": 5427896094,
+        "request_starts": 30571,
+        "image_encoded_requests": 30509,
+        "releases": 30571,
+        "requests_minus_image_encoded": 62,
+        "full_cache_hits": 62,
+        "full_cache_hits_after_exception_within_5s": 4,
+        "full_cache_hits_not_preceded_by_exception": 58,
+        "server_exceptions": 6,
+        "server_exception_code_500": 6,
+        "cancels": 6,
+        "cache_evictions": 28832,
+        "warnings": 28974,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "exception_episodes": 2,
+      "pages_ms": {
+        "attempts": 1651,
+        "errors": 5,
+        "p50_ok_ms": 4785.2,
+        "p95_ok_ms": 15825.8,
+        "p50_all_ms": 4772.6,
+        "p95_all_ms": 15808.8,
+        "fail_ms_total": 20592.93
+      },
+      "vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 101410,
+          "idle_samples": 50,
+          "idle_median_bytes": 1218883584.0,
+          "peak_dedicated_bytes": 5584023552,
+          "peak_delta_bytes": 4365139968.0,
+          "median_interval_ms": 100.3798,
+          "max_gap_ms": 1268.7228,
+          "warnings": [
+            "sampling_gap"
+          ],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 2
+        },
+        "recomputed": {
+          "samples_read": 101460,
+          "gaps_over_250ms": 1,
+          "gaps_over_500ms": 1,
+          "gaps_over_1000ms": 1,
+          "max_gap_ms": 1268.032,
+          "gaps_over_250": [
+            {
+              "wall_ns": 1798505101142051100,
+              "gap_ms": 1268.032
+            }
+          ]
+        }
+      }
+    },
+    "audit-link-b0-smoke": {
+      "run": "link-b0-smoke",
+      "status": "recorded",
+      "pages": {
+        "attempts": 3,
+        "errors": 0,
+        "error_types": {},
+        "error_rows": [],
+        "ms_sum": 6.298,
+        "elapsed_s": 6.31,
+        "inter_page_overhead_s": 0.011,
+        "p50_ok_ms": 2102.8,
+        "p95_ok_ms": 2168.3,
+        "p50_all_ms": 2102.8,
+        "p95_all_ms": 2168.3,
+        "percentile_method": "linear interpolation on sorted values, index (n-1)*p",
+        "fail_ms_total": 0
+      },
+      "log": {
+        "log_bytes": 35066,
+        "request_starts": 6,
+        "image_encoded_requests": 6,
+        "releases": 6,
+        "requests_minus_image_encoded": 0,
+        "full_cache_hits": null,
+        "full_cache_hits_after_exception_within_5s": 0,
+        "full_cache_hits_not_preceded_by_exception": 0,
+        "server_exceptions": null,
+        "server_exception_code_500": null,
+        "cancels": null,
+        "cache_evictions": null,
+        "warnings": null,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "exception_episodes": 0,
+      "pages_ms": {
+        "attempts": 3,
+        "errors": 0,
+        "p50_ok_ms": 2102.8,
+        "p95_ok_ms": 2168.3,
+        "p50_all_ms": 2102.8,
+        "p95_all_ms": 2168.3,
+        "fail_ms_total": 0
+      },
+      "vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 208,
+          "idle_samples": 50,
+          "idle_median_bytes": 1341730816.0,
+          "peak_dedicated_bytes": 4250771456,
+          "peak_delta_bytes": 2909040640.0,
+          "median_interval_ms": 100.5059,
+          "max_gap_ms": 100.9094,
+          "warnings": [],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 0
+        },
+        "recomputed": {
+          "samples_read": 258,
+          "gaps_over_250ms": 0,
+          "gaps_over_500ms": 0,
+          "gaps_over_1000ms": 0,
+          "max_gap_ms": 100.892,
+          "gaps_over_250": []
+        }
+      }
+    },
+    "audit-link-b1-smoke": {
+      "run": "link-b1-smoke",
+      "status": "recorded",
+      "pages": {
+        "attempts": 3,
+        "errors": 0,
+        "error_types": {},
+        "error_rows": [],
+        "ms_sum": 6.609,
+        "elapsed_s": 6.612,
+        "inter_page_overhead_s": 0.004,
+        "p50_ok_ms": 2194.2,
+        "p95_ok_ms": 2225.3,
+        "p50_all_ms": 2194.2,
+        "p95_all_ms": 2225.3,
+        "percentile_method": "linear interpolation on sorted values, index (n-1)*p",
+        "fail_ms_total": 0
+      },
+      "log": {
+        "log_bytes": 35066,
+        "request_starts": 6,
+        "image_encoded_requests": 6,
+        "releases": 6,
+        "requests_minus_image_encoded": 0,
+        "full_cache_hits": null,
+        "full_cache_hits_after_exception_within_5s": 0,
+        "full_cache_hits_not_preceded_by_exception": 0,
+        "server_exceptions": null,
+        "server_exception_code_500": null,
+        "cancels": null,
+        "cache_evictions": null,
+        "warnings": null,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "exception_episodes": 0,
+      "pages_ms": {
+        "attempts": 3,
+        "errors": 0,
+        "p50_ok_ms": 2194.2,
+        "p95_ok_ms": 2225.3,
+        "p50_all_ms": 2194.2,
+        "p95_all_ms": 2225.3,
+        "fail_ms_total": 0
+      },
+      "vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 209,
+          "idle_samples": 50,
+          "idle_median_bytes": 1322594304.0,
+          "peak_dedicated_bytes": 4254965760,
+          "peak_delta_bytes": 2932371456.0,
+          "median_interval_ms": 100.49600000000001,
+          "max_gap_ms": 100.697,
+          "warnings": [],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 0
+        },
+        "recomputed": {
+          "samples_read": 259,
+          "gaps_over_250ms": 0,
+          "gaps_over_500ms": 0,
+          "gaps_over_1000ms": 0,
+          "max_gap_ms": 100.723,
+          "gaps_over_250": []
+        }
+      }
+    },
+    "official_r002": {
+      "run": "b0-full",
+      "pages": {
+        "attempts": 1651,
+        "errors": 5,
+        "error_types": {
+          "ValueError": 3,
+          "RuntimeError": 2
+        },
+        "error_rows": [
+          {
+            "trial": 1,
+            "error": "ValueError",
+            "detail": "ValueError('Blank Markdown')"
+          },
+          {
+            "trial": 1,
+            "error": "ValueError",
+            "detail": "ValueError('Blank Markdown')"
+          },
+          {
+            "trial": 1,
+            "error": "RuntimeError",
+            "detail": "RuntimeError(\"Exception from the 'vlm' worker: Error code: 500 - The model produced output that does not match the expected peg-native format\")"
+          },
+          {
+            "trial": 1,
+            "error": "ValueError",
+            "detail": "ValueError('Blank Markdown')"
+          },
+          {
+            "trial": 1,
+            "error": "RuntimeError",
+            "detail": "RuntimeError(\"Exception from the 'vlm' worker: Error code: 500 - The model produced output that does not match the expected peg-native format\")"
+          }
+        ],
+        "ms_sum": 10155.301,
+        "elapsed_s": 10164.492,
+        "inter_page_overhead_s": 9.191,
+        "p50_ok_ms": 4785.2,
+        "p95_ok_ms": 15825.8,
+        "p50_all_ms": 4772.6,
+        "p95_all_ms": 15808.8,
+        "percentile_method": "linear interpolation on sorted values, index (n-1)*p",
+        "fail_ms_total": 20592.93
+      },
+      "status": "failed_pages",
+      "log": {
+        "log_bytes": 5427896094,
+        "request_starts": 30571,
+        "image_encoded_requests": 30509,
+        "releases": 30571,
+        "requests_minus_image_encoded": 62,
+        "full_cache_hits": 62,
+        "full_cache_hits_after_exception_within_5s": 4,
+        "full_cache_hits_not_preceded_by_exception": 58,
+        "server_exceptions": 6,
+        "server_exception_code_500": 6,
+        "cancels": 6,
+        "cache_evictions": 28832,
+        "warnings": 28974,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "exception_episodes": 2,
+      "pages_ms": {
+        "attempts": 1651,
+        "errors": 5,
+        "p50_ok_ms": 4785.2,
+        "p95_ok_ms": 15825.8,
+        "p50_all_ms": 4772.6,
+        "p95_all_ms": 15808.8,
+        "fail_ms_total": 20592.93
+      },
+      "vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 101410,
+          "idle_samples": 50,
+          "idle_median_bytes": 1218883584.0,
+          "peak_dedicated_bytes": 5584023552,
+          "peak_delta_bytes": 4365139968.0,
+          "median_interval_ms": 100.3798,
+          "max_gap_ms": 1268.7228,
+          "warnings": [
+            "sampling_gap"
+          ],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 2
+        },
+        "recomputed": {
+          "samples_read": 101460,
+          "gaps_over_250ms": 1,
+          "gaps_over_500ms": 1,
+          "gaps_over_1000ms": 1,
+          "max_gap_ms": 1268.032,
+          "gaps_over_250": [
+            {
+              "wall_ns": 1798505101142051100,
+              "gap_ms": 1268.032
+            }
+          ]
+        }
+      }
+    }
+  },
+  "c_path": {
+    "status": "not_run",
+    "reason": "C (full-chain control against live inference) is out of this round's budget; A/B timings are not page-speed claims"
+  },
+  "questions": [
+    {
+      "id": 1,
+      "title": "3 blank Markdown pages",
+      "label": "已定位",
+      "facts": [
+        {
+          "page_id": "p000",
+          "trial": 1,
+          "failure_stage": "assemble",
+          "error_class": "ValueError",
+          "raw_layout_boxes": 0,
+          "select": [
+            "layout_model_returned_no_boxes"
+          ],
+          "requests_begun": 0,
+          "requests_skipped": 0,
+          "http_attempts": 0,
+          "responses_ok": 0,
+          "responses_error": 0,
+          "aborted_in_flight": 0,
+          "parsed_blocks": 0,
+          "final_md_bytes": 0,
+          "events": 11
+        },
+        {
+          "page_id": "p001",
+          "trial": 1,
+          "failure_stage": "assemble",
+          "error_class": "ValueError",
+          "raw_layout_boxes": 1,
+          "select": [],
+          "requests_begun": 1,
+          "requests_skipped": 0,
+          "http_attempts": 1,
+          "responses_ok": 1,
+          "responses_error": 0,
+          "aborted_in_flight": 0,
+          "parsed_blocks": 1,
+          "final_md_bytes": 0,
+          "events": 14
+        },
+        {
+          "page_id": "p003",
+          "trial": 1,
+          "failure_stage": "assemble",
+          "error_class": "ValueError",
+          "raw_layout_boxes": 1,
+          "select": [],
+          "requests_begun": 1,
+          "requests_skipped": 0,
+          "http_attempts": 1,
+          "responses_ok": 1,
+          "responses_error": 0,
+          "aborted_in_flight": 0,
+          "parsed_blocks": 1,
+          "final_md_bytes": 0,
+          "events": 14
+        }
+      ],
+      "replay_A": {
+        "source": "failures",
+        "run": "b1-failures",
+        "run_id": "b1-2006cbab50",
+        "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+        "seal": {
+          "events_sha256": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+          "manifest_sha256": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+          "objects_sha256": "47c20bfa38f67220d2ab106eda6e394af635df89aa523e050da0cfc95efc355b",
+          "run_id": "b1-2006cbab50",
+          "terminals": 8
+        },
+        "evidence_sha256": {
+          "run.json": "9a9aa7c30e5d530fe82e80687ee5e274812b7d612880091fa8b9d42f9c29f4e2",
+          "pages.jsonl": "0419401fec61a6932cc4a03f3c575d3dda2fb2cbc01564ebf1e6a7ebf0c0c0c3",
+          "events.jsonl": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+          "manifest.json": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+          "seal.json": "b5606735cdd5828a88853777ccb6d40bf5fb62390dc75f8a3e141e4c43eec81e",
+          "errors.log": "70d03401e0227aa7c1ae7c59af6a3f81a1b2d7a013d045759621d36c9a4e43df"
+        },
+        "mode": "A",
+        "eligible": 3,
+        "attempted": 5,
+        "matched": 3,
+        "mismatched": 0,
+        "failed": 3,
+        "unresolved": 0,
+        "ineligible_reference": 2,
+        "not_attempted": 0,
+        "reference_failures": 5,
+        "reference_failures_reproduced": 3,
+        "first_divergence": {},
+        "consistency_rate": 1.0,
+        "replayable_coverage": 0.6,
+        "model_calls": 0,
+        "network_calls": 0,
+        "guard_import_time_probes": {
+          "network_attempts": 2,
+          "weight_opens": 0,
+          "outside_opens": 0,
+          "judge_opens": 0,
+          "process_spawns": 6,
+          "model_lib_import_attempts": 2,
+          "model_lib_probes": 20
+        },
+        "processes": 2,
+        "pids": [
+          5924,
+          22104
+        ],
+        "two_processes_identical": true,
+        "overhead": {
+          "replay_ms_per_page": 1.82,
+          "recorder_ms_per_page": 95.75
+        },
+        "bytes_per_page": 2183616.2,
+        "pages": [
+          {
+            "page_id": "p000-t1",
+            "result": "match",
+            "reference": "error",
+            "replay": "failed"
+          },
+          {
+            "page_id": "p001-t1",
+            "result": "match",
+            "reference": "error",
+            "replay": "failed"
+          },
+          {
+            "page_id": "p002-t1",
+            "result": "not_applicable",
+            "reference": "error",
+            "replay": "not_applicable"
+          },
+          {
+            "page_id": "p003-t1",
+            "result": "match",
+            "reference": "error",
+            "replay": "failed"
+          },
+          {
+            "page_id": "p004-t1",
+            "result": "not_applicable",
+            "reference": "error",
+            "replay": "not_applicable"
+          }
+        ]
+      },
+      "basis": "b1-failures: layout boxes, select reasons, requests, responses, parsed blocks and final length per failed attempt; classes: no boxes / recognised content empty / all blocks ignored by markdown_ignore_labels"
+    },
+    {
+      "id": 2,
+      "title": "2 PEG-500 pages",
+      "label": "已定位",
+      "facts": [
+        {
+          "page_id": "p002",
+          "trial": 1,
+          "failure_stage": "response",
+          "error_class": "RuntimeError",
+          "raw_layout_boxes": 16,
+          "select": [],
+          "requests_begun": 5,
+          "requests_skipped": 12,
+          "http_attempts": 5,
+          "responses_ok": 1,
+          "responses_error": 4,
+          "aborted_in_flight": 1,
+          "parsed_blocks": 0,
+          "final_md_bytes": null,
+          "events": 31
+        },
+        {
+          "page_id": "p004",
+          "trial": 1,
+          "failure_stage": "response",
+          "error_class": "RuntimeError",
+          "raw_layout_boxes": 86,
+          "select": [],
+          "requests_begun": 24,
+          "requests_skipped": 0,
+          "http_attempts": 24,
+          "responses_ok": 21,
+          "responses_error": 3,
+          "aborted_in_flight": 0,
+          "parsed_blocks": 0,
+          "final_md_bytes": null,
+          "events": 57
+        }
+      ],
+      "server_log": {
+        "log_bytes": 152567,
+        "request_starts": 33,
+        "image_encoded_requests": 29,
+        "releases": 33,
+        "requests_minus_image_encoded": 4,
+        "full_cache_hits": 4,
+        "full_cache_hits_after_exception_within_5s": 4,
+        "full_cache_hits_not_preceded_by_exception": 0,
+        "server_exceptions": 6,
+        "server_exception_code_500": 6,
+        "cancels": 6,
+        "cache_evictions": null,
+        "warnings": 26,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "replay_B": {
+        "source": "failures",
+        "run": "b1-failures",
+        "run_id": "b1-2006cbab50",
+        "commit": "0e1c2a627c84f70d8e910162a94cd319135b1d85",
+        "seal": {
+          "events_sha256": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+          "manifest_sha256": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+          "objects_sha256": "47c20bfa38f67220d2ab106eda6e394af635df89aa523e050da0cfc95efc355b",
+          "run_id": "b1-2006cbab50",
+          "terminals": 8
+        },
+        "evidence_sha256": {
+          "run.json": "9a9aa7c30e5d530fe82e80687ee5e274812b7d612880091fa8b9d42f9c29f4e2",
+          "pages.jsonl": "0419401fec61a6932cc4a03f3c575d3dda2fb2cbc01564ebf1e6a7ebf0c0c0c3",
+          "events.jsonl": "3f7e2775798ceccb36f79441351a51cf3895965311dc29791803c92c6bd2e380",
+          "manifest.json": "9bd32681fee2a12c8f6657031d2339bf148a26f329310fc75b080b24463e3f1f",
+          "seal.json": "b5606735cdd5828a88853777ccb6d40bf5fb62390dc75f8a3e141e4c43eec81e",
+          "errors.log": "70d03401e0227aa7c1ae7c59af6a3f81a1b2d7a013d045759621d36c9a4e43df"
+        },
+        "mode": "B",
+        "eligible": 5,
+        "attempted": 5,
+        "matched": 5,
+        "mismatched": 0,
+        "failed": 5,
+        "unresolved": 0,
+        "ineligible_reference": 0,
+        "not_attempted": 0,
+        "reference_failures": 5,
+        "reference_failures_reproduced": 5,
+        "first_divergence": {},
+        "consistency_rate": 1.0,
+        "replayable_coverage": 1.0,
+        "model_calls": 0,
+        "network_calls": 0,
+        "guard_import_time_probes": {
+          "network_attempts": 2,
+          "weight_opens": 0,
+          "outside_opens": 0,
+          "judge_opens": 0,
+          "process_spawns": 6,
+          "model_lib_import_attempts": 2,
+          "model_lib_probes": 20
+        },
+        "processes": 2,
+        "pids": [
+          2904,
+          22152
+        ],
+        "two_processes_identical": true,
+        "overhead": {
+          "replay_ms_per_page": 2.12,
+          "recorder_ms_per_page": 95.75
+        },
+        "bytes_per_page": 2183616.2,
+        "pages": [
+          {
+            "page_id": "p000-t1",
+            "result": "match",
+            "reference": "error",
+            "replay": "failed"
+          },
+          {
+            "page_id": "p001-t1",
+            "result": "match",
+            "reference": "error",
+            "replay": "failed"
+          },
+          {
+            "page_id": "p002-t1",
+            "result": "match",
+            "reference": "error",
+            "replay": "failed"
+          },
+          {
+            "page_id": "p003-t1",
+            "result": "match",
+            "reference": "error",
+            "replay": "failed"
+          },
+          {
+            "page_id": "p004-t1",
+            "result": "match",
+            "reference": "error",
+            "replay": "failed"
+          }
+        ]
+      },
+      "basis": "per-attempt response errors recorded at the httpx hook; native retries unchanged; B must reproduce stage+error class"
+    },
+    {
+      "id": 3,
+      "title": "62 requests without image encoding in the R002 log",
+      "label": "已定位",
+      "r002_full_log": {
+        "log_bytes": 5427896094,
+        "request_starts": 30571,
+        "image_encoded_requests": 30509,
+        "releases": 30571,
+        "requests_minus_image_encoded": 62,
+        "full_cache_hits": 62,
+        "full_cache_hits_after_exception_within_5s": 4,
+        "full_cache_hits_not_preceded_by_exception": 58,
+        "server_exceptions": 6,
+        "server_exception_code_500": 6,
+        "cancels": 6,
+        "cache_evictions": 28832,
+        "warnings": 28974,
+        "request_starts_minus_releases": 0,
+        "task_id_monotonic": true
+      },
+      "r002_exception_episodes": 2,
+      "same_crop_repeated": {
+        "b1-examples-1": {
+          "server_log_mib": 3.99,
+          "requests": 324
+        },
+        "b1-examples-2": {
+          "server_log_mib": 3.99,
+          "requests": 324
+        }
+      },
+      "passes": {
+        "b0-examples-1": 3,
+        "b0-examples-2": 3,
+        "b1-examples-1": 3,
+        "b1-examples-2": 3
+      },
+      "audits": {
+        "audit-b0-examples-1": {
+          "log_bytes": 4184529,
+          "request_starts": 324,
+          "image_encoded_requests": 110,
+          "releases": 324,
+          "requests_minus_image_encoded": 214,
+          "full_cache_hits": 214,
+          "full_cache_hits_after_exception_within_5s": 0,
+          "full_cache_hits_not_preceded_by_exception": 214,
+          "server_exceptions": null,
+          "server_exception_code_500": null,
+          "cancels": null,
+          "cache_evictions": null,
+          "warnings": 428,
+          "request_starts_minus_releases": 0,
+          "task_id_monotonic": true
+        },
+        "audit-b0-examples-2": {
+          "log_bytes": 4184530,
+          "request_starts": 324,
+          "image_encoded_requests": 110,
+          "releases": 324,
+          "requests_minus_image_encoded": 214,
+          "full_cache_hits": 214,
+          "full_cache_hits_after_exception_within_5s": 0,
+          "full_cache_hits_not_preceded_by_exception": 214,
+          "server_exceptions": null,
+          "server_exception_code_500": null,
+          "cancels": null,
+          "cache_evictions": null,
+          "warnings": 428,
+          "request_starts_minus_releases": 0,
+          "task_id_monotonic": true
+        },
+        "audit-b1-examples-1": {
+          "log_bytes": 4184534,
+          "request_starts": 324,
+          "image_encoded_requests": 110,
+          "releases": 324,
+          "requests_minus_image_encoded": 214,
+          "full_cache_hits": 214,
+          "full_cache_hits_after_exception_within_5s": 0,
+          "full_cache_hits_not_preceded_by_exception": 214,
+          "server_exceptions": null,
+          "server_exception_code_500": null,
+          "cancels": null,
+          "cache_evictions": null,
+          "warnings": 428,
+          "request_starts_minus_releases": 0,
+          "task_id_monotonic": true
+        },
+        "audit-b1-examples-2": {
+          "log_bytes": 4184534,
+          "request_starts": 324,
+          "image_encoded_requests": 110,
+          "releases": 324,
+          "requests_minus_image_encoded": 214,
+          "full_cache_hits": 214,
+          "full_cache_hits_after_exception_within_5s": 0,
+          "full_cache_hits_not_preceded_by_exception": 214,
+          "server_exceptions": null,
+          "server_exception_code_500": null,
+          "cancels": null,
+          "cache_evictions": null,
+          "warnings": 428,
+          "request_starts_minus_releases": 0,
+          "task_id_monotonic": true
+        },
+        "audit-b1-failures": {
+          "log_bytes": 152567,
+          "request_starts": 33,
+          "image_encoded_requests": 29,
+          "releases": 33,
+          "requests_minus_image_encoded": 4,
+          "full_cache_hits": 4,
+          "full_cache_hits_after_exception_within_5s": 4,
+          "full_cache_hits_not_preceded_by_exception": 0,
+          "server_exceptions": 6,
+          "server_exception_code_500": 6,
+          "cancels": 6,
+          "cache_evictions": null,
+          "warnings": 26,
+          "request_starts_minus_releases": 0,
+          "task_id_monotonic": true
+        },
+        "audit-full": {
+          "log_bytes": 5427896094,
+          "request_starts": 30571,
+          "image_encoded_requests": 30509,
+          "releases": 30571,
+          "requests_minus_image_encoded": 62,
+          "full_cache_hits": 62,
+          "full_cache_hits_after_exception_within_5s": 4,
+          "full_cache_hits_not_preceded_by_exception": 58,
+          "server_exceptions": 6,
+          "server_exception_code_500": 6,
+          "cancels": 6,
+          "cache_evictions": 28832,
+          "warnings": 28974,
+          "request_starts_minus_releases": 0,
+          "task_id_monotonic": true
+        },
+        "audit-link-b0-smoke": {
+          "log_bytes": 35066,
+          "request_starts": 6,
+          "image_encoded_requests": 6,
+          "releases": 6,
+          "requests_minus_image_encoded": 0,
+          "full_cache_hits": null,
+          "full_cache_hits_after_exception_within_5s": 0,
+          "full_cache_hits_not_preceded_by_exception": 0,
+          "server_exceptions": null,
+          "server_exception_code_500": null,
+          "cancels": null,
+          "cache_evictions": null,
+          "warnings": null,
+          "request_starts_minus_releases": 0,
+          "task_id_monotonic": true
+        },
+        "audit-link-b1-smoke": {
+          "log_bytes": 35066,
+          "request_starts": 6,
+          "image_encoded_requests": 6,
+          "releases": 6,
+          "requests_minus_image_encoded": 0,
+          "full_cache_hits": null,
+          "full_cache_hits_after_exception_within_5s": 0,
+          "full_cache_hits_not_preceded_by_exception": 0,
+          "server_exceptions": null,
+          "server_exception_code_500": null,
+          "cancels": null,
+          "cache_evictions": null,
+          "warnings": null,
+          "request_starts_minus_releases": 0,
+          "task_id_monotonic": true
+        }
+      },
+      "basis": "explicit llama.cpp marker 'need to evaluate at least 1 token' = full prompt-cache hit; denominators in audits"
+    },
+    {
+      "id": 4,
+      "title": "VRAM sampling gap and log level",
+      "label": "已定位",
+      "dxgi_enumeration": [
+        {
+          "dxgi_index": 0,
+          "adapter": "AMD Radeon RX 7900 XTX",
+          "vendor_id": 4098,
+          "luid": "0x00000000_0x00013af9",
+          "capacity_bytes": 25728102400
+        },
+        {
+          "dxgi_index": 1,
+          "adapter": "Intel(R) UHD Graphics 770",
+          "vendor_id": 32902,
+          "luid": "0x00000000_0x00015855",
+          "capacity_bytes": 134217728
+        },
+        {
+          "dxgi_index": 2,
+          "adapter": "AMD Radeon RX 7900 XTX",
+          "vendor_id": 4098,
+          "luid": "0x00000000_0x0001f6f0",
+          "capacity_bytes": 25728102400
+        }
+      ],
+      "target": {
+        "dxgi_index": 0,
+        "adapter": "AMD Radeon RX 7900 XTX",
+        "vendor_id": 4098,
+        "luid": "0x00000000_0x00013af9",
+        "capacity_bytes": 25728102400
+      },
+      "official_vram": {
+        "summary": {
+          "interval_ms": 100,
+          "active_samples": 101410,
+          "idle_samples": 50,
+          "idle_median_bytes": 1218883584.0,
+          "peak_dedicated_bytes": 5584023552,
+          "peak_delta_bytes": 4365139968.0,
+          "median_interval_ms": 100.3798,
+          "max_gap_ms": 1268.7228,
+          "warnings": [
+            "sampling_gap"
+          ],
+          "status": "completed",
+          "luid": "0x00000000_0x00013af9",
+          "dxgi_index": 2
+        },
+        "recomputed": {
+          "samples_read": 101460,
+          "gaps_over_250ms": 1,
+          "gaps_over_500ms": 1,
+          "gaps_over_1000ms": 1,
+          "max_gap_ms": 1268.032,
+          "gaps_over_250": [
+            {
+              "wall_ns": 1798505101142051100,
+              "gap_ms": 1268.032
+            }
+          ]
+        }
+      },
+      "run_vram": {
+        "link-b0-smoke": {
+          "max_gap_ms": 100.9094,
+          "warnings": [],
+          "peak_mib": 4053.9
+        },
+        "link-b1-smoke": {
+          "max_gap_ms": 100.697,
+          "warnings": [],
+          "peak_mib": 4057.9
+        },
+        "b0-examples-1": {
+          "max_gap_ms": 100.7986,
+          "warnings": [],
+          "peak_mib": 4087.7
+        },
+        "b0-examples-2": {
+          "max_gap_ms": 100.9108,
+          "warnings": [],
+          "peak_mib": 4061.4
+        },
+        "b1-examples-1": {
+          "max_gap_ms": 100.9018,
+          "warnings": [],
+          "peak_mib": 4066.4
+        },
+        "b1-examples-2": {
+          "max_gap_ms": 100.7333,
+          "warnings": [],
+          "peak_mib": 4061.4
+        },
+        "b1-failures": {
+          "max_gap_ms": 100.7316,
+          "warnings": [],
+          "peak_mib": 4204.7
+        }
+      },
+      "log_bytes_per_page": {
+        "link-b0-smoke": 5243,
+        "link-b1-smoke": 5243,
+        "b0-examples-1": 174326,
+        "b0-examples-2": 174326,
+        "b1-examples-1": 174326,
+        "b1-examples-2": 174326,
+        "b1-failures": 19661
+      },
+      "basis": "DXGI re-enumerated at capture time (indices change between boots); gap audit in official_vram.recomputed"
+    }
+  ]
+}
