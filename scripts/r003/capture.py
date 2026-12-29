@@ -58,7 +58,7 @@ def traced_render(pipe, path, md, trace, rec, page_id, trial, source, pixels):
     md.write_bytes(body.encode("utf8"))
 
 
-def attempt(pipe, page, md, trace, rec, page_id, trial, source, pixels):
+def attempt(pipe, page, md, trace, rec, page_id, trial, source, pixels, ad_state=None):
     """One page attempt in B1: exactly one terminal event, written in the page-level finally."""
     error, md_bytes, json_bytes = None, None, None
     rec.page_overhead_ns = 0
@@ -68,10 +68,15 @@ def attempt(pipe, page, md, trace, rec, page_id, trial, source, pixels):
         md_bytes, json_bytes = md.read_bytes(), trace.read_bytes()
     except Exception as exc:
         error = type(exc).__name__
+        text = f"{type(exc).__name__}: {exc}"
         recorder_fault = isinstance(exc, RecorderError)
         stage = rec.stage()
+        # The VLM worker wraps request failures as "Exception from the 'vlm' worker": the page failed at
+        # the response stage regardless of which event the recorder emitted last.
+        if "worker:" in text and not recorder_fault:
+            stage = "response"
         failure = "recorder" if recorder_fault or stage == "recorder" else (stage or "unknown")
-        reason = f"{type(exc).__name__}: {exc}"[:160]
+        reason = text[:160]
         payload = (repr(exc).encode("utf8"), "error", "utf8")
         # request/response stages need request_id+attempt; per-attempt errors were already emitted there.
         if stage in ("layout", "select", "crop", "parse", "order", "assemble", "serialize", "input"):
@@ -79,16 +84,20 @@ def attempt(pipe, page, md, trace, rec, page_id, trial, source, pixels):
                 rec.event(stage, "error", reason=reason, failure_stage=failure, objects=[payload])
             except RecorderError:
                 failure, reason = "recorder", "recorder failed while recording a failure"
-        rec.terminal("error", reason=reason, failure_stage=failure, objects=[payload])
+        extras = [(f"recorder: {e}".encode("utf8"), "error", "utf8") for e in (ad_state or {}).get("recorder_errors", [])]
+        rec.terminal("error", reason=reason, failure_stage=failure, objects=[payload] + extras)
     else:
-        rec.terminal("ok", final_md=md_bytes, final_json=json_bytes)
+        extras = [(f"recorder: {e}".encode("utf8"), "error", "utf8") for e in (ad_state or {}).get("recorder_errors", [])]
+        rec.terminal("ok", final_md=md_bytes, final_json=json_bytes, objects=extras)
     finally:
         rec.end_page()
+        if ad_state is not None:
+            ad_state["recorder_errors"] = []
     ms = (time.perf_counter_ns() - started) / 1e6
     return error, ms, md_bytes, json_bytes
 
 
-def traced_measure(pipe, paths, repeats, out, rec, source, pixels_of):
+def traced_measure(pipe, paths, repeats, out, rec, source, pixels_of, ad_state=None):
     """Mirror of r002_baseline.measure: same timing boundary, same pages.jsonl rows."""
     failures = 0
     overhead_ns = 0
@@ -103,7 +112,7 @@ def traced_measure(pipe, paths, repeats, out, rec, source, pixels_of):
                 trace = dst / "trace" / (page.stem + ".json")
                 page_id = f"p{index:03d}"
                 error, ms, md_bytes, json_bytes = attempt(pipe, page, md, trace, rec, page_id, i + 1,
-                                                          source, pixels_of[page])
+                                                          source, pixels_of[page], ad_state)
                 if error is None:
                     shutil.copyfile(md, dst / "judge" / f"{page_id}-t{i+1}.md")
                     shutil.copyfile(trace, dst / "judge" / f"{page_id}-t{i+1}.json")
@@ -169,6 +178,7 @@ def main(a):
         os.environ[key] = "localhost,127.0.0.1," + os.environ.get(key, "")
     os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
     rec = None
+    ad_state = {}
     if a.mode == "b1":
         rec = Recorder(a.out, load_schema())
         rec.run_meta = run
@@ -181,7 +191,7 @@ def main(a):
             uninstall = None
             if rec is not None:
                 from scripts.r003.adapters import install
-                uninstall, _ = install(pipe, rec)
+                uninstall, ad_state = install(pipe, rec)
             try:
                 run["pipeline_ready_s"] = time.perf_counter() - start
                 warmout = a.out / "warmup"
@@ -191,7 +201,7 @@ def main(a):
                         b0.render(pipe, p, warmout / (p.stem + ".md"), warmout / (p.stem + ".json"))
                     else:
                         attempt(pipe, p, warmout / (p.stem + ".md"), warmout / (p.stem + ".json"),
-                                rec, f"w{i:02d}", 1, "warmup", pixels_of[p])
+                                rec, f"w{i:02d}", 1, "warmup", pixels_of[p], ad_state)
                     if i == 0:
                         run["cold_first_output_s"] = time.perf_counter() - start
                 time.sleep(1)
@@ -199,7 +209,7 @@ def main(a):
                 if rec is None:
                     run["timing"] = b0.measure(pipe, pages, a.repeats, a.out)
                 else:
-                    run["timing"] = traced_measure(pipe, pages, a.repeats, a.out, rec, a.source, pixels_of)
+                    run["timing"] = traced_measure(pipe, pages, a.repeats, a.out, rec, a.source, pixels_of, ad_state)
                 run["warm_end_ns"] = time.time_ns()
                 if proc.poll() is not None:
                     raise RuntimeError("Server died")

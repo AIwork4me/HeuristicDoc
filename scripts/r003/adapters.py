@@ -1,9 +1,10 @@
 """B1 · thin bypass adapters around the installed PaddleOCR 3.8.0 / PaddleX 3.8.0 pipeline.
 
-Nothing in site-packages is modified. The adapters wrap the *instance* attributes of the
-live `_PaddleOCRVLPipeline` and its `DocVLMGenAIClientPredictor`, call the original and only
-read what crosses the boundary. Real call chain verified on this host (paddleocr 3.8.0,
-paddlex 3.8.0, llama.cpp b9884 server, openai 3.76.1 over httpx2):
+Nothing in site-packages is modified. The adapters wrap the *instance* attributes of the live
+inner `_PaddleOCRVLPipeline` (paddleocr's PaddleOCRVL keeps it in `paddlex_pipeline._pipeline`; the
+AutoParallel wrapper only forwards attribute reads) and of its `DocVLMGenAIClientPredictor`,
+call the original and only read what crosses the boundary. Real call chain verified on this host
+(paddleocr 3.8.0, paddlex 3.8.0, llama.cpp b9884 server, openai 3.76.1 over httpx2):
 
     PaddleOCRVL.predict (paddleocr/_pipelines/paddleocr_vl.py)
       └ _PaddleOCRVLPipeline.predict → _process_cv: layout_det_model(...)      [layout]
@@ -21,6 +22,11 @@ paddlex 3.8.0, llama.cpp b9884 server, openai 3.76.1 over httpx2):
                       └ httpx2 AsyncClient event hooks        [request/response per HTTP attempt]
           └ _paddleocr_vl_assemble_parsing_results(blocks, batches, ...)       [parse]
           └ PaddleOCRVLResult(single_img_res).markdown / .json                 [order/assemble/serialize]
+
+Recorder rule: in the normal path a recorder failure propagates (a page cannot succeed on an
+unrecorded path). Inside an error path the recorder must never replace the pipeline's own
+exception, so recorder errors there are collected in state["recorder_errors"] and attached to
+the terminal event instead.
 """
 import base64
 import hashlib
@@ -94,12 +100,10 @@ def _key_of(body):
 
 def install(pipe, recorder):
     """Wrap the live pipeline. Returns (uninstall, state); wrappers never alter inputs or outputs."""
-    # paddleocr's PaddleOCRVL holds a paddlex AutoParallel wrapper whose __getattr__ forwards to the
-    # real _PaddleOCRVLPipeline in `_pipeline` (single device). Patch the inner object, not the wrapper.
     outer = pipe.paddlex_pipeline
     px = getattr(outer, "_pipeline", None) or outer
     rec = recorder
-    state = {"raw_layout_count": 0, "image_owner": {}, "specs": {}, "q": 0}
+    state = {"raw_layout_count": 0, "crop_to_region": {}, "specs": {}, "q": 0, "recorder_errors": []}
     undo = []
     tl = threading.local()
     pending = {}      # (image bytes, query) → [[request_id, attempt, last_state], …]
@@ -109,6 +113,13 @@ def install(pipe, recorder):
         original = getattr(obj, name)
         setattr(obj, name, value)
         undo.append(lambda: setattr(obj, name, original))
+
+    def guarded(emit):
+        """Recorder call inside an error path: keep the pipeline's exception, log ours."""
+        try:
+            return emit()
+        except RecorderError as exc:
+            state["recorder_errors"].append(f"{type(exc).__name__}: {exc}"[:300])
 
     # ---- layout --------------------------------------------------------------------------
     layout_model = px.layout_det_model
@@ -136,10 +147,12 @@ def install(pipe, recorder):
             rec.set_stage("select")
             before = len(layout_det_res.get("boxes", []))
             ids = [f"b{i}" for i in range(before)]
+            raw = state["raw_layout_count"]
             if before == 0:
                 out = original(layout_det_res, mode)
-                rec.event("select", "skipped", reason="no_boxes_after_uniform_check",
-                          objects=[(canonical({"boxes_in": 0, "raw_layout_count": state["raw_layout_count"]}), "layout", "json"),
+                reason = "layout_model_returned_no_boxes" if raw == 0 else "uniform_page_cleared_boxes"
+                rec.event("select", "skipped", reason=reason,
+                          objects=[(canonical({"boxes_in": 0, "raw_layout_count": raw}), "layout", "json"),
                                    (canonical({"input_path": None, "page_index": out.get("page_index"), "boxes": [],
                                                "warp_params": jsonable(out.get("warp_params"))}), "layout", "json")])
                 return out
@@ -147,16 +160,15 @@ def install(pipe, recorder):
             out = original(layout_det_res, mode)
             after = len(out.get("boxes", []))
             summary = {"boxes_in": before, "boxes_kept": after, "dropped_by_overlap": before - after,
-                       "raw_layout_count": state["raw_layout_count"]}
+                       "raw_layout_count": raw}
             kept = {"input_path": None, "page_index": out.get("page_index"),
                     "boxes": [jsonable(b) for b in out.get("boxes", [])],
                     "warp_params": jsonable(out.get("warp_params"))}
+            objects = [(canonical(summary), "layout", "json"), (canonical(kept), "layout", "json")]
             if after == 0:
-                rec.event("select", "skipped", regions=ids, reason="all_boxes_dropped_by_overlap_filter",
-                          objects=[(canonical(summary), "layout", "json"), (canonical(kept), "layout", "json")])
+                rec.event("select", "skipped", regions=ids, reason="all_boxes_dropped_by_overlap_filter", objects=objects)
             else:
-                rec.event("select", "ok", regions=ids,
-                          objects=[(canonical(summary), "layout", "json"), (canonical(kept), "layout", "json")])
+                rec.event("select", "ok", regions=ids, objects=objects)
             return out
         return wrapped
 
@@ -199,6 +211,7 @@ def install(pipe, recorder):
             for e in entries:
                 png = png_bytes(e[2])
                 sha = hashlib.sha256(png).hexdigest()
+                state["crop_to_region"][sha] = f"r{e[1]}"          # exact image bytes → region
                 entry_crops.append({"j": e[1], "crop_sha256": sha, "prompt": e[3], "pixel_key": list(e[4]),
                                     "figure_token_map": jsonable(e[5])})
                 objects.append((png, "crop", "png"))
@@ -220,7 +233,7 @@ def install(pipe, recorder):
     cropper = px.crop_by_boxes
     patch(px, "crop_by_boxes", Proxy(cropper, crop_call(lambda image, boxes, mode, **kw: cropper(image, boxes, mode, **kw))))
 
-    # ---- batching → region identity, assembly → parsed blocks -----------------------------
+    # ---- batching, assembly → parsed blocks -----------------------------------------------
     def aggregate_call(original):
         def wrapped(page_results):
             out = original(page_results)
@@ -246,7 +259,8 @@ def install(pipe, recorder):
                        for j, b in enumerate(page)] for page in out[0]]
             rec.event("parse", "ok", regions=sorted(raw, key=lambda s: int(s[1:])),
                       objects=[(canonical({"raw_results": raw}), "raw_response", "json"),
-                               (canonical({"parsing_res_list": parsed, "vis_image_labels": list(vis_image_labels),
+                               (canonical({"pages": len(parsed), "parsing_res_list": parsed[0] if parsed else [],
+                                           "vis_image_labels": list(vis_image_labels),
                                            "drop_figures": sorted(drop_figures)}), "parsed_blocks", "json")])
             return out
         return wrapped
@@ -263,8 +277,6 @@ def install(pipe, recorder):
         raise RecorderError(f"Cannot locate the OpenAI http client: {exc!r}") from exc
 
     def process_call(data, **kwargs):
-        tl.regions = [state["image_owner"].get(id(item["image"])) for item in data]
-        tl.position = 0
         rec.set_stage("request")
         return pred.__dict__["_hd_original_process"](data, **kwargs)
 
@@ -272,22 +284,22 @@ def install(pipe, recorder):
                    repetition_penalty, temperature, top_p, min_pixels, max_pixels):
         specs = pred.__dict__["_hd_original_specs"](client, data, image_format, max_new_tokens, skip_special_tokens,
                                                     repetition_penalty, temperature, top_p, min_pixels, max_pixels)
-        regions = getattr(tl, "regions", None) or [None] * len(data)
-        for position, (item, (messages, request_kwargs)) in enumerate(zip(data, specs)):
+        for item, (messages, request_kwargs) in zip(data, specs):
             url = messages[0]["content"][0]["image_url"]["url"]
             encoded = base64.b64decode(url.split(",", 1)[1])
-            key = (encoded, item["query"])
+            sha = hashlib.sha256(encoded).hexdigest()
             state["q"] += 1
             rid = f"q{state['q']}"
-            req_region[rid] = regions[position]
-            pending.setdefault(key, []).append([rid, 1, "open"])
+            region = state["crop_to_region"].get(sha)
+            req_region[rid] = region
+            pending.setdefault((encoded, item["query"]), []).append([rid, 1, "open"])
             state["specs"][(rid, 1)] = {
                 "model": client._model_name, "messages": [
                     {"role": messages[0]["role"], "content": [
-                        {"type": "image_url", "image_url": {"url": "sha256:" + hashlib.sha256(encoded).hexdigest()}},
+                        {"type": "image_url", "image_url": {"url": "sha256:" + sha}},
                         {"type": "text", "text": item["query"]}]}],
                 "request_kwargs": jsonable(request_kwargs), "image_format": image_format,
-                "region": regions[position], "attempt": 1}
+                "region": region, "attempt": 1}
         return specs
 
     async def on_request(request):
@@ -340,15 +352,17 @@ def install(pipe, recorder):
             try:
                 return original(futures)
             except Exception as exc:
+                rec.set_stage("response")
                 for history in pending.values():
                     for entry in history:
                         if entry[2] == "open":
                             entry[2] = "error"
-                            rec.set_stage("response")
-                            rec.event("response", "error", request_id=entry[0], attempt=entry[1],
-                                      parents=[rec.request_parent(entry[0], entry[1])],
-                                      reason=f"transport: {type(exc).__name__}", failure_stage="response",
-                                      objects=[(repr(exc).encode("utf8"), "error", "utf8")])
+                            parent = rec.request_parent(entry[0], entry[1])
+                            sent = parent is not None
+                            guarded(lambda e=entry, p=parent, s=sent, x=exc: rec.event(
+                                "response", "error", request_id=e[0], attempt=e[1], parents=[p] if p else [],
+                                reason=("aborted_in_flight: " if s else "aborted_before_send: ") + type(x).__name__,
+                                failure_stage="response", objects=[(repr(x).encode("utf8"), "error", "utf8")]))
                 raise
         return wrapped
 

@@ -120,7 +120,8 @@ def compare(reference_run, assembly_out=None, response_out=None):
                     if ref["role"] == "parsed_blocks":
                         pid = f"{ev['page_id']}-t{ev['trial']}"
                         data = json.loads((run_dir / "objects" / ref["sha256"]).read_bytes().decode("utf8"))
-                        ref_parsed[pid] = data["parsing_res_list"]
+                        blocks = data["parsing_res_list"]
+                        ref_parsed[pid] = blocks[0] if blocks and isinstance(blocks[0], list) else blocks
     # reference parsed blocks also exist in judge json for A comparison
     for pid, t in terms.items():
         if t["state"] == "ok" and pid not in ref_parsed:

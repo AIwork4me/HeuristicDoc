@@ -146,6 +146,8 @@ def replay_assembly(bundle, objects_dir, real):
     """A · parsed blocks + header → real PaddleOCRVLResult → markdown + json."""
     P, R = real
     parsed = _load(objects_dir, bundle["parsed_blocks_sha"])["parsing_res_list"]
+    if parsed and isinstance(parsed[0], list):
+        parsed = parsed[0]                                         # older traces kept a per-page level
     order = _load(objects_dir, bundle["order_sha"])
     header = _load(objects_dir, bundle["header_sha"])
     layout_kept = _load(objects_dir, bundle["layout_kept_sha"])
