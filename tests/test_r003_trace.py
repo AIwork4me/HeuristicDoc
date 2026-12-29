@@ -115,8 +115,8 @@ def _fill_run(root, run, rec, pages):
                   objects=[({"model": "m", "messages": []}, "request", "json")])
         begin_id = rec.ctx["last"]
         rec.event("response", "ok", regions=[f"r{j}"], request_id=rid, attempt=1, parents=[begin_id],
-                  objects=[(text.encode(), "raw_response", "utf8"),
-                           ({"choices": [{"message": {"content": text}}]}, "raw_response", "json")])
+                  objects=[({"choices": [{"message": {"content": text}}]}, "raw_response", "json"),
+                           (text.encode(), "raw_response", "utf8")])          # same order as the real adapter
 
     rec.begin_page("w00", 1, "warmup", pixels, 10, 10, 3, "uint8")
     rec.event("layout", "ok", regions=["b0"], objects=[({"boxes": [{"label": "text"}], "input_path": None}, "layout", "json")])

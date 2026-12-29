@@ -23,6 +23,14 @@ def load_json(path):
     return json.loads(Path(path).read_bytes().decode("utf-8-sig"))
 
 
+def _object_json(run_dir, sha):
+    """An object's JSON, or None when it is missing or unreadable (reported by the digest checks)."""
+    try:
+        return json.loads((run_dir / "objects" / sha).read_bytes().decode("utf8"))
+    except (OSError, ValueError):
+        return None
+
+
 def verify(run_dir, schema):
     run_dir = Path(run_dir)
     problems = []
@@ -131,11 +139,12 @@ def verify(run_dir, schema):
                 payload = next((o for o in ev["objects"] if o["role"] == "raw_response" and o["format"] == "json"), None)
                 text = next((o for o in ev["objects"] if o["role"] == "raw_response" and o["format"] == "utf8"), None)
                 if payload and text:
-                    inner = json.loads((run_dir / "objects" / payload["sha256"]).read_bytes().decode("utf8"))
-                    content = (((inner.get("choices") or [{}])[0].get("message") or {}).get("content") or "")
-                    if digest(content.encode("utf8")) != text["sha256"]:
-                        problems.append(f"{eid}: response payload content differs from the recorded text (swapped or edited)")
-                    counts["response_bindings"] += 1
+                    inner = _object_json(run_dir, payload["sha256"])
+                    if inner is not None:                   # missing/corrupt objects are already reported above
+                        content = (((inner.get("choices") or [{}])[0].get("message") or {}).get("content") or "")
+                        if digest(content.encode("utf8")) != text["sha256"]:
+                            problems.append(f"{eid}: response payload content differs from the recorded text (swapped or edited)")
+                        counts["response_bindings"] += 1
         if ev["stage"] == "terminal":
             if terminal_of.get(key):
                 problems.append(f"{eid}: second terminal for {key}")
@@ -173,7 +182,10 @@ def verify(run_dir, schema):
         for obj in ev["objects"]:
             if obj["role"] != "raw_response" or obj["format"] != "json":
                 continue
-            consumed = json.loads((run_dir / "objects" / obj["sha256"]).read_bytes().decode("utf8")).get("raw_results", {})
+            raw_results = _object_json(run_dir, obj["sha256"])
+            if raw_results is None:                        # missing/corrupt objects are already reported above
+                continue
+            consumed = raw_results.get("raw_results", {})
             recorded = last_ok.get((ev["page_id"], ev["trial"]), {})
             for region, text in sorted(consumed.items()):
                 if region not in recorded:

@@ -327,6 +327,8 @@ def audit(run_dir, server_log="server.log", vram="vram"):
     ms_all = sorted(r["ms"] for r in rows)
 
     def pct(a, p):
+        if not a:                                   # a run with no successful attempt has no percentile
+            return None
         k = (len(a) - 1) * p
         f = int(k)
         return round(a[f] + (a[min(f + 1, len(a) - 1)] - a[f]) * (k - f), 1)
