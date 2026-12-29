@@ -180,11 +180,13 @@ def managed_server(root):
 
 def server_args(a):
     gg = a.assets / "gguf"
+    # Level 4 is the lowest verbosity at which llama.cpp b9884 prints the device list,
+    # offloaded layer count and the clip/ROCm backend; the default 3 hides them.
     return [str(a.server), "--model", str(gg/"PaddleOCR-VL-1.8-GGUF.gguf"),
             "--mmproj", str(gg/"PaddleOCR-VL-1.8-GGUF-mmproj.gguf"),
             "--alias", ALIAS, "--n-gpu-layers", "99", "--host", "127.0.0.1",
             "--port", str(a.port), "--ctx-size", "16384", "--parallel", "1",
-            "--device", a.hip_device]
+            "--device", a.hip_device, "--log-verbosity", "4"]
 
 
 @contextmanager

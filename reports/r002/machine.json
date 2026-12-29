@@ -1,0 +1,24 @@
+{
+  "task": "R002",
+  "bench": "xtx-01",
+  "os": "Windows 11 Pro build 26300 (platform: Windows-10-10.0.26300-SP0), native Windows x64",
+  "cpu": "13th Gen Intel Core i7-13700K, 16 cores / 24 threads",
+  "ram_gib": 31.8,
+  "gpu": {
+    "adapter": "AMD Radeon RX 7900 XTX",
+    "driver": "32.0.32029.2010",
+    "vendor_id": 4098,
+    "dxgi_index": 2,
+    "luid": "0x00000000_0x00013af9",
+    "dxgi_capacity_bytes": 25728102400,
+    "hip_device": "ROCm0",
+    "hip_pci": "0000:03:00.0",
+    "hip_total_mib": 24560,
+    "other_adapters": [
+      "Intel UHD Graphics 770 (driver 32.0.101.7085)",
+      "a virtual display adapter"
+    ]
+  },
+  "python": "3.11.18 (uv-managed CPython; the py launcher only reaches it through its -V: tag)",
+  "background_load": "no llama-server, paddle or python processes before each run; ports 8111/8118 free"
+}

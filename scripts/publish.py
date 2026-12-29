@@ -8,6 +8,8 @@ import os
 REPO = "AIwork4me/HeuristicDoc"
 URL = "https://github.com/" + REPO + ".git"
 ROOT = Path(__file__).resolve().parents[1]
+GIT = ("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
+       "-c", "http.followRedirects=false")
 
 
 def call(*cmd, optional=False):
@@ -18,6 +20,20 @@ def call(*cmd, optional=False):
             return None
         raise SystemExit(proc.stderr or "External command failed")
     return proc.stdout.strip()
+
+
+def push_target(url, name, call):
+    """What `git push <url>` would contact, or None when a url.* rewrite applies.
+
+    Git 2.56 ignores `-c remote.<name>.url` in `git remote get-url`, so fetch rewrites are
+    resolved the way ls-remote does and url.*.pushInsteadOf is read from the configuration.
+    """
+    resolved = call(*GIT, "-c", f"remote.{name}.url={url}", "ls-remote", "--get-url", name)
+    rules = call(*GIT, "config", "--get-regexp", r"^url\..*\.pushinsteadof$", optional=True)
+    if any(url.startswith(rule.split(" ", 1)[1]) for rule in (rules or "").splitlines()
+           if " " in rule):
+        return None
+    return resolved
 
 
 def publish(root_commit, expected_head, apply=False):
@@ -37,6 +53,9 @@ def publish(root_commit, expected_head, apply=False):
         return
     if call("gh","api","user","--jq",".login").casefold()!="aiwork4me":
         raise SystemExit("This publication requires gh signed in as AIwork4me on github.com.")
+    # Refuse URL rewrites before anything is created remotely.
+    if push_target(URL,"initial-check",call)!=URL:
+        raise SystemExit("Unexpected Git push destination")
     # A creation attempt cannot modify an existing repo. Never edit its visibility or contents.
     existing=call("gh","api","repos/"+REPO,optional=True)
     if existing is None:
@@ -48,12 +67,7 @@ def publish(root_commit, expected_head, apply=False):
     meta=json.loads(answer)
     if meta["full_name"].casefold()!=REPO.casefold() or meta["visibility"]!="public":
         raise SystemExit("Unexpected repository or visibility. No push.")
-    git=("git","-c","credential.helper=","-c","credential.helper=!gh auth git-credential",
-         "-c","http.followRedirects=false")
-    if call(*git,"-c",f"remote.initial-check.url={URL}","remote","get-url","--push",
-            "--all","initial-check")!=URL:
-        raise SystemExit("Unexpected Git push destination")
-    refs=call(*git,"ls-remote","--refs",URL)
+    refs=call(*GIT,"ls-remote","--refs",URL)
     if refs and not any(r.split()==[head,"refs/heads/main"] for r in refs.splitlines()):
         raise SystemExit("Remote is not empty. No overwrite attempted.")
     if existing is not None and not refs:
@@ -64,7 +78,7 @@ def publish(root_commit, expected_head, apply=False):
     if call("git","remote","get-url","origin",optional=True) is None:
         call("git","remote","add","origin",URL)
     if not refs:
-        call(*git,"push","--no-follow-tags","--recurse-submodules=no",URL,"main:refs/heads/main")
+        call(*GIT,"push","--no-follow-tags","--recurse-submodules=no",URL,"main:refs/heads/main")
     if call("gh","api","repos/"+REPO+"/commits/main","--jq",".sha")!=head:
         raise SystemExit("Remote needs verification. Do not repeat a write until verified.")
     for name in ("LICENSE","task/CURRENT","task/R002.md"):

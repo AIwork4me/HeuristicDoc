@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 import zipfile
 
 from scripts import pack_review as review
-from scripts.publish import REPO, URL
+from scripts.publish import GIT, REPO, URL, push_target
 
 
 def require(condition, message):
@@ -71,9 +71,12 @@ def archive(base, head, tag, body):
     return out, files[body]
 
 
-def call(*cmd):
+def call(*cmd, optional=False):
     env = dict(os.environ, GH_HOST="github.com", GH_PROMPT_DISABLED="1", GIT_TERMINAL_PROMPT="0")
-    return subprocess.check_output(cmd, cwd=review.ROOT, env=env, encoding="utf8", timeout=120).strip()
+    proc = subprocess.run(cmd, cwd=review.ROOT, env=env, encoding="utf8", capture_output=True, timeout=120)
+    if proc.returncode and not optional:
+        raise subprocess.CalledProcessError(proc.returncode, cmd, proc.stdout, proc.stderr)
+    return proc.stdout.strip()
 
 
 def publish(base, head, branch, tag, body, content):
@@ -84,15 +87,12 @@ def publish(base, head, branch, tag, body, content):
     require(repo["full_name"] == REPO and repo["visibility"] == "public"
             and repo["fork"] is False and repo["default_branch"] == "main",
             "Wrong public repository, fork or default branch")
-    git = ("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
-           "-c", "http.followRedirects=false")
     # Refuse URL rewrites (including pushInsteadOf). No persistent remote changes.
-    require(call(*git, "-c", f"remote.hd-check.url={URL}", "remote", "get-url", "--push",
-                 "--all", "hd-check") == URL, "Unexpected push target")
+    require(push_target(URL, "hd-check", call) == URL, "Unexpected push target")
     ref = f"refs/heads/{branch}"
 
     def remote_head():
-        lines = call(*git, "ls-remote", "--refs", URL, "refs/heads/main", ref).splitlines()
+        lines = call(*GIT, "ls-remote", "--refs", URL, "refs/heads/main", ref).splitlines()
         refs = {name: oid for oid, name in (line.split() for line in lines)}
         require(refs.get("refs/heads/main") == base, "Remote main differs from the measured base")
         return refs.get(ref)
@@ -120,7 +120,7 @@ def publish(base, head, branch, tag, body, content):
     if previous != head:
         if previous:
             review.git("merge-base", "--is-ancestor", previous, head)
-        call(*git, "push", "--no-follow-tags", "--recurse-submodules=no", URL, f"{head}:{ref}")
+        call(*GIT, "push", "--no-follow-tags", "--recurse-submodules=no", URL, f"{head}:{ref}")
         require(remote_head() == head, "Push unverified. Retry with the same base.")
     if not existing:
         call("gh", "pr", "create", "--repo", REPO, "--base", "main", "--head", branch,

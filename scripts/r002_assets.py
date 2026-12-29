@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -55,6 +56,17 @@ def _record(root, rel, etag):
             "etag": etag, "sha256": digest, "bytes": size}
 
 
+def endpoint() -> str:
+    """Hub origin. HF_ENDPOINT may name a mirror where huggingface.co is unreachable.
+
+    Every file is still checked against the pinned revision and the digests above.
+    """
+    value = os.environ.get("HF_ENDPOINT", HUB).rstrip("/")
+    if not re.fullmatch(r"https://[A-Za-z0-9.\-]+(?::[0-9]+)?", value):
+        raise ValueError("HF_ENDPOINT must be a plain https origin")
+    return value
+
+
 def verify(root: Path) -> dict:
     """Offline replay checks the recorded provenance and all five file contents."""
     root = Path(root)
@@ -65,7 +77,10 @@ def verify(root: Path) -> dict:
     if not isinstance(data, dict) or not isinstance(data.get("files"), dict):
         raise ValueError("Invalid asset lock")
     records = data["files"]
-    if data != {**HEADER, "files": records} or records.keys() != FILES.keys():
+    hub = data.get("endpoint")
+    if not isinstance(hub, str) or not hub.startswith("https://"):
+        raise ValueError("Missing or unsafe asset endpoint")
+    if data != {**HEADER, "endpoint": hub, "files": records} or records.keys() != FILES.keys():
         raise ValueError("Wrong release or asset set")
     for rel, entry in records.items():
         if not isinstance(entry, dict) or entry != _record(root, rel, entry.get("etag")):
@@ -77,12 +92,12 @@ def verify(root: Path) -> dict:
     return data
 
 
-def _download(rel, folder):
+def _download(rel, folder, hub):
     from huggingface_hub import get_hf_file_metadata, hf_hub_download, hf_hub_url
 
     repo, revision, _ = FILES[rel]
     target = folder / rel
-    kwargs = dict(repo_id=repo, filename=target.name, revision=revision, endpoint=HUB)
+    kwargs = dict(repo_id=repo, filename=target.name, revision=revision, endpoint=hub)
     info = get_hf_file_metadata(hf_hub_url(**kwargs), token=False)
     if info.commit_hash != revision or not info.etag or not info.size:
         raise ValueError(f"Unverifiable pinned Hub metadata for {rel}")
@@ -100,11 +115,12 @@ def fetch(root: Path, *, offline=False) -> dict:
     if offline or root.exists() or root.is_symlink():
         return verify(root)
     root.parent.mkdir(parents=True, exist_ok=True)
+    hub = endpoint()
     with tempfile.TemporaryDirectory(dir=root.parent) as temp:
         folder = Path(temp) / "assets"
         folder.mkdir()
-        records = {rel: _download(rel, folder) for rel in FILES}
-        data = {**HEADER, "files": records}
+        records = {rel: _download(rel, folder, hub) for rel in FILES}
+        data = {**HEADER, "endpoint": hub, "files": records}
         (folder / "lock.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         folder.rename(root)
     return data
