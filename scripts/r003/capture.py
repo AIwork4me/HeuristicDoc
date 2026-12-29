@@ -222,14 +222,18 @@ def main(a):
     run["memory"] = json.loads((a.out / "vram" / "summary.json").read_bytes())
     run["status"] = "failed_pages" if run["timing"]["failures"] else "recorded"
     run["server_log_sha256"] = b0.sha(a.out / "server.log")
+    seal_digest = None
     if rec is not None:
-        run["seal_sha256"] = rec.seal({"timing": run["timing"]})
         run["events"] = {"count": rec.count, "bytes": rec.bytes}
         run["terminals"] = rec.terminals
+    # The final run.json is written once; the seal then covers it and run.json is never touched again.
     write(a.out / "run.json", run)
+    if rec is not None:
+        seal_digest = rec.seal({"timing": run["timing"]})
     print(run["status"], a.out, run_id, "failures", run["timing"]["failures"],
           "elapsed_s", round(run["timing"]["elapsed_s"], 2),
-          "recorder_s", round(run["timing"].get("recorder_overhead_s", 0), 3), flush=True)
+          "recorder_s", round(run["timing"].get("recorder_overhead_s", 0), 3),
+          "seal", seal_digest, flush=True)
     if run["status"] != "recorded":
         raise SystemExit(1)
 

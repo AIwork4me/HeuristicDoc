@@ -81,6 +81,15 @@ def png_bytes(bgr):
     return buf.tobytes()
 
 
+def encoded_png(bgr):
+    """Exactly what DocVLMGenAIClientPredictor sends: BGR→RGB, PIL, PNG. Used as the request key."""
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)).save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def block_meta(block):
     img = block.get("img")
     return {"label": block.get("label"), "box": jsonable(block.get("box")),
@@ -209,12 +218,12 @@ def install(pipe, recorder):
             entry_crops = []
             objects = []
             for e in entries:
-                png = png_bytes(e[2])
+                png = encoded_png(e[2])
                 sha = hashlib.sha256(png).hexdigest()
-                state["crop_to_region"][sha] = f"r{e[1]}"          # exact image bytes → region
+                state["crop_to_region"][sha] = f"r{e[1]}"          # exact request bytes → region
                 entry_crops.append({"j": e[1], "crop_sha256": sha, "prompt": e[3], "pixel_key": list(e[4]),
                                     "figure_token_map": jsonable(e[5])})
-                objects.append((png, "crop", "png"))
+                objects.append((png, "encoded_image", "png"))
             objects.append((canonical({
                 "entries": entry_crops,
                 "skipped": [{"j": j, "label": b.get("label"),
