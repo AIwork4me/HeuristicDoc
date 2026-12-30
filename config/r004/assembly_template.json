@@ -1,0 +1,16 @@
+{
+  "schema": "hd.r004.assembly_template.v1",
+  "source": "model_settings of the R002/R003 PaddleOCR-VL-1.8 pipeline as recorded in every sealed B1 trace (assembly_settings/header.model_settings); the experiments assert equality with the sealed trace before use",
+  "model_settings": {
+    "format_block_content": false,
+    "markdown_ignore_labels": ["number", "footnote", "header", "header_image", "footer", "footer_image", "aside_text"],
+    "merge_layout_blocks": true,
+    "return_layout_polygon_points": true,
+    "use_chart_recognition": false,
+    "use_doc_preprocessor": false,
+    "use_layout_deform": true,
+    "use_layout_detection": true,
+    "use_ocr_for_image_block": false,
+    "use_seal_recognition": false
+  }
+}

@@ -1,0 +1,22 @@
+{
+ "schema": "hd.r004.seal.v1",
+ "capture": "sealed",
+ "reason": "R004 was a one-shot diagnosis and its allowance is spent: 12 of 12 ledger-locked dev page attempts consumed (run b1r4-6c8f3b9800, 2026-12-30); no further R004 real-model page attempt is authorised by any ledger state",
+ "limit_dev_attempts": 12,
+ "consumed_dev_attempts": 12,
+ "remaining": 0,
+ "sealed_by": "executor engineering self-check after the second review, on the user's explicit instruction of 2026-12-30; this is not a reviewer signature and does not change the PARTIAL / HOLD decision",
+ "ledger_independent": true,
+ "refusal": {
+  "kind": "capture_sealed",
+  "where": "first statement of scripts.r004.capture.main and of the CLI capture dispatch: before device enumeration, asset verification, model loading, server start or inference"
+ },
+ "evidence": {
+  "run_id": "b1r4-6c8f3b9800",
+  "run_seal_sha256": "9202aad3e641a1946a4e097f7f023bd6fe1f39704b0037df0652adde97b7902f",
+  "capture_commit": "4e753bf923cb8bb4c16c5afe668c6caa08c07a83",
+  "report_commits": ["15a1215124696f7881be0bfb501386319130d36f", "9b30b1da6e44286c756a79938d909204d6a43f76", "0543ed9b82dddd13b380605949be481e15cf2437"],
+  "ledger_sha256_at_seal": "47c64054ba418bdda6f35577987af52cb97409cd8f1ccdbae7e1090505865db9",
+  "ledger_bytes_at_seal": 53248
+ }
+}
