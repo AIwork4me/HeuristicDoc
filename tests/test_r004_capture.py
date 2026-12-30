@@ -77,3 +77,21 @@ class CaptureRefusalTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CliSummarizeParserTests(unittest.TestCase):
+    """The CLI dispatcher must declare every argument summarize.py accepts (round 3 lost a pipeline
+    step to an undeclared --submission)."""
+
+    def test_summarize_dispatch_accepts_the_round3_arguments(self):
+        from scripts.r004 import __main__ as CLI
+        from unittest.mock import MagicMock
+        fake = MagicMock(name="cmd_summarize")
+        with patch.object(CLI, "cmd_summarize", fake):
+            rc = CLI.main(["summarize", "--sim", "s", "--runs", "r", "--out", "o", "--base", "b", "--measured", "m", "--status", "PARTIAL",
+                           "--p1-freeze", "p", "--candidate-lock", "c", "--submission", "3", "--ledger-sha-before", "x",
+                           "--reserve-audit", "a.json", "--reviewer-decision", "REVISE", "--supersedes", "h"])
+        self.assertEqual(rc, fake.return_value)
+        a = fake.call_args[0][0]
+        self.assertEqual((a.submission, a.ledger_sha_before, a.reviewer_decision, a.supersedes), (3, "x", "REVISE", "h"))
+        self.assertEqual(a.reserve_audit, Path("a.json"))

@@ -193,7 +193,9 @@ def main(argv=None):
     p.add_argument("--ledger", default=None); p.add_argument("--capture", type=Path); p.add_argument("--historical", type=Path)
     p.add_argument("--versions", type=Path); p.add_argument("--selfmade-variants", type=Path); p.add_argument("--tests", type=Path)
     p.add_argument("--supersedes", default=""); p.add_argument("--first-review-measured", default="")
-    p.add_argument("--disclosure", default=""); p.set_defaults(fn=cmd_summarize)
+    p.add_argument("--disclosure", default=""); p.add_argument("--submission", type=int, default=3)
+    p.add_argument("--reviewer-decision", default=""); p.add_argument("--reserve-audit", type=Path); p.add_argument("--ledger-sha-before", default="")
+    p.set_defaults(fn=cmd_summarize)
     a = ap.parse_args(argv)
     if a.ledger and a.cmd != "ledger":
         import os
