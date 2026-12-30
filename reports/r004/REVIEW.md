@@ -288,7 +288,7 @@ foreach ($s in 'smoke','dev','reserve') { & $P @M qc --split $s --sim runs/r004/
 # 台账保护（tests.test_r004_revise.LedgerProtectionTests）：lost→ledger_missing；redirect-missing→ledger_missing；redirect-copy→duplicate；re-init→ledger_exists；race init → 1 WON；race reserve → WON/REFUSED/REFUSED，(11, 1)；lost→re-init→no reconcile → remaining 12（缺口，已断言）
 ```
 
-统计来源：smoke/dev/reserve 行来自 `manifest-*.json`、`qc-*.json`、`regen.json`；采集行来自 run.json / pages.jsonl / seal.json；E0–E4、块级、逐项、表格分歧、缓存、时间预算、白边、切片、追溯来自 `check-r2/check.json`；版本来自 `versions.json`；自造块来自 `selfmade-p1*.json`；公开页来自 `historical-r2/historical.json`；测试来自 `tests.json`；台账来自 SQLite 只读 status。原始轨迹、裁图、逐页预测、服务端日志与版本对比的逐页行只留本机。results.json SHA-256 见下一次提交在本文补记的 Git 规范化（LF）摘要。
+统计来源：smoke/dev/reserve 行来自 `manifest-*.json`、`qc-*.json`、`regen.json`；采集行来自 run.json / pages.jsonl / seal.json；E0–E4、块级、逐项、表格分歧、缓存、时间预算、白边、切片、追溯来自 `check-r2/check.json`；版本来自 `versions.json`；自造块来自 `selfmade-p1*.json`；公开页来自 `historical-r2/historical.json`；测试来自 `tests.json`；台账来自 SQLite 只读 status。原始轨迹、裁图、逐页预测、服务端日志与版本对比的逐页行只留本机。results.json SHA-256 0a12e1230cfadebe54ea37958d6b718f082903c72d251bfe5cd2bac2ab0a047c（Git 规范化为 LF 后的提交 blob，measured e6d7368 上生成）。
 
 ## 6. 失败与反例
 
