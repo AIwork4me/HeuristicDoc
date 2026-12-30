@@ -39,12 +39,13 @@ def to_dense(grid):
             if cell.get("rowspan", 1) == 0:
                 c += 1
                 continue
-            for dr in range(cell.get("rowspan", 1)):
+            new = dict(cell)                                # ONE dict per anchor, shared by every position it covers
+            for dr in range(cell.get("rowspan", 1)):        # (identity is how a span is encoded in a dense grid)
                 for dc in range(cell.get("colspan", 1)):
                     if r + dr < n_rows and c + dc < n_cols:
-                        M[r + dr][c + dc] = cell
+                        M[r + dr][c + dc] = new
             c += cell.get("colspan", 1)
-    return [[(dict(x) if x is not None else None) for x in row] for row in M]
+    return M
 
 
 def anchors(M):
@@ -57,9 +58,10 @@ def anchors(M):
                 out.append({"text": "", "colspan": 1, "rowspan": 1})
                 continue
             if r > 0 and M[r - 1][c] is cell:
-                continue                               # covered from above
+                out.append({"text": "", "colspan": 1, "rowspan": 0})   # covered from above: placeholder keeps the column offset
+                continue
             if c > 0 and row[c - 1] is cell:
-                continue                               # covered from the left
+                continue                               # covered from the left (part of the anchor's colspan)
             colspan = 1
             while c + colspan < len(row) and row[c + colspan] is cell:
                 colspan += 1

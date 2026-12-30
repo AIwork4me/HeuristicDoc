@@ -66,6 +66,38 @@ class SimulatorTests(unittest.TestCase):
                 self.assertTrue(t == "*" or t in tsim.TEMPLATES, (fam, t))
 
 
+class DenseSpanTests(unittest.TestCase):
+    def test_to_dense_keeps_spans_and_a_clean_table_round_trips(self):
+        """Regression: the first version copied each spanned cell per position, so every merged header
+        reached the algorithms without its <lcel> tags and P0 was judged wrong on clean spanned tables."""
+        for idx in range(60):
+            spec, img, gt, _ = _render("dev", idx)
+            if spec.template not in ("merged_header", "multi_level_header", "merged_body"):
+                continue
+            M = faults.to_dense(gt["grid"])
+            for row in M:
+                seen = set()
+                for c in range(1, len(row)):
+                    if row[c] is row[c - 1]:
+                        seen.add(id(row[c]))
+            self.assertTrue(J.anchors_set(M), idx)
+            N, rec = faults.inject(M, random.Random(0), policy={"p_clean": 1.0, "p_two": 0.0, "n_header": 1})
+            self.assertEqual(rec, [])
+            self.assertEqual(otsl.to_otsl(faults.anchors(N)), otsl.to_otsl(gt["grid"]), (idx, spec.template))
+            self.assertEqual(sorted(otsl.from_otsl(otsl.to_otsl(faults.anchors(N)))["merged"]),
+                             sorted((r, c, x["colspan"], x["rowspan"]) for r, row in enumerate(gt["grid"]) for c, x in _anchors_with_cols(row) if x["colspan"] > 1 or x["rowspan"] > 1))
+
+
+def _anchors_with_cols(row):
+    c = 0
+    for cell in row:
+        if cell.get("rowspan", 1) == 0:
+            c += 1
+            continue
+        yield c, cell
+        c += cell.get("colspan", 1)
+
+
 class OtslTests(unittest.TestCase):
     def test_round_trip_with_spans_and_rowspans(self):
         grid = [[{"text": "A", "colspan": 2, "rowspan": 1}, {"text": "B", "colspan": 1, "rowspan": 1}],
@@ -235,12 +267,17 @@ class JudgeNegativeControlTests(unittest.TestCase):
 
 class FinalSetGuardTests(unittest.TestCase):
     def test_final_refuses_without_unlock_or_freeze(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dataset, "PREREG", Path(tmp) / "no-prereg.json"):
             with self.assertRaises(dataset.LockedSplit):
                 dataset.generate("final", Path(tmp) / "f", n=1)
             with self.assertRaises(dataset.LockedSplit):
                 dataset.generate("final", Path(tmp) / "f", n=1, unlock="final-after-freeze")
             self.assertFalse((Path(tmp) / "f" / "images").exists() and any((Path(tmp) / "f" / "images").iterdir()))
+        # with a recorded freeze the unlock is still required
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(dataset.LockedSplit):
+                dataset.generate("final", Path(tmp) / "f", n=1)
 
     def test_dev_and_challenge_generate_and_inputs_carry_only_otsl(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -254,7 +291,8 @@ class FinalSetGuardTests(unittest.TestCase):
             self.assertEqual(len({i for i, _, _ in ids}), len(ids))
 
     def test_load_inputs_refuses_a_final_directory_without_unlock(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dataset, "PREREG", Path(tmp) / "no-prereg.json"):
             d = Path(tmp) / "finaldir"
             (d / "inputs").mkdir(parents=True)
             (d / "inputs" / "manifest.json").write_text(json.dumps({"split": "final", "rows": []}), encoding="utf8")
