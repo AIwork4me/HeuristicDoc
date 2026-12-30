@@ -31,7 +31,7 @@ def main(argv=None):
     p = sub.add_parser("demo"); p.add_argument("--out", type=Path, required=True); p.add_argument("--algorithm", default="P2")
     p = sub.add_parser("summarize"); p.add_argument("--out", type=Path, required=True); p.add_argument("--base", required=True); p.add_argument("--measured", required=True)
     p.add_argument("--status", required=True); p.add_argument("--tests", type=Path); p.add_argument("--iteration-log", type=Path)
-    p.add_argument("--runs", type=Path); p.add_argument("--runs-r005", type=Path)
+    p.add_argument("--runs", type=Path, default=Path("runs/r005/judged")); p.add_argument("--runs-r005", type=Path, default=Path("runs/r005"))
     a = ap.parse_args(argv)
     try:
         if a.cmd == "gen":
