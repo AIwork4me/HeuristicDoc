@@ -9,8 +9,11 @@ requires an explicit acknowledgement flag and a valid, initialised ledger.
     python -m scripts.r004 selfmade   --sources D2,D3 --out runs/r004/selfmade-p1.json
     python -m scripts.r004 capture    … --i-confirm-no-warmup          (real model; ledger-gated)
     python -m scripts.r004 check      --run runs/r004/b1-check --sim runs/r004/sim --out runs/r004/check
+    python -m scripts.r004 versions   --run … --replay-a … --replay-b … --e3 … --scratch … --candidate-lock … --first-review …   (judge at three commits; offline)
     python -m scripts.r004 historical --run <r003 public run> --out runs/r004/historical
     python -m scripts.r004 summarize  … --out reports/r004/results.json
+    python -m scripts.r004.report     --results reports/r004/results.json        (the Markdown tables of the report)
+    python -m scripts.r004.testrun    --out runs/r004/tests.json                (unittest discover + a JSON record)
 
 Exit codes: 0 success; 1 a check failed or a page failed; 2 refused (budget, lock, damaged trace);
 3 usage.
@@ -61,7 +64,8 @@ def cmd_qc(a):
 
 
 def cmd_selfmade(a):
-    """S · E0 (P0) and E3 (rule) on self-made blocks, plus the E1 order oracle, per source and order mode."""
+    """S · E0 (P0) and E3 (rule) on self-made blocks, plus the E1 order oracle, per source and order mode.
+    ``--variants all`` additionally projects the blocks into every variant (second-round coverage)."""
     from scripts.r004 import experiments as X
     sources = [x for x in a.sources.split(",") if x]
     out = {"schema": "hd.r004.selfmade.v1", "rule": a.rule, "sources": sources, "pages": {}, "buckets": {}}
@@ -95,9 +99,13 @@ def cmd_selfmade(a):
         by_cat[cat]["E0"].append(v0); by_cat[cat]["E3"].append(v3)
     out["buckets"]["by_category_E0_to_E3"] = {c: J.paired(v["E0"], v["E3"]) for c, v in by_cat.items()}
     out["pages_total"] = len(labels)
+    if a.variants == "all":
+        from scripts.r004 import revise as R
+        out["variants"] = R.selfmade_variants(sources, a.rule)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf8")
-    print(json.dumps({"pages": out["pages_total"], "E0_to_E3": out["buckets"]["E0_to_E3"], "E0_to_E1": out["buckets"]["E0_to_E1"]}, ensure_ascii=False))
+    print(json.dumps({"pages": out["pages_total"], "E0_to_E3": out["buckets"]["E0_to_E3"], "E0_to_E1": out["buckets"]["E0_to_E1"],
+                      "variants": (out.get("variants") or {}).get("buckets_E0_to_E3")}, ensure_ascii=False))
     return 0
 
 
@@ -124,6 +132,19 @@ def cmd_historical(a):
     return 0
 
 
+def cmd_versions(a):
+    """The judge at the candidate lock, the first-review measured commit and the working tree on the
+    same sealed trace, each with its own GT (git show + the commit's simulator; CPU only)."""
+    from scripts.r004 import versions
+    commits = {"candidate_lock": a.candidate_lock, "first_review": a.first_review}
+    res = versions.run(commits, a.run, a.replay_a, a.replay_b, a.e3, a.scratch, sim_dir=a.sim, head_commit=a.head)
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    a.out.write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf8")
+    print(json.dumps({k: {p: {kk: vv for kk, vv in v["summary"][p].items() if kk in ("pages", "all_correct", "matched", "text", "key_field", "table", "helper_errors", "moved", "replaced", "md_bytes_differ_from_live")}
+                             for p in ("E0", "E1", "E2", "E3")} for k, v in res["versions"].items()}, ensure_ascii=False))
+    return 0
+
+
 def cmd_summarize(a):
     from scripts.r004 import summarize
     return summarize.main(a)
@@ -142,7 +163,7 @@ def main(argv=None):
     p = sub.add_parser("qc"); p.add_argument("--split", choices=list(sim.SOURCES), required=True); p.add_argument("--sim", type=Path, required=True)
     p.add_argument("--out", type=Path); p.add_argument("--unlock"); p.set_defaults(fn=cmd_qc)
     p = sub.add_parser("selfmade"); p.add_argument("--sources", default="D2,D3"); p.add_argument("--rule", default="P1"); p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--unlock"); p.set_defaults(fn=cmd_selfmade)
+    p.add_argument("--unlock"); p.add_argument("--variants", default="none", choices=["none", "all"]); p.set_defaults(fn=cmd_selfmade)
     p = sub.add_parser("capture", help="real model, one attempt per locked slot, no warm-up")
     from scripts.r004 import capture
     capture.add_arguments(p); p.set_defaults(fn=cmd_capture)
@@ -150,10 +171,18 @@ def main(argv=None):
     p.add_argument("--out", type=Path, required=True); p.add_argument("--rule", default="P1"); p.add_argument("--candidate-commit")
     p.set_defaults(fn=cmd_check)
     p = sub.add_parser("historical"); p.add_argument("--run", type=Path, required=True); p.add_argument("--out", type=Path, required=True); p.set_defaults(fn=cmd_historical)
+    p = sub.add_parser("versions", help="judge at three commits on the sealed trace (offline; git show + old simulator)")
+    p.add_argument("--run", type=Path, required=True); p.add_argument("--sim", type=Path, required=True)
+    p.add_argument("--replay-a", type=Path, required=True); p.add_argument("--replay-b", type=Path, required=True); p.add_argument("--e3", type=Path, required=True)
+    p.add_argument("--scratch", type=Path, required=True); p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--candidate-lock", required=True); p.add_argument("--first-review", required=True); p.add_argument("--head")
+    p.set_defaults(fn=cmd_versions)
     p = sub.add_parser("summarize"); p.add_argument("--sim", type=Path, required=True); p.add_argument("--runs", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True); p.add_argument("--base", required=True); p.add_argument("--measured", required=True)
     p.add_argument("--status", required=True); p.add_argument("--p1-freeze", required=True); p.add_argument("--candidate-lock", required=True)
     p.add_argument("--ledger", default=None); p.add_argument("--capture", type=Path); p.add_argument("--historical", type=Path)
+    p.add_argument("--versions", type=Path); p.add_argument("--selfmade-variants", type=Path); p.add_argument("--tests", type=Path)
+    p.add_argument("--supersedes", default=""); p.add_argument("--first-review-measured", default="")
     p.add_argument("--disclosure", default=""); p.set_defaults(fn=cmd_summarize)
     a = ap.parse_args(argv)
     if a.ledger and a.cmd != "ledger":

@@ -239,6 +239,7 @@ def e1_real(bundle, gt, inverse):
         new[pos] = blocks[bi]
     md, res = assemble_a(bundle, new)
     v = J.evaluate(gt, {"blocks": judge_blocks(res), "markdown": md}, inverse)
+    v["out_blocks"] = judge_blocks(res)                      # for block-level verdicts downstream
     v["e1_moved"] = sum(1 for a, b in zip(blocks, new) if a is not b)
     v["e1_pairs"] = len(matches)
     return v, md
@@ -260,6 +261,7 @@ def e2_real(bundle_a, bundle_b, gt, inverse):
         override[f"r{bi}"] = latex_of.get(n["id"], n["text"])
     md, res, transform = assemble_b(bundle_b, responses_override=override)
     v = J.evaluate(gt, {"blocks": judge_blocks(res), "markdown": md}, inverse)
+    v["out_blocks"] = judge_blocks(res)
     v["e2_replaced"] = len(override)
     return v, md
 

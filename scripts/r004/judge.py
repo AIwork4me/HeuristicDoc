@@ -57,8 +57,13 @@ def raw_key(s):
     return (s or "").replace("\r\n", "\n")
 
 
-AMOUNT = re.compile(r"(-?)(\d{1,3}(?:,\d{3})*|\d+)(\.\d+)?")
-UNIT = re.compile(r"\s*(kg|mm|m3|m³|m\^\{3\}|kWh|mg/kg|mg/m³|mg/m\^\{3\}|°C|元|%)")
+# A sign counts only when it starts the number (not a range hyphen such as 7-9); thousand-separated
+# groups are tried before plain digits. Before the second-round fix the plain-digit alternative was
+# \d{1,3}(?:,\d{3})* without the "at least one group" requirement, so 10083.65 was read as 100 and
+# 83.65 and a leading − attached itself to the wrong digits (found while building the per-item
+# key-field table; both sides of a comparison were parsed alike, so no page verdict depended on it).
+AMOUNT = re.compile(r"(?<![\dA-Za-z])(-?)(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?")
+UNIT = re.compile(r"\s*(kg|mm|m3|m³|m²|m\^\{3\}|kWh|mg/kg|mg/m³|°C|元|%)")
 
 
 def _canonical_math(text):
@@ -210,6 +215,47 @@ def table_topology(rows):
             col += span
         ncols = max(ncols, col)
     return (len(rows), ncols, tuple(merged))
+
+
+OTSL_SPLIT = re.compile(r"(<nl>|<fcel>|<ecel>|<lcel>|<ucel>|<xcel>)")
+
+
+def parse_otsl(text):
+    """Independent OTSL reader (written here, shares no code with the production converter).
+
+    ``<fcel>text`` starts a cell, ``<ecel>`` an empty one, ``<lcel>`` / ``<ucel>`` extend the cell to
+    the left / above by one column / row (``<xcel>`` extends the cell above), ``<nl>`` starts a new
+    row. Returns the cells with their start position and spans, the grid size, the merged cells,
+    the empty cells and the tag counts. Short rows are reported, never padded."""
+    parts = OTSL_SPLIT.split(text or "")
+    items = [(parts[i], parts[i + 1] if i + 1 < len(parts) else "") for i in range(1, len(parts), 2)]
+    cells, tags, r, c = [], {}, 0, 0
+    for tag, txt in items:
+        tags[tag] = tags.get(tag, 0) + 1
+        if tag == "<nl>":
+            r, c = r + 1, 0
+        elif tag in ("<fcel>", "<ecel>"):
+            cells.append({"row": r, "col": c, "text": "" if tag == "<ecel>" else txt.strip(), "colspan": 1, "rowspan": 1})
+            c += 1
+        elif tag == "<lcel>":
+            left = next((x for x in reversed(cells) if x["row"] == r and x["col"] + x["colspan"] - 1 == c - 1), None)
+            if left is not None:
+                left["colspan"] += 1
+            c += 1
+        else:                                                  # <ucel> / <xcel>: the cell above covers this position
+            above = next((x for x in reversed(cells) if x["col"] <= c < x["col"] + x["colspan"]
+                          and x["row"] + x["rowspan"] - 1 == r - 1), None)
+            if above is not None:
+                above["rowspan"] += 1
+            c += 1
+    widths = [0] * (r + 1)
+    for x in cells:
+        widths[x["row"]] = max(widths[x["row"]], x["col"] + x["colspan"])
+    while len(widths) > 1 and widths[-1] == 0:                # a trailing <nl> opens no row
+        widths.pop()
+    return {"n_rows": len(widths), "n_cols": max(widths) if widths else 0, "row_widths": widths, "cells": cells,
+            "merged": [(x["row"], x["col"], x["colspan"], x["rowspan"]) for x in cells if x["colspan"] > 1 or x["rowspan"] > 1],
+            "empty_cells": [(x["row"], x["col"]) for x in cells if not x["text"]], "tags": tags}
 
 
 def img_tags(md):

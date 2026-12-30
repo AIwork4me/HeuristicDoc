@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 from scripts.r004 import cost
 from scripts.r004 import experiments as X
 from scripts.r004 import judge as J
+from scripts.r004 import revise as R
 
 
 def _img_normalise(md):
@@ -63,8 +65,10 @@ def check(run_dir, sim_dir, out_dir, rule="P1", candidate_commit=None):
         e0["pages"] += 1
     e0["b_live_identical"] = sum(1 for p in pages if (out_dir / "replay-b" / "process-1" / "out" / f"{p['page_id']}-t1.md").is_file()
                                  and (out_dir / "replay-b" / "process-1" / "out" / f"{p['page_id']}-t1.md").read_bytes() == live_md.get(p["page"][:-4]))
-    # ---- per page: E0 verdict, E1, E2, E3 (guarded), E4
+    # ---- per page: E0 verdict, E1, E2, E3 (guarded), E4, block verdicts and key-field items for E0–E3
     results = {}
+    block_rows = {k: {} for k in ("E0", "E1", "E2", "E3")}
+    key_items = {k: {} for k in ("E0", "E1", "E2", "E3")}
     for p in pages:
         if p["error"]:
             results[p["page"]] = {"status": "live_error", "error": p["error"]}
@@ -76,17 +80,28 @@ def check(run_dir, sim_dir, out_dir, rule="P1", candidate_commit=None):
         bundle_a = X.load_bundle(out_dir / "replay-a" / "input", p["page_id"], 1)
         bundle_b = X.load_bundle(out_dir / "replay-b" / "input", p["page_id"], 1)
         live_blocks = X.judge_blocks(json.loads((run_dir / "trace" / f"{stem}.json").read_text(encoding="utf8"))["res"])
-        v0 = J.evaluate(gt, {"blocks": live_blocks, "markdown": live_md[stem].decode("utf8")}, inv)
+        live_out = {"blocks": live_blocks, "markdown": live_md[stem].decode("utf8")}
+        v0 = J.evaluate(gt, live_out, inv)
         v1, md1 = X.e1_real(bundle_a, gt, inv)
         v2, md2 = X.e2_real(bundle_a, bundle_b, gt, inv)
         e3 = X.e3_guarded(out_dir / "replay-a" / "input", out_dir / "e3" / stem, p["page_id"], 1, rule)
-        v3 = J.evaluate(gt, {"blocks": e3["blocks"], "markdown": e3["markdown"]}, inv)
+        e3_out = {"blocks": e3["blocks"], "markdown": e3["markdown"]}
+        v3 = J.evaluate(gt, e3_out, inv)
         e4 = X.e4_real(bundle_a, gt, inv)
+        # block verdicts (matched ≠ correct) and per-item key fields for every path
+        outs = {"E0": live_out, "E1": {"blocks": v1["out_blocks"], "markdown": md1},
+                "E2": {"blocks": v2["out_blocks"], "markdown": md2}, "E3": e3_out}
+        for k, v in (("E0", v0), ("E1", v1), ("E2", v2), ("E3", v3)):
+            block_rows[k][stem] = R.block_rows(gt, outs[k], v, inv)
+            key_items[k][stem] = R.key_field_items(gt, outs[k], v, inv)
         results[stem] = {"category": category, "variant": variant, "cold": p.get("cold", False),
                          "E0": v0, "E1": v1, "E2": v2, "E3": v3, "E3_moved": e3["moved"], "E3_guard": e3["guard"], "E4": e4,
                          "live_md_sha": _sha(live_md[stem]), "e1_moved": v1.get("e1_moved"), "e2_replaced": v1.get("e2_replaced", v2.get("e2_replaced")),
+                         "E1_md_bytes_differ": md1.encode("utf8") != live_md[stem], "E2_md_bytes_differ": md2.encode("utf8") != live_md[stem],
                          "bytes_changed_E3": e3["markdown"].encode("utf8") != live_md[stem],
                          "semantics_changed_E3": v0["all_correct"] != v3["all_correct"] or v0["errors"]["order"] != v3["errors"]["order"]}
+    block_tables = {k: R.block_table(v) for k, v in block_rows.items()}
+    item_tables = {k: R.item_table(v) for k, v in key_items.items()}
     # ---- paired buckets by category and variant
     pairs = {}
     for stem, r in results.items():
@@ -134,36 +149,59 @@ def check(run_dir, sim_dir, out_dir, rule="P1", candidate_commit=None):
                                    "lines_shifted": len(a_md.splitlines()), "lines_real_pad": len(b_md.splitlines())}
     except Exception as exc:
         shift["error"] = f"{type(exc).__name__}: {exc}"[:300]
-    # ---- cost attribution: blocks the judge aligned with no text / key-field error (from E0)
-    confirmed = {}
-    for p in pages:
-        r = results.get(p["page"][:-4])
-        if not r or "E0" not in r or r["E0"]["status"] != "ok":
-            continue
-        v = r["E0"]
-        bad = set(v["errors"]["text"]) | {k["id"] if isinstance(k, dict) else k for k in v["errors"]["key_field"]}
-        confirmed[p["page_id"]] = {bi for gi, bi, _ in v["align"]["matches"] if r["E0"]["n_nodes"] and _node_id(sim_dir, r, gi) not in bad}
-    costs = cost.attribute(run_dir, confirmed)
+    # ---- cost attribution: "confirmed correct" = blocks whose OWN content check passed (E0 block verdicts);
+    # a matched table with a wrong topology is matched but not correct
+    confirmed = {p["page_id"]: {r["block"] for r in block_rows["E0"].get(p["page"][:-4], []) if r["verdict"] == "correct"} for p in pages}
+    wrong = {p["page_id"]: {r["block"] for r in block_rows["E0"].get(p["page"][:-4], []) if r["verdict"] == "wrong"} for p in pages}
+    n_confirmed = sum(len(s) for s in confirmed.values())
+    cache = R.cache_ledger(run_dir, confirmed)
+    costs = cost.attribute(run_dir, confirmed, wrong)
+    costs["confirmed_correct"] = n_confirmed
     top, n_conf = cost.expensive_correct_regions(run_dir, confirmed)
-    return {"schema": "hd.r004.check.v1", "run_id": run["run_id"], "run_commit": run.get("commit"), "rule": rule,
+    # ---- the second-round re-checks on the same sealed trace (read-only)
+    table_div = R.table_divergence(run_dir, sim_dir, pages, cache)
+    budget = R.time_budget(run_dir)
+    raw_diffs = R.raw_difference_classes(run_dir, sim_dir, pages)
+    text_slice = R.text_slice(run_dir, cache, {p["page_id"]: block_rows["E0"].get(p["page"][:-4], []) for p in pages})
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parents[2], encoding="utf8").strip()
+    trace = R.traceability(run.get("commit"), head, CAPTURE_PATHS)
+    # ---- white border three ways: O (original) vs T (record shift only) vs W (real padding)
+    wb_pairs = []
+    for cat, vs in pairs.items():
+        if "orig" not in vs or "pad_left_10pct" not in vs:
+            continue
+        orig_stem, pad_stem = f"{cat}__orig", f"{cat}__pad_left_10pct"
+        orig_pid = next((p["page_id"] for p in pages if p["page"][:-4] == orig_stem), None)
+        gt_pad = page_gt(sim_dir, cat, "pad_left_10pct")
+        t_md = t_v = None
+        t_json = out_dir / "replay-a-shift" / "process-1" / "out" / f"{orig_pid}-t1.json"
+        t_md_path = out_dir / "replay-a-shift" / "process-1" / "out" / f"{orig_pid}-t1.md"
+        if t_md_path.is_file() and t_json.is_file():
+            t_md = t_md_path.read_text(encoding="utf8")
+            t_v = J.evaluate(gt_pad, {"blocks": X.judge_blocks(json.loads(t_json.read_text(encoding="utf8"))["res"]), "markdown": t_md}, gt_pad["inverse"])
+        wb_pairs.append({"category": cat, "O_md": live_md[orig_stem].decode("utf8"), "W_md": live_md[pad_stem].decode("utf8"),
+                         "T_md": t_md or "", "O_verdict": vs["orig"]["E0"], "W_verdict": vs["pad_left_10pct"]["E0"], "T_verdict": t_v})
+    white = R.white_border(wb_pairs)
+    return {"schema": "hd.r004.check.v2", "run_id": run["run_id"], "run_commit": run.get("commit"), "rule": rule,
             "candidate_commit": candidate_commit, "E0": e0, "pages": results, "buckets": buckets, "cross_perturbation": cross,
-            "controlled_shift": shift, "cost": costs, "expensive_correct": top, "confirmed_correct_total": n_conf,
+            "controlled_shift": shift, "cost": costs, "expensive_correct": top, "confirmed_correct_total": n_confirmed,
+            "block_verdicts": block_tables, "key_fields": item_tables, "cache_ledger": {k: v for k, v in cache.items() if k != "requests"},
+            "cache_requests": cache["requests"], "table_divergence": table_div, "time_budget": budget, "white_border": white,
+            "raw_differences": raw_diffs, "text_slice": text_slice, "traceability": trace,
+            "E1_E2_downstream": {k: {"pages_md_bytes_differ_from_live": sum(1 for r in results.values() if "E0" in r and r[f"{k}_md_bytes_differ"]),
+                                     "moved" if k == "E1" else "replaced": sum(r.get("e1_moved") if k == "E1" else r.get("e2_replaced") or 0 for r in results.values() if "E0" in r)}
+                                 for k in ("E1", "E2")},
             "img_normalisation": "pre-declared: img file-name coordinates and width % are geometry-derived and normalised before any byte comparison; tags are never deleted"}
+
+
+CAPTURE_PATHS = ("scripts/r004/capture.py", "scripts/r003", "scripts/r002_baseline.py", "scripts/r002_memory.py",
+                 "scripts/r004/rules.py", "scripts/r004/ledger.py", "config/r004/slots.json", "config/r004/prereg.json",
+                 "config/r004/candidate.json", "config/r004/assembly_template.json", "prompts")
 
 
 def _sha(b):
     import hashlib
     return hashlib.sha256(b).hexdigest()
-
-
-_NODE_CACHE = {}
-
-
-def _node_id(sim_dir, r, gi):
-    key = (sim_dir, r["category"], r["variant"])
-    if key not in _NODE_CACHE:
-        _NODE_CACHE[key] = page_gt(sim_dir, r["category"], r["variant"])["nodes"]
-    return _NODE_CACHE[key][gi]["id"]
 
 
 def historical(run_dir, out_dir):

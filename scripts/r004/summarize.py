@@ -29,8 +29,9 @@ def _git(*args):
 
 
 def _slim_check(check):
-    """Keep counts, buckets, E4 diagnosis, shift and cost; drop per-page expected/got values and
-    error detail so no per-page prediction or ground-truth text travels in results.json."""
+    """Keep counts, buckets, E4 diagnosis, shift, cost and the second-round tables; drop per-page
+    expected/got values, error detail, recognised text and raw responses so no per-page prediction
+    or ground-truth text travels in results.json."""
     if not check:
         return check
     out = dict(check)
@@ -41,13 +42,37 @@ def _slim_check(check):
             continue
         pages[stem] = {"category": r["category"], "variant": r["variant"], "cold": r.get("cold"),
                        "E0": {"all_correct": r["E0"]["all_correct"], "status": r["E0"]["status"], "counts": r["E0"]["counts"], "raw_text": r["E0"].get("raw_text")},
-                       "E1": {"all_correct": r["E1"]["all_correct"], "counts": r["E1"]["counts"], "moved": r["E1"].get("e1_moved"), "pairs": r["E1"].get("e1_pairs")},
-                       "E2": {"all_correct": r["E2"]["all_correct"], "counts": r["E2"]["counts"], "replaced": r["E2"].get("e2_replaced")},
+                       "E1": {"all_correct": r["E1"]["all_correct"], "counts": r["E1"]["counts"], "moved": r["E1"].get("e1_moved"), "pairs": r["E1"].get("e1_pairs"), "md_bytes_differ": r.get("E1_md_bytes_differ")},
+                       "E2": {"all_correct": r["E2"]["all_correct"], "counts": r["E2"]["counts"], "replaced": r["E2"].get("e2_replaced"), "md_bytes_differ": r.get("E2_md_bytes_differ")},
                        "E3": {"all_correct": r["E3"]["all_correct"], "counts": r["E3"]["counts"], "moved": r["E3_moved"],
                               "guard": r["E3_guard"], "bytes_changed": r["bytes_changed_E3"], "semantics_changed": r["semantics_changed_E3"]},
                        "E4": {k: v for k, v in r["E4"].items() if k != "missing"}}
     out["pages"] = pages
     out["cost"]["per_class"] = {k: v for k, v in out["cost"]["per_class"].items() if v["unique_regions"]}
+    # table divergence: counts, topologies and digests only (no recognised cell text, no HTML)
+    for row in out.get("table_divergence", []):
+        row["crop"].pop("ink_rows", None)
+        row["crop"].pop("qty_values", None)
+        row["raw_response"].pop("header_row", None)
+        row["conversion"].pop("production_html", None)
+    out.pop("cache_requests", None)                       # per-request rows stay local; by_class / per_page / totals travel
+    out["cache_ledger"] = {k: v for k, v in out["cache_ledger"].items() if k != "requests"} if isinstance(out.get("cache_ledger"), dict) else out.get("cache_ledger")
+    if isinstance(out.get("text_slice"), dict):
+        out["text_slice"] = {k: v for k, v in out["text_slice"].items() if k != "rows"}   # aggregates only
+    return out
+
+
+def _slim_versions(versions):
+    """Per version: commit, GT binding totals, E0–E3 summaries and the E0 flips; the per-page rows stay local."""
+    if not versions:
+        return versions
+    out = dict(versions)
+    vs = {}
+    for tag, v in (versions.get("versions") or {}).items():
+        gb = dict(v.get("gt_binding") or {})
+        gb.pop("per_page", None)
+        vs[tag] = {"commit": v["commit"], "gt_binding": gb, "summary": v["summary"], **({"note": v["note"]} if v.get("note") else {})}
+    out["versions"] = vs
     return out
 
 
@@ -67,6 +92,9 @@ def main(a):
     selfmade = {"D2,D3": _j(a.runs / "selfmade-p1.json"), "D4": _j(a.runs / "selfmade-p1-d4.json")}
     check = _j(a.capture / "check.json") if a.capture else None
     hist = _j(a.historical / "historical.json") if a.historical else None
+    versions = _j(a.versions) if a.versions else None
+    self_variants = (_j(a.selfmade_variants) or {}).get("variants") if a.selfmade_variants else None
+    tests = _j(a.tests) if a.tests else None
     prereg = _j(ROOT / "config/r004/prereg.json")
     candidate = _j(ROOT / "config/r004/candidate.json")
     budget = dict.fromkeys(("prior_dev_attempts", "new_dev_attempts", "official_attempts", "reserve_attempts",
@@ -113,20 +141,27 @@ def main(a):
                              "duplicate_content": len((q.get("cross_set") or {}).get("duplicate_content", [])),
                              "independence": q.get("independence")},
                       "regen_identical": _j(a.runs / "regen.json") if sp == "smoke" else None}
+    capture_commit = (check or {}).get("run_commit")
     out = {
-        "task": "R004", "schema": "hd.r004.results.v1", "base_sha": a.base, "measured_sha": a.measured, "status": status,
+        "task": "R004", "schema": "hd.r004.results.v2", "base_sha": a.base, "measured_sha": a.measured, "status": status,
+        "submission": {"number": 2, "supersedes_head": a.supersedes, "kind": "offline re-check of the sealed capture; zero new model calls",
+                       "scores_after_judge_change": "exploratory re-evaluation (the judge and GT changed after the first results; see versions)"},
         "budget": budget, "decision": decision,
         "decision_basis": {"check_pairs_right_to_wrong": right_to_wrong, "check_pairs_wrong_to_right": wrong_to_right, "check_pairs_unchanged": unchanged,
                            "synthetic_only_gain": synthetic_only, "budget_ok": budget_ok, "check_available": bool(check)},
-        "stages": {"p1_freeze": a.p1_freeze, "candidate_lock": a.candidate_lock, "measured": a.measured,
-                   "git_head": _git("rev-parse", "HEAD"), "code_commits_since_base": int(_git("rev-list", "--count", f"{a.base}..HEAD"))},
+        "stages": {"p1_freeze": a.p1_freeze, "candidate_lock": a.candidate_lock, "capture": capture_commit,
+                   "first_review_measured": a.first_review_measured, "measured": a.measured,
+                   "git_head": _git("rev-parse", "HEAD"), "code_commits_since_base": int(_git("rev-list", "--count", f"{a.base}..HEAD")),
+                   "commits_after_capture": int(_git("rev-list", "--count", f"{capture_commit}..{a.measured}")) if capture_commit else None},
         "environment": {"os": platform.platform(), "python": platform.python_version(), "pillow": __import__("PIL").__version__,
                         "numpy": __import__("numpy").__version__, "font": "msyh.ttc (sha256 recorded per page)",
                         "gpu": (check or {}).get("E0") and (check.get("run_commit") and "RX 7900 XTX (LUID-selected, see capture run.json)") or None},
         "prereg": prereg, "candidate": candidate,
         "splits": splits,
-        "selfmade": selfmade,
-        "check": _slim_check(check), "historical": hist,
+        "selfmade": selfmade, "selfmade_variants": self_variants,
+        "check": _slim_check(check), "historical": hist, "versions": _slim_versions(versions), "tests": tests,
+        "report_tables": ["block_verdicts", "key_fields", "cost_by_class", "cache_ledger", "time_budget", "table_divergence", "judge_versions",
+                          "white_border", "text_slice", "raw_differences", "timing_milestones", "traceability"],
         "disclosure": a.disclosure or None,
     }
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -140,5 +175,9 @@ if __name__ == "__main__":
     ap.add_argument("--sim", type=Path, required=True); ap.add_argument("--runs", type=Path, required=True); ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--base", required=True); ap.add_argument("--measured", required=True); ap.add_argument("--status", required=True)
     ap.add_argument("--p1-freeze", required=True); ap.add_argument("--candidate-lock", required=True)
-    ap.add_argument("--ledger", type=Path); ap.add_argument("--capture", type=Path); ap.add_argument("--historical", type=Path); ap.add_argument("--disclosure", default="")
+    ap.add_argument("--supersedes", default="", help="head of the submission this one replaces")
+    ap.add_argument("--first-review-measured", default="", help="measured commit of the first submission")
+    ap.add_argument("--ledger", type=Path); ap.add_argument("--capture", type=Path); ap.add_argument("--historical", type=Path)
+    ap.add_argument("--versions", type=Path); ap.add_argument("--selfmade-variants", type=Path); ap.add_argument("--tests", type=Path)
+    ap.add_argument("--disclosure", default="")
     sys.exit(main(ap.parse_args()))
