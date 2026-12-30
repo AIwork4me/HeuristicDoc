@@ -411,5 +411,32 @@ class IsolationReportTests(unittest.TestCase):
             self.assertEqual(iso["variants_per_source"], 3)
 
 
+class ReportConsistencyTests(unittest.TestCase):
+    def test_every_generated_table_appears_verbatim_in_the_review(self):
+        """The Markdown tables of reports/r005/REVIEW.md are rendered from results.json; they must match verbatim."""
+        from scripts.r005 import summarize
+        rp = ROOT / "reports" / "r005" / "results.json"
+        if not rp.is_file():
+            self.skipTest("results.json not generated yet")
+        res = json.loads(rp.read_text(encoding="utf8"))
+        if "report" not in res:
+            self.skipTest("results.json predates the table renderer")
+        review = (ROOT / "reports" / "r005" / "REVIEW.md").read_text(encoding="utf8")
+        for name, md in summarize.render(rp).items():
+            self.assertIn(md, review, f"table {name} in REVIEW.md differs from results.json")
+
+    def test_decision_rule_matches_the_numbers(self):
+        rp = ROOT / "reports" / "r005" / "results.json"
+        if not rp.is_file():
+            self.skipTest("results.json not generated yet")
+        res = json.loads(rp.read_text(encoding="utf8"))
+        if "decision" not in res:
+            self.skipTest("old results.json")
+        d = res["decision"]; b = res["runs"]["final"]["P2"]["overall"]["buckets"]
+        expect_propose = (b["wrong_to_right"] > b["right_to_wrong"] and b["right_to_wrong"] == 0
+                          and res["runs"]["final"]["P2"]["overall"]["text_fidelity"] == 1.0 and d["basis"]["r004_regions_all_correct"])
+        self.assertEqual(d["action"], "PROPOSE_R006" if expect_propose else "HOLD")
+
+
 if __name__ == "__main__":
     unittest.main()
