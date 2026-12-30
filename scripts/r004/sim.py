@@ -94,12 +94,17 @@ MATERIALS = ["冷轧钢板", "铝合金型材", "聚碳酸酯板", "不锈钢管
              "碳纤维板材", "钛合金棒材", "陶瓷绝缘子", "镍氢电池组"]
 UNITS = ["元", "kg", "mm", "%", "°C", "kWh", "mg/kg", "m³"]
 FORMULAS = [
-    (r"\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}", "x = (−b ± √(b² − 4ac)) / 2a"),
-    (r"E = mc^2", "E = mc²"),
-    (r"\sum_{i=1}^{n} x_i", "∑ᵢ₌₁ⁿ xᵢ"),
-    (r"\int_0^T f(t)\,dt", "∫₀ᵀ f(t) dt"),
-    (r"\frac{\partial u}{\partial t} = \alpha \nabla^2 u", "∂u/∂t = α ∇²u"),
-    (r"y = a_0 + a_1 x + a_2 x^2", "y = a₀ + a₁x + a₂x²"),
+    # Structured runs: sub- and superscripts are typeset (small font, shifted baseline) instead of
+    # relying on Unicode sub/superscript glyphs, which the CJK font does not carry.
+    # Each: {"latex": GT LaTeX, "runs": [(text, size, dy), ...], "frac": optional (numerator, denominator)}.
+    {"latex": r"\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}", "frac": ("−b ± √(b² − 4ac)", "2a"), "runs": [("x = ", 22, 0)]},
+    {"latex": r"E = mc^2", "runs": [("E = mc", 22, 0), ("2", 15, -8)]},
+    {"latex": r"\sum_{i=1}^{n} x_i", "runs": [("∑", 26, 0), ("i=1", 13, 12), ("n", 13, -12), (" x", 22, 0), ("i", 15, 6)]},
+    {"latex": r"\int_0^T f(t)\,dt", "runs": [("∫", 26, 0), ("0", 13, 12), ("T", 13, -12), (" f(t) dt", 22, 0)]},
+    {"latex": r"\frac{\partial u}{\partial t} = \alpha \nabla^2 u", "frac": ("∂u", "∂t"),
+     "runs": [(" = α ∇", 22, 0), ("2", 15, -8), (" u", 22, 0)]},
+    {"latex": r"y = a_0 + a_1 x + a_2 x^2", "runs": [("y = a", 22, 0), ("0", 15, 6), (" + a", 22, 0), ("1", 15, 6),
+                                                       (" x + a", 22, 0), ("2", 15, 6), (" x", 22, 0), ("2", 15, -8)]},
 ]
 CAPTIONS = ["图 1　实验装置示意", "图 2　工艺流程", "图 3　样品显微照片", "图 4　现场布局", "图 5　检测结果对比"]
 
@@ -311,10 +316,12 @@ def build_text_image_formula(doc):
         fig = doc.node("figure", "", level=1, parent="n00")
         cap = doc.node("caption", doc.rng.choice(CAPTIONS), level=2, parent=fig)
         doc.image = {"node": fig, "caption": cap}
-    for i, (latex, shown) in enumerate(chosen):
+    for i, f in enumerate(chosen):
+        shown = "".join(r[0] for r in f["runs"]) + (f" [{f['frac'][0]} / {f['frac'][1]}]" if f.get("frac") else "")
         nid = doc.node("formula", shown, level=1, parent="n00")
         doc.node("formula_number", f"({i+1})", level=2, parent=nid)
-        doc.formulas.append({"node": nid, "latex": latex, "symbols": sorted(set(c for c in latex if c in "\\^_{}+-±√∑∫∂∇α"))})
+        doc.formulas.append({"node": nid, "latex": f["latex"], "runs": f["runs"], "frac": f.get("frac"),
+                             "symbols": sorted(set(c for c in f["latex"] if c in "\\^_{}+-±√∑∫∂∇α"))})
         doc.node("para", doc.sentence(), level=1, parent="n00")
     if doc.family == "reserve":
         fig = doc.node("figure", "", level=1, parent="n00")
@@ -572,10 +579,27 @@ def render(doc):
             put(n["id"], n["text"], f_small, (W - tw_) / 2, tw_ + 4, 28)
             y += 10
         elif t == "formula":
-            tw_ = d.textlength(n["text"], font=f_num)
-            x = MARGIN if doc.family == "reserve" else (W - tw_) / 2 - 20
-            put(n["id"], n["text"], f_num, max(MARGIN, x), min(tw_ + 4, W - 2 * MARGIN), 34)
-            y += 6
+            f = next(fm for fm in doc.formulas if fm["node"] == n["id"])
+            frac_w = 0
+            if f.get("frac"):
+                frac_w = max(d.textlength(part, font=f_num) for part in f["frac"]) + 16
+            width = frac_w + sum(d.textlength(r[0], font=font(int(r[1]))[0]) for r in f["runs"])
+            x = MARGIN if doc.family == "reserve" else (W - width) / 2
+            top = y
+            cx = x
+            if f.get("frac"):
+                num, den = f["frac"]
+                mid = y + 26
+                d.text((cx + (frac_w - d.textlength(num, font=f_num)) / 2, mid - 30), num, font=f_num, fill="black")
+                d.line([cx + 4, mid - 2, cx + frac_w - 4, mid - 2], fill="black", width=2)
+                d.text((cx + (frac_w - d.textlength(den, font=f_num)) / 2, mid + 4), den, font=f_num, fill="black")
+                cx += frac_w + 10
+            for text, size, dy in f["runs"]:
+                fnt, _ = font(size)
+                d.text((cx, y + 12 + dy), text, font=fnt, fill="black")
+                cx += d.textlength(text, font=fnt)
+            boxes[n["id"]] = [x, top, cx, top + 60]
+            y = top + 60 + 6
         elif t == "formula_number":
             put(n["id"], n["text"], f_body, W - MARGIN - 80, 80, 30)
             y += 10
