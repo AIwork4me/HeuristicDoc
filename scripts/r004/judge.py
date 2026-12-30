@@ -29,7 +29,7 @@ IOU_MIN = 0.5
 LABEL_CLASS = {  # GT label → judge class (several pipeline labels collapse into one class)
     "paragraph_title": "title", "text": "text", "display_formula": "formula", "formula_number": "formula",
     "table": "table", "image": "image", "figure_title": "caption", "header": "header", "footer": "footer",
-    "footnote": "footnote", "number": "page_number", "aside_text": "aside", "vision_footnote": "aside",
+    "footnote": "footnote", "number": "page_number", "aside_text": "aside", "vision_footnote": "footnote",
     "chart": "image", "figure": "image", "header_image": "header", "footer_image": "footer",
 }
 ORDERED_CLASSES = {"title", "text", "formula"}
@@ -46,22 +46,48 @@ FULLWIDTH = str.maketrans({"％": "%", "，": ",", "：": ":", "（": "(", "）"
 
 
 def norm(s):
-    s = unicodedata.normalize("NFKC", s or "")
+    """Semantic text key: NFKC, full-width → ASCII, math representation canonicalised, whitespace removed."""
+    s = unicodedata.normalize("NFKC", _canonical_math(s or ""))
     s = s.translate(FULLWIDTH)
     return re.sub(r"\s+", "", s)
 
 
+def raw_key(s):
+    """Raw byte-level key for the separate 'original bytes' standard (only line endings unified)."""
+    return (s or "").replace("\r\n", "\n")
+
+
 AMOUNT = re.compile(r"(-?)(\d{1,3}(?:,\d{3})*|\d+)(\.\d+)?")
+UNIT = re.compile(r"\s*(kg|mm|m3|m³|m\^\{3\}|kWh|mg/kg|mg/m³|mg/m\^\{3\}|°C|元|%)")
+
+
+def _canonical_math(text):
+    """Representation-only normalisation, pre-declared: inline-math delimiters ``$ … $`` are
+    removed, ``X^{n}`` becomes ``Xⁿ``, ``X_{n}`` becomes ``Xₙ`` (so ``$ m^{3} $`` ≡ ``m³``), and
+    the space the pipeline puts before ``%`` / ``°C`` / a unit is removed. Digits, signs, decimal
+    points and the unit letters themselves are never touched."""
+    t = text or ""
+    t = re.sub(r"\$\s*([^$]*?)\s*\$", r"\1", t)                      # $ m^{3} $ -> m^{3}
+    sup = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
+    sub = str.maketrans("0123456789+-", "₀₁₂₃₄₅₆₇₈₉₊₋")
+    t = re.sub(r"\^\{([^{}]*)\}", lambda m: m.group(1).translate(sup), t)
+    t = re.sub(r"\^(\w)", lambda m: m.group(1).translate(sup), t)           # bare x^2 ≡ x²
+    t = re.sub(r"_\{([^{}]*)\}", lambda m: m.group(1).translate(sub), t)
+    t = re.sub(r"_(\w)", lambda m: m.group(1).translate(sub), t)
+    t = re.sub(r"\s+(?=%|°C|kg|mm|kWh|mg|元|m³)", "", t)
+    return t
 
 
 def amounts(text):
-    """[(sign, digits_without_separators, unit)] in order of appearance; '' unit when none follows."""
+    """[(sign, digits_without_separators, unit)] in order of appearance; '' unit when none follows.
+    Every Unicode minus / dash counts as a negative sign; units are canonicalised (m^{3} ≡ m³)."""
     out = []
-    for m in AMOUNT.finditer(text or ""):
+    text = _canonical_math(text).translate(FULLWIDTH)                 # − – — - all become '-'
+    for m in AMOUNT.finditer(text):
         sign = "-" if m.group(1) else "+"
         digits = m.group(2).replace(",", "") + (m.group(3) or "")
-        tail = (text or "")[m.end():m.end() + 6]
-        unit = re.match(r"\s*(kg|mm|m3|m³|kWh|mg/kg|°C|元|%)", tail)
+        tail = text[m.end():m.end() + 8]
+        unit = UNIT.match(tail)
         out.append((sign, digits, unit.group(1) if unit else ""))
     return out
 
@@ -200,7 +226,7 @@ def evaluate(gt, output, inverse=None):
     md = output.get("markdown", "")
     nodes = gt["nodes"]
     errors = {"missing": [], "extra": 0, "text": [], "key_field": [], "order": [], "table": [], "formula": [],
-              "image": [], "category": 0, "truncated": []}
+              "image": [], "category": 0, "truncated": [], "raw_text_identical": 0, "raw_text_compared": 0}
     if not md.strip() or not blocks:
         return _verdict(errors, nodes, blocks, status="blank_output")
     al = align(nodes, blocks, inverse)
@@ -217,6 +243,10 @@ def evaluate(gt, output, inverse=None):
         if g["type"] in ("figure", "header", "footer"):
             continue
         gt_txt, out_txt = norm(g["text"]), norm(b.get("content", ""))
+        if g["text"]:
+            errors["raw_text_compared"] += 1
+            if raw_key(g["text"]) == raw_key(b.get("content", "")):
+                errors["raw_text_identical"] += 1
         if gt_txt and gt_txt != out_txt:
             # A formula node's GT text is a visual stand-in; compare LaTeX symbols instead.
             if g["type"] != "formula":
@@ -302,11 +332,12 @@ def evaluate(gt, output, inverse=None):
 
 def _verdict(errors, nodes, blocks, status="ok", align_info=None):
     counts = {k: (len(v) if isinstance(v, (list, dict)) else v) for k, v in errors.items()}
+    raw = {"identical": errors.get("raw_text_identical", 0), "compared": errors.get("raw_text_compared", 0)}
     counts["order"] = errors["order"]["inversions"] if isinstance(errors.get("order"), dict) else 0
     wrong = (status != "ok" or errors["missing"] or errors["text"] or errors["key_field"] or errors["table"]
              or errors["formula"] or errors["image"] or (isinstance(errors["order"], dict) and errors["order"]["wrong"])
              or errors["truncated"])
-    return {"status": status, "all_correct": not wrong, "errors": errors, "counts": counts,
+    return {"status": status, "all_correct": not wrong, "errors": errors, "counts": counts, "raw_text": raw,
             "n_nodes": len(nodes), "n_blocks": len(blocks), "align": align_info}
 
 

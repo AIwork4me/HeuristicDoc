@@ -228,10 +228,12 @@ def e1_real(bundle, gt, inverse):
     blocks = to_blocks(parsed_blocks_of(bundle))
     matches, al = matched_pairs(gt, blocks, inverse)
     rank = {nid: i for i, nid in enumerate(gt["reading_order"])}
-    # operate on list positions: the matched blocks are re-placed, in GT reading order, into the
-    # very positions they already occupy; unmatched blocks keep their indices.
-    matched_positions = sorted(bi for _, bi, _ in matches)
-    ordered_matched = sorted((bi for _, bi, _ in matches), key=lambda bi: rank.get(gt["nodes"][next(g for g, b, _ in matches if b == bi)]["id"], 10**9))
+    # only blocks whose GT node is in the reading order are re-placed (in GT order, into the very
+    # positions they already occupy); unordered blocks (table, image, …) and unmatched blocks keep
+    # their indices — E1 changes nothing but the order of the ordered, uniquely matched blocks.
+    ordered_pairs = [(gi, bi) for gi, bi, _ in matches if gt["nodes"][gi]["id"] in rank]
+    matched_positions = sorted(bi for _, bi in ordered_pairs)
+    ordered_matched = [bi for _, bi in sorted(ordered_pairs, key=lambda t: rank[gt["nodes"][t[0]]["id"]])]
     new = list(blocks)
     for pos, bi in zip(matched_positions, ordered_matched):
         new[pos] = blocks[bi]

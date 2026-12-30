@@ -522,10 +522,13 @@ def render(doc):
                 # speaker label on its own line, utterance below (labels style) or in a bubble (bubbles style)
                 if doc.family == "dev":
                     top = y
-                    for ln in _wrap(d, n["text"], f_sub, max_w):
+                    wrapped = _wrap(d, n["text"], f_sub, max_w)
+                    for ln in wrapped:
                         f_sub.draw(d, (x, y), ln, (20, 60, 140))
                         y += lh
-                    boxes[n["id"]] = [x, top, x + max_w, y - lh + int(lh * 0.85)]
+                    tight = max((f_sub.width(d, ln) for ln in wrapped), default=0.0)
+                    boxes[n["id"]] = [x, top, x + tight, y - lh + int(lh * 0.85)]          # actual render box
+                    cell_boxes[n["id"]] = [x, top, x + max_w, y - lh + int(lh * 0.85)]
                 else:
                     top = y
                     tw = f_sub.width(d, n["text"])

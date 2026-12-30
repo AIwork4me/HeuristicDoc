@@ -187,3 +187,42 @@ class JudgeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JudgeNormalisationTests(unittest.TestCase):
+    """Locks the judge fixes found while judging the sealed capture."""
+
+    def test_unicode_minus_is_a_sign_and_a_dropped_minus_is_detected_by_key_field(self):
+        self.assertEqual(J.amounts("本项 −12.50 元，合计 −3.00 元"), [("-", "12.50", "元"), ("-", "3.00", "元")])
+        self.assertEqual(J.amounts("本项 -12.50 元"), [("-", "12.50", "元")])             # ASCII hyphen is the same sign
+        self.assertNotEqual(J.amounts("−12.50 元"), J.amounts("12.50 元"))                 # dropped minus ≠ original
+        self.assertEqual(J.amounts("金额为 5455.09 m³。"), J.amounts("金额为 5455.09  $ m^{3} $。"))
+
+    def test_inline_math_and_unit_spacing_are_representation_only(self):
+        self.assertEqual(J.norm("金额为 5455.09 m³。"), J.norm("金额为 5455.09  $ m^{3} $。"))
+        self.assertEqual(J.norm("湿度保持在 1590% 左右"), J.norm("湿度保持在 1590 % 左右"))
+        self.assertNotEqual(J.norm("金额为 5455.09 元"), J.norm("金额为 5455.10 元"))     # a digit change is still an error
+        self.assertNotEqual(J.norm("a^2"), J.norm("a^3"))
+        self.assertEqual(J.norm("x^2"), J.norm("x²"))
+
+    def test_raw_text_standard_is_reported_separately(self):
+        gt = gt_of("dev", "single_column", "D2")
+        out = J.oracle_output(gt)
+        out["blocks"][1]["content"] = out["blocks"][1]["content"].replace(" ", "  ", 1)   # bytes differ, semantics same
+        v = J.evaluate(gt, out)
+        self.assertTrue(v["all_correct"])
+        self.assertEqual(v["raw_text"]["identical"], v["raw_text"]["compared"] - 1)
+
+    def test_vision_footnote_matches_footnote(self):
+        gt = gt_of("dev", "numeric_right_aligned", "D2")
+        out = J.oracle_output(gt)
+        for b in out["blocks"]:
+            if b["label"] == "footnote":
+                b["label"] = "vision_footnote"                                           # the pipeline's name for it
+        self.assertTrue(J.evaluate(gt, out)["all_correct"])
+
+    def test_dev_dialogue_speaker_label_has_a_tight_box(self):
+        gt = gt_of("dev", "dialogue", "D4")
+        spk = [n for n in gt["nodes"] if n["type"] == "speaker"]
+        for n in spk:
+            self.assertLess(n["bbox"][2] - n["bbox"][0], 0.3 * (n["cell_bbox"][2] - n["cell_bbox"][0]))
