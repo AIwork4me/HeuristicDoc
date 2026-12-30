@@ -1,8 +1,10 @@
 # HeuristicDoc 任务台
 
-[路线图](ROADMAP.md) · [R002 证据审阅](R002/REVIEW.md) · [当前指令](CURRENT) · [R003 轨迹回放](R003.md) · [R004 模拟器](R004.md)
+[路线图](ROADMAP.md) · [R002 证据审阅](R002/REVIEW.md) · [当前指令](CURRENT) · [R003 轨迹回放](R003.md) · [R004 v2 模拟器和规则实验](R004.md)
 
 [实验提交与审阅流程](REVIEW_LOOP.md) · [PR 正文模板](PR_BODY.md) · [正文核验程序](sync_pr_body.py)
+
+**当前派工 R004 v2**　读 [R003 审阅](R003/REVIEW.md)、[R004 任务](R004.md)、[本轮正文模板](R004/PR_BODY.md) 和 [交接](HANDOFF.md)。已有 R004 额度不可重置。
 
 **交给 Windows Codex 的固定指令**
 
@@ -40,6 +42,7 @@ python -m scripts.submit_task --base $Base --publish
 |---|---|---|
 | R000 / R001 | 合成页的列排序基线与失败反例 | [历史记录](../reports/REVIEW.md) |
 | R002 | 7900 XTX 上运行真实 PaddleOCR-VL-1.8 | [仅接受工程链路](R002/REVIEW.md) |
-| R003 | 确认轨迹能否重建原输出，定位失败 | [本轮任务](R003.md)与 [分支交接](HANDOFF.md) |
+| R003 | 确认轨迹能否重建原输出，定位失败 | [限定接受回放能力](R003/REVIEW.md) |
+| R004 | 模拟器、反例、E0–E4 与成本归属 | [本轮任务](R004.md)及 [分支交接](HANDOFF.md) |
 
 后续任务与执行条件见 [R002–R010 总表](ROADMAP.md)。任务分支不随实验自动切号。
