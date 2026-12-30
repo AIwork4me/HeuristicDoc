@@ -242,19 +242,21 @@ def e1_real(bundle, gt, inverse):
     return v, md
 
 
-def e2_real(bundle, gt, inverse):
-    """Judge-only: replace text of uniquely matched blocks with GT text at the response boundary."""
-    blocks = to_blocks(parsed_blocks_of(bundle))
+def e2_real(bundle_a, bundle_b, gt, inverse):
+    """Judge-only: replace the text of uniquely matched blocks with the GT text at the raw-response
+    boundary. Matching uses the A bundle (parsed blocks are visible there); the replacement is applied
+    through the B bundle, where parsed blocks are invisible by design."""
+    blocks = to_blocks(parsed_blocks_of(bundle_a))
     matches, al = matched_pairs(gt, blocks, inverse)
     override = {}
+    latex_of = {f["node"]: f["latex"] for f in gt.get("formulas", [])}
     # post-merge region r{j} ↔ parsed block j (same index in the recorded order)
     for gi, bi, _ in matches:
         n = gt["nodes"][gi]
         if n["type"] in ("table", "figure", "header", "footer"):
             continue
-        latex_of = {f["node"]: f["latex"] for f in gt.get("formulas", [])}
         override[f"r{bi}"] = latex_of.get(n["id"], n["text"])
-    md, res, transform = assemble_b(bundle, responses_override=override)
+    md, res, transform = assemble_b(bundle_b, responses_override=override)
     v = J.evaluate(gt, {"blocks": judge_blocks(res), "markdown": md}, inverse)
     v["e2_replaced"] = len(override)
     return v, md

@@ -78,7 +78,7 @@ def check(run_dir, sim_dir, out_dir, rule="P1", candidate_commit=None):
         live_blocks = X.judge_blocks(json.loads((run_dir / "trace" / f"{stem}.json").read_text(encoding="utf8"))["res"])
         v0 = J.evaluate(gt, {"blocks": live_blocks, "markdown": live_md[stem].decode("utf8")}, inv)
         v1, md1 = X.e1_real(bundle_a, gt, inv)
-        v2, md2 = X.e2_real(bundle_b, gt, inv)
+        v2, md2 = X.e2_real(bundle_a, bundle_b, gt, inv)
         e3 = X.e3_guarded(out_dir / "replay-a" / "input", out_dir / "e3" / stem, p["page_id"], 1, rule)
         v3 = J.evaluate(gt, {"blocks": e3["blocks"], "markdown": e3["markdown"]}, inv)
         e4 = X.e4_real(bundle_a, gt, inv)
