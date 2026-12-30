@@ -248,7 +248,7 @@ def table_seal_matrix(r):
     lines.append(f"\n台账自身加固（`scripts/r004/ledger.py`）：{lp['hardening']}。真实台账只读核验：sha256 `{lp['real_ledger']['sha256_before'][:12]}…` = `{lp['real_ledger']['sha256_after'][:12]}…`，"
                  f"{lp['real_ledger']['bytes']} 字节，mtime 未变；只读 status：new_dev_attempts {lp['real_ledger']['new_dev_attempts']}、remaining {lp['real_ledger']['remaining']}、"
                  f"reconciled {lp['real_ledger']['reconciled']}、bound {lp['real_ledger']['bound']}（本轮代码之前创建的台账没有根绑定，`reserve` 会以 `ledger_unbound` 拒绝；封印已先行拒绝）。"
-                 f"**残余（如实）**：{lp['residual']}。测试 {lp['tests']}。")
+                 f"**残余（如实）**：{lp['residual']}测试 {lp['tests']}。")
     return "\n".join(lines)
 
 
