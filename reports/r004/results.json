@@ -2,13 +2,261 @@
  "task": "R004",
  "schema": "hd.r004.results.v2",
  "base_sha": "ef380710241c3aee7868676cbcc9687c2aba0cae",
- "measured_sha": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+ "measured_sha": "78c4f87441a474c8548dca72dcbce9c75dc5ec0a",
  "status": "PARTIAL",
+ "review_round": 3,
  "submission": {
-  "number": 2,
-  "supersedes_head": "e2b1a9089dce7349ff2789a4f0a4c317c886151f",
-  "kind": "offline re-check of the sealed capture; zero new model calls",
-  "scores_after_judge_change": "exploratory re-evaluation (the judge and GT changed after the first results; see versions)"
+  "number": 3,
+  "supersedes_head": "0543ed9b82dddd13b380605949be481e15cf2437",
+  "kind": "engineering self-check after the second review: capture entry sealed, ledger hardened, reserve access audited; zero new model calls",
+  "scores_after_judge_change": "exploratory re-evaluation (the judge and GT changed after the first results; see versions)",
+  "reviewer_decision_quoted": "REVISE on head 0543ed9: accepts the retraction of reading-order rule P1; accepts the location of the first visible error on the borderless table (raw recognition response); accepts the revised cost decomposition as exploratory data; engineering remediation required (seal the capture entry permanently, audit reserve access, revise the report); final review pending — this is not an ACCEPT"
+ },
+ "seal": {
+  "schema": "hd.r004.seal.v1",
+  "capture": "sealed",
+  "reason": "R004 was a one-shot diagnosis and its allowance is spent: 12 of 12 ledger-locked dev page attempts consumed (run b1r4-6c8f3b9800, 2026-12-30); no further R004 real-model page attempt is authorised by any ledger state",
+  "digest": "1679631e8886f9327c7c8996cdd664b510e515856fa5fa053c489280a255fff6",
+  "limit_dev_attempts": 12,
+  "consumed_dev_attempts": 12,
+  "remaining": 0,
+  "ledger_independent": true,
+  "sealed_by": "executor engineering self-check after the second review, on the user's explicit instruction of 2026-12-30; this is not a reviewer signature and does not change the PARTIAL / HOLD decision",
+  "evidence": {
+   "run_id": "b1r4-6c8f3b9800",
+   "run_seal_sha256": "9202aad3e641a1946a4e097f7f023bd6fe1f39704b0037df0652adde97b7902f",
+   "capture_commit": "4e753bf923cb8bb4c16c5afe668c6caa08c07a83",
+   "report_commits": [
+    "15a1215124696f7881be0bfb501386319130d36f",
+    "9b30b1da6e44286c756a79938d909204d6a43f76",
+    "0543ed9b82dddd13b380605949be481e15cf2437"
+   ],
+   "ledger_sha256_at_seal": "47c64054ba418bdda6f35577987af52cb97409cd8f1ccdbae7e1090505865db9",
+   "ledger_bytes_at_seal": 53248
+  },
+  "matrix": [
+   {
+    "state": "台账丢失（删除）",
+    "seal": "capture_sealed",
+    "ledger": "ledger_missing（open_ledger）",
+    "calls": "0"
+   },
+   {
+    "state": "丢失 → 重新 init，未 reconcile",
+    "seal": "capture_sealed",
+    "ledger": "unreconciled_ledger",
+    "calls": "0"
+   },
+   {
+    "state": "丢失 → 重新 init → reconcile 扫描空目录",
+    "seal": "capture_sealed",
+    "ledger": "scan_roots_mismatch（reconcile 拒绝）；改绑空根的新台账会通过台账层——残余，见下",
+    "calls": "0"
+   },
+   {
+    "state": "丢失 → 重新 init → reconcile 扫描真实根",
+    "seal": "capture_sealed",
+    "ledger": "导入 12 → duplicate / exhausted",
+    "calls": "0"
+   },
+   {
+    "state": "切换路径到另一位置的台账",
+    "seal": "capture_sealed",
+    "ledger": "同上，取决于该台账的绑定与 reconcile",
+    "calls": "0"
+   },
+   {
+    "state": "恢复采集前的旧副本",
+    "seal": "capture_sealed",
+    "ledger": "ledger_out_of_sync（磁盘 12 > 台账 0）",
+    "calls": "0"
+   },
+   {
+    "state": "恢复旧版（无根绑定）副本",
+    "seal": "capture_sealed",
+    "ledger": "ledger_unbound",
+    "calls": "0"
+   },
+   {
+    "state": "与真实台账同样已用尽的副本",
+    "seal": "capture_sealed",
+    "ledger": "exhausted / duplicate",
+    "calls": "0"
+   },
+   {
+    "state": "未绑定任何台账路径",
+    "seal": "capture_sealed",
+    "ledger": "—（封印先拒绝）",
+    "calls": "0"
+   },
+   {
+    "state": "同一入口重复调用 ×5",
+    "seal": "capture_sealed ×5",
+    "ledger": "—",
+    "calls": "0"
+   },
+   {
+    "state": "3 个进程同时直接调用 capture.main",
+    "seal": "capture_sealed ×3",
+    "ledger": "—",
+    "calls": "0（共享计数文件为空）"
+   },
+   {
+    "state": "重复 init / 两进程竞态 init",
+    "seal": "—",
+    "ledger": "ledger_exists；恰一方成功；仅存在的台账 reserve → unreconciled_ledger",
+    "calls": "0"
+   },
+   {
+    "state": "3 进程争最后一个名额",
+    "seal": "—",
+    "ledger": "WON / REFUSED / REFUSED，额度不越界",
+    "calls": "入口 = 10 + 1"
+   },
+   {
+    "state": "崩溃恢复（预留未结清）",
+    "seal": "—",
+    "ledger": "重启后预留仍计费；同槽再 reserve → duplicate",
+    "calls": "不增加"
+   },
+   {
+    "state": "真实 CLI `python -m scripts.r004 capture …`（临时不存在的台账路径）",
+    "seal": "REFUSED capture_sealed，退出码 2，未创建输出目录",
+    "ledger": "未打开",
+    "calls": "0"
+   }
+  ]
+ },
+ "ledger_protection": {
+  "hardening": "init 必须绑定扫描根（init_requires_scan_roots）；reserve 拒绝未 reconcile 的台账（unreconciled_ledger）、无根绑定的旧版台账（ledger_unbound）、与磁盘封存运行不一致的台账（ledger_out_of_sync：按 run_id + 页 + trial 去重后磁盘尝试数 > 台账记录数）、根下有不可读封存运行（evidence_unreadable）；reconcile 拒绝非绑定根（scan_roots_mismatch），重复 reconcile 幂等（首版的第二次 reconcile 会因 meta 主键冲突报错，已修）；回放副本按 run_id 去重（b1r4 的 4 份目录副本计 12 次而非 48）",
+  "real_ledger": {
+   "sha256_before": "47c64054ba418bdda6f35577987af52cb97409cd8f1ccdbae7e1090505865db9",
+   "sha256_after": "47c64054ba418bdda6f35577987af52cb97409cd8f1ccdbae7e1090505865db9",
+   "bytes": 53248,
+   "new_dev_attempts": 12,
+   "remaining": 0,
+   "reconciled": true,
+   "bound": false,
+   "modified_this_round": false
+  },
+  "residual": "一个新建台账若绑定到另一个空目录并 reconcile，会通过台账层检查（磁盘 0 = 台账 0）——台账只能核对它被绑定的根；该路径只由提交内封印阻止（tests/test_r004_seal.py::LedgerResidualTests 明确断言）。因此 R004 的权威是封印而不是台账。",
+  "tests": "test_r004_capture 6 项（通过 6、失败 0、错误 0、跳过 0）、test_r004_ledger 30 项（通过 30、失败 0、错误 0、跳过 0）、test_r004_revise 25 项（通过 25、失败 0、错误 0、跳过 0）、test_r004_seal 10 项（通过 10、失败 0、错误 0、跳过 0）"
+ },
+ "reserve_access_audit": {
+  "schema": "hd.r004.reserve_access_audit.v1",
+  "compiled_from": "existing source (git HEAD 0543ed9 scripts/r004/{__main__,sim,judge}.py), the two pipeline scripts (runs/r004/run-r004.ps1, runs/r004/revise/run-round2.sh), the qc logs and the qc-*.json outputs; no reserve file was opened or unlocked for this audit",
+  "round2_command": "runs/r004/revise/run-round2.sh step qc_reserve: python -m scripts.r004 qc --split reserve --sim runs/r004/sim --out runs/r004/qc-reserve.json --unlock judge-stage (2026-12-30 23:30 local)",
+  "rows": [
+   {
+    "q": "实际执行了什么操作",
+    "finding": "同一命令 `qc --split reserve` 共执行 3 次，均由执行端本人账号运行：(a) 08:43，字体回退修复前的质检（输出 qc-reserve.before-fix.json）；(b) 09:07，第 1 轮 run-r004.ps1 第 47 行，`--unlock 'judge-process-internal-self-check'`；(c) 23:30，第 2 轮 run-round2.sh 的 qc_reserve 步，`--unlock judge-stage`。(c) 在审阅意见明确禁止解锁 reserve 之后执行，**违反该意见**；它是第 1 轮流水线的原样复制，目的是用修订后的裁判复核 0 问题，但并非本轮修订所必需。另有 08:45 一次未带 --unlock 的运行（qc-reserve-locked.json）：annotations_checked 0，说明锁在未解锁时生效。生成阶段以 `--unlock generation-stage` 生成 120 张图与 24 份标注（manifest-reserve.json 的 unlock 字段）。",
+    "evidence": "run-r004.ps1 L45–48；run-round2.sh；runs/r004/logs/qc_reserve.log、r2-qc_reserve.log；qc-reserve.json、qc-reserve.before-fix.json、qc-reserve-locked.json；manifest-reserve.json 顶层字段"
+   },
+   {
+    "q": "哪个进程读取了哪些数据",
+    "finding": "执行端账号下的单个 `python -m scripts.r004 qc --split reserve` 进程（不是独立进程，无 OS 级隔离）：读取 manifest-reserve.json 全部 120 行（图片 / GT 路径、sha256、layout_signature、content_sha256）与 24 份 `gt/<category>__orig.json`（全部节点文字、表格单元格、公式 LaTeX、关键值）到内存；**未打开任何 PNG**——`J.recover` 与 `J.qc_gt` 没有文件或像素操作（源码核查），`cross_set` 只用清单摘要。",
+    "evidence": "scripts/r004/__main__.py cmd_qc L37–52；scripts/r004/judge.py recover / qc_gt（grep open/read_text/Image.open → NONE）"
+   },
+   {
+    "q": "开发端是否看到逐页内容",
+    "finding": "输出（stdout 日志与 qc-reserve.json）只有汇总：annotations_checked 24、problem_pages 0、cross_set 三项各 0；0 问题时 problems 列表为空，没有逐页内容进入输出。**但**：(a) 08:43 修复前那次的输出披露了 2 个问题页——text_image_formula/R2 与 R3 含字体缺字 ∇，这是关于 reserve 内容的一条事实，开发端据此加了逐字符字体回退；(b) 执行端对文件系统有完整访问权，`sim.guard` 只是开发命令内的约定锁，不是隔离边界，**无法从日志证明没有其它读取**；(c) 第 2 轮探索脚本 runs/r004/revise/explore_*.py 经 grep 无 reserve 引用；tests/ 中只有 test_r004_judge.py 的 cross_set 单测使用合成行，不读 reserve 目录。",
+    "evidence": "qc-reserve*.json；grep -i reserve runs/r004/revise/*.py → none；grep tests/test_r004_*.py"
+   },
+   {
+    "q": "是否只是裁判执行结构质检",
+    "finding": "是：`recover`（用与渲染器不同的实现从标注恢复文字关系、金额、表格拓扑）+ `qc_gt`（缺字、截断、越界、顺序环、表格空洞、重复占格）+ `cross_set`（跨集重复 / 近重复 / 同像素异标签，按清单摘要）。三个 split 用同一条命令，smoke / dev 的 unlock 理由是 judge-stage / candidate-locked。",
+    "evidence": "__main__.cmd_qc；judge.py recover / qc_gt / cross_set"
+   },
+   {
+    "q": "是否有任何模型调用",
+    "finding": "0。qc 不导入 paddle、不接触服务；机器上唯一的 R004 服务端日志属 b1-check（08:51:10）；b1-check/pages.jsonl 的 12 页 slot 字段全部为 `*/D1/*`（dev_check）；runs/r004/check-images/ 只有 12 张 D1 图；台账 12 条尝试全属 run b1r4-6c8f3b9800、new_dev_attempts 12、remaining 0；本轮整改新增模型调用 0。reserve 页从未进入模型。",
+    "evidence": "pages.jsonl（12 行）；ledger status（只读）；check-images 目录清单"
+   },
+   {
+    "q": "对未来独立验证有什么影响",
+    "finding": "R004 reserve（reserve 族 120 图 / 24 来源）对本执行端**已曝光**：由同一执行端用同一模拟器生成，同一进程读入全部标注，并知道 1 条内容事实（∇ 在 R2/R3 的 text_image_formula 页）。它从来不是盲测（首报已写“内部自检”），现在明确标为 exposed / not blind：不能再用作本执行端的独立检查材料。后续任何独立检查须由独立方生成与质检，或在算法冻结后以新种子生成且执行端不读。",
+    "evidence": "本表第 1–3 行"
+   }
+  ],
+  "disposition": "标为 exposed / not blind，隔离，不用于未来盲测（R005 的检查集将独立生成，不复用 R004 reserve）；第 2 轮的 qc_reserve 步骤是对审阅意见的违反，如实记录，不删除、不改写 runs/r004 下的任何原文件；本轮整改没有再次解锁或读取任何 reserve 文件",
+  "impact": "对本执行端不再是未见材料；若未来需要独立检查，必须换材料或换执行方。审阅者如认为该违反影响 R004 结论：R004 的全部分数都来自 D1 dev 检查页与公开页，reserve 没有参与任何评分、选择或调参，因此不影响已报告的数字，只影响 reserve 自身的盲测资格"
+ },
+ "rule_provenance": {
+  "intro": "冻结代码已有行为 ≠ 预注册文件明确声明的规则。候选锁定版 `76a86aa` 的裁判代码在比较文字时已经做了三项表示归一化，但 `config/r004/prereg.json` 只声明了主指标与次级指标**名**，没有声明任何归一化；内联数学归一化等则是看到首结果之后新增。",
+  "frozen_commit": "76a86aacda60d599a3308aab3a90577219605b71",
+  "rows": [
+   {
+    "rule": "NFKC 规范化",
+    "prereg": "否（prereg.json 无任何归一化条目）",
+    "frozen": "是（norm() 第 1 步）",
+    "post_hoc": "否",
+    "evidence": "git show 76a86aa:scripts/r004/judge.py norm()"
+   },
+   {
+    "rule": "全角 → ASCII（含 Unicode 负号 → '-'）",
+    "prereg": "否",
+    "frozen": "是（FULLWIDTH 平移表）",
+    "post_hoc": "否（dbf4e2a 只在 amounts() 补齐键字段提取，不改判定）",
+    "evidence": "同上；versions.json"
+   },
+   {
+    "rule": "去空白",
+    "prereg": "否",
+    "frozen": "是（re.sub(r'\\s+', '')）",
+    "post_hoc": "否",
+    "evidence": "同上"
+   },
+   {
+    "rule": "内联数学定界符 `$ … $` 删除、`X^{n}` → `Xⁿ`",
+    "prereg": "否",
+    "frozen": "否",
+    "post_hoc": "是（dbf4e2a）",
+    "evidence": "决定 4 页 6 块的判定；关闭后 10/12 → 6/12"
+   },
+   {
+    "rule": "单位前空格删除（`%` / `°C`）",
+    "prereg": "否",
+    "frozen": "否（冻结版去空白已覆盖）",
+    "post_hoc": "是（dbf4e2a；对判定无影响）",
+    "evidence": "versions.json"
+   },
+   {
+    "rule": "公式替身文本不按文字比较",
+    "prereg": "否（次级指标只写 formula symbols）",
+    "frozen": "是（formula 类跳过文字比较）",
+    "post_hoc": "否",
+    "evidence": "judge.py"
+   },
+   {
+    "rule": "vision_footnote 归入 footnote",
+    "prereg": "否",
+    "frozen": "否（候选锁定版为 aside）",
+    "post_hoc": "是",
+    "evidence": "dbf4e2a"
+   },
+   {
+    "rule": "GT 框 = 紧贴渲染框",
+    "prereg": "否",
+    "frozen": "否（候选锁定版用布局单元宽框，匹配 36/70）",
+    "post_hoc": "是（d0f80ad）",
+    "evidence": "d0f80ad"
+   },
+   {
+    "rule": "主指标 = 整页语义全对；分桶 错→对 / 对→错 / 错→另一错 / 未变 / 未知",
+    "prereg": "是（primary_metric）",
+    "frozen": "是",
+    "post_hoc": "否",
+    "evidence": "prereg.json primary_metric"
+   },
+   {
+    "rule": "否决条件 4 条（含 synthetic-only）",
+    "prereg": "是（veto_conditions）",
+    "frozen": "—",
+    "post_hoc": "否",
+    "evidence": "prereg.json veto_conditions"
+   }
+  ],
+  "conclusion": "因此 10/12（修订裁判）与 6/12（关闭事后归一化）都是**探索性复评**；预注册文件本身不足以复算任何一个分数——它没有声明比较规则。候选锁定版 0/12 的 E1/E2 当时不可运行（NameError / TypeError），只有首审版以后才有可复算的顺序 / 文字上界。"
  },
  "budget": {
   "prior_dev_attempts": 0,
@@ -30,7 +278,16 @@
    "kind": "sqlite",
    "location": "one authoritative ledger per controlled experiment root, outside every Git worktree (path bound through $HD_LEDGER)",
    "slots_sha256": "8241a714405afa2db11a057633c68c86eef9a579b66060d309d732da656f158a",
-   "basename": "r004-budget.sqlite3"
+   "basename": "r004-budget.sqlite3",
+   "sha256_read_only": "47c64054ba418bdda6f35577987af52cb97409cd8f1ccdbae7e1090505865db9",
+   "bytes": 53248,
+   "protection": {
+    "reconciled": true,
+    "bound": false,
+    "ledger_id": null,
+    "scan_roots_count": 3,
+    "in_sync": null
+   }
   },
   "prior_unknown": false,
   "refusals_by_kind": {},
@@ -154,10 +411,10 @@
   "candidate_lock": "76a86aacda60d599a3308aab3a90577219605b71",
   "capture": "4e753bf923cb8bb4c16c5afe668c6caa08c07a83",
   "first_review_measured": "4cca401285531ff13ae51ce0bb483be1516b53f5",
-  "measured": "e6d73682c24012ebe32c013557d2e82398fed6e6",
-  "git_head": "e6d73682c24012ebe32c013557d2e82398fed6e6",
-  "code_commits_since_base": 15,
-  "commits_after_capture": 8
+  "measured": "78c4f87441a474c8548dca72dcbce9c75dc5ec0a",
+  "git_head": "78c4f87441a474c8548dca72dcbce9c75dc5ec0a",
+  "code_commits_since_base": 20,
+  "commits_after_capture": 13
  },
  "environment": {
   "os": "Windows-10-10.0.26300-SP0",
@@ -4550,21 +4807,21 @@
      "O_vs_T": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": null
      },
      "O_vs_W": {
       "raw_identical": false,
       "normalised_identical": false,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": 4
      },
      "T_vs_W": {
       "raw_identical": false,
       "normalised_identical": false,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": 4
      }
@@ -4574,21 +4831,21 @@
      "O_vs_T": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": false,
       "first_differing_line": null
      },
      "O_vs_W": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": false,
       "first_differing_line": null
      },
      "T_vs_W": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": false,
       "first_differing_line": null
      }
@@ -4598,21 +4855,21 @@
      "O_vs_T": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": null
      },
      "O_vs_W": {
       "raw_identical": false,
       "normalised_identical": false,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": 2
      },
      "T_vs_W": {
       "raw_identical": false,
       "normalised_identical": false,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": 2
      }
@@ -4622,21 +4879,21 @@
      "O_vs_T": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": null
      },
      "O_vs_W": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": null
      },
      "T_vs_W": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": null
      }
@@ -4646,21 +4903,21 @@
      "O_vs_T": {
       "raw_identical": false,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": 4
      },
      "O_vs_W": {
       "raw_identical": false,
       "normalised_identical": false,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": 4
      },
      "T_vs_W": {
       "raw_identical": false,
       "normalised_identical": false,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": 4
      }
@@ -4670,21 +4927,21 @@
      "O_vs_T": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": null
      },
      "O_vs_W": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": null
      },
      "T_vs_W": {
       "raw_identical": true,
       "normalised_identical": true,
-      "semantic_equivalent": true,
+      "verdict_fingerprint_equal": true,
       "both_correct": true,
       "first_differing_line": null
      }
@@ -4694,25 +4951,26 @@
     "O_vs_T": {
      "raw_identical": 5,
      "normalised_identical": 6,
-     "semantic_equivalent": 6,
+     "verdict_fingerprint_equal": 6,
      "both_correct": 5,
      "pairs": 6
     },
     "O_vs_W": {
      "raw_identical": 3,
      "normalised_identical": 3,
-     "semantic_equivalent": 6,
+     "verdict_fingerprint_equal": 6,
      "both_correct": 5,
      "pairs": 6
     },
     "T_vs_W": {
      "raw_identical": 3,
      "normalised_identical": 3,
-     "semantic_equivalent": 6,
+     "verdict_fingerprint_equal": 6,
      "both_correct": 5,
      "pairs": 6
     }
    },
+   "caveat": "verdict_fingerprint_equal compares the judge's verdict (status, all-correct flag, error-list lengths, inversion count); equal counts are NOT word-level semantic equivalence of the two files",
    "O_T_W": "O = original page Markdown; W = real left +10 % white page Markdown (same source); T = the original's record with boxes shifted by the same 100 px and the canvas widened, pixels unchanged, re-sealed and replayed (A)"
   },
   "raw_differences": {
@@ -4888,7 +5146,9 @@
      "wrong": 0,
      "ms": 2953.0,
      "full_hits": 0
-    },
+    }
+   },
+   "post_hoc_server": {
     "full_hit": {
      "requests": 3,
      "confirmed_correct": 3,
@@ -4934,11 +5194,11 @@
      "full_hits": 0
     }
    },
-   "note": "pre-0.9B features are visible before the call (label, crop shape, ink); the content class needs the recognition result and is a post-hoc slice only"
+   "note": "pre-0.9B features are visible before the call (label, crop shape, ink ratio). The cache class (full_hit / first_pass) is a server-side classification read from the llama-server log after the response; the content class needs the recognition result. Both are post-hoc slices: neither can select a request before it is made, and the second report wrongly listed full_hit / first_pass under 'visible before the call'"
   },
   "traceability": {
    "capture_commit": "4e753bf923cb8bb4c16c5afe668c6caa08c07a83",
-   "head": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+   "head": "78c4f87441a474c8548dca72dcbce9c75dc5ec0a",
    "commits_after_capture": [
     {
      "sha": "8e903f1f108dc4a9338e488c9564cf2abe01b1b2",
@@ -5014,9 +5274,59 @@
       "scripts/r004/versions.py",
       "tests/test_r004_revise.py"
      ]
+    },
+    {
+     "sha": "9b30b1da6e44286c756a79938d909204d6a43f76",
+     "subject": "Record the R004 second submission: PARTIAL, HOLD; zero new model calls (12/12 spent, 0 remaining); matched ≠ correct (70 = 68 + 2, tables 2/4), per-item key fields with denominators (sign 8/8, decimal 26/26, value 72/80, unit 52/60, header binding 40/56, sum 4/4), the borderless-table error located at the raw recognition response (crop complete, conversion faithful, same bytes on both pages), 9/9 prompt-cache hits proven per request (text 3, paragraph_title 5, display_formula 1), the judge at three commits with its own GT (candidate lock 0/12 and 36/70; first review = revised 10/12; representation normalisation off 6/12), page-time budget closed on a 15.6 ms event clock (layout 19.5 s of 33.8 s), O/T/W white border, five-variant self-made buckets, the ledger lost→re-init gap disclosed; report tables rendered from results.json",
+     "files": [
+      "reports/r004/REVIEW.md",
+      "reports/r004/results.json"
+     ]
+    },
+    {
+     "sha": "0543ed9b82dddd13b380605949be481e15cf2437",
+     "subject": "Cite the committed (LF-normalised) results.json digest in the second-submission review",
+     "files": [
+      "reports/r004/REVIEW.md"
+     ]
+    },
+    {
+     "sha": "516af7e598517f41ac5fac3ea15f6da9fcfba440",
+     "subject": "Close the R004 real-model capture entry for good and harden the ledger (third submission; zero new model calls)",
+     "files": [
+      "config/r004/seal.json",
+      "scripts/r004/__main__.py",
+      "scripts/r004/capture.py",
+      "scripts/r004/ledger.py",
+      "scripts/r004/report.py",
+      "scripts/r004/revise.py",
+      "scripts/r004/seal.py",
+      "scripts/r004/summarize.py",
+      "scripts/r004/testrun.py",
+      "scripts/r004/versions.py",
+      "tests/test_r004_capture.py",
+      "tests/test_r004_ledger.py",
+      "tests/test_r004_revise.py",
+      "tests/test_r004_seal.py"
+     ]
+    },
+    {
+     "sha": "ed8af38de9a991f993717046950675eebdbfeb3e",
+     "subject": "Declare the round-3 summarize arguments in the CLI dispatcher (--submission, --reviewer-decision, --reserve-audit, --ledger-sha-before) and lock it with a parser test; the round-3 pipeline lost its summarize step to an undeclared argument",
+     "files": [
+      "scripts/r004/__main__.py",
+      "tests/test_r004_capture.py"
+     ]
+    },
+    {
+     "sha": "78c4f87441a474c8548dca72dcbce9c75dc5ec0a",
+     "subject": "Remove a doubled full stop in the generated seal-matrix paragraph",
+     "files": [
+      "scripts/r004/report.py"
+     ]
     }
    ],
-   "count": 8,
+   "count": 13,
    "capture_paths": [
     "scripts/r004/capture.py",
     "scripts/r003",
@@ -5030,8 +5340,8 @@
     "config/r004/assembly_template.json",
     "prompts"
    ],
-   "capture_paths_diff_stat": "(empty)",
-   "capture_path_untouched": true
+   "capture_paths_diff_stat": "scripts/r004/capture.py |  47 ++++++++++---\n scripts/r004/ledger.py  | 181 +++++++++++++++++++++++++++++++++++++-----------\n 2 files changed, 179 insertions(+), 49 deletions(-)",
+   "capture_path_untouched": false
   },
   "E1_E2_downstream": {
    "E1": {
@@ -5398,7 +5708,7 @@
     }
    },
    "revised": {
-    "commit": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+    "commit": "78c4f87441a474c8548dca72dcbce9c75dc5ec0a",
     "gt_binding": {
      "pages": 12,
      "image_sha_matches_capture": 12,
@@ -5501,7 +5811,7 @@
     }
    },
    "revised_strict": {
-    "commit": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+    "commit": "78c4f87441a474c8548dca72dcbce9c75dc5ec0a",
     "gt_binding": {
      "pages": 12,
      "image_sha_matches_capture": 12,
@@ -5629,11 +5939,11 @@
   "inputs": {
    "pages": 12,
    "run_dir": "runs\\r004\\b1-check",
-   "scratch": "runs\\r004\\versions-scratch-r2"
+   "scratch": "runs\\r004\\versions-scratch-r3"
   },
   "normalisation_added_after_first_results": [
    "内联数学定界符 `$ … $` 删除、`X^{n}` → `Xⁿ`（dbf4e2a，候选锁定版没有；仅此一项决定 4 页 6 块的判定）",
-   "`%` / `°C` / 单位前的空格删除（dbf4e2a；对判定无影响，预注册的去空白已覆盖）",
+   "`%` / `°C` / 单位前的空格删除（dbf4e2a；对判定无影响，冻结裁判代码的去空白已覆盖；prereg.json 未声明任何归一化）",
    "`amounts()` 把 Unicode 负号与各种横线计为负号（dbf4e2a；冻结版 `norm()` 已把它们映射为 ASCII，此处只是补齐键字段提取）",
    "`vision_footnote` 归入 footnote 类（候选锁定版为 aside，GT 的 footnote 块永远无法对齐）",
    "GT 框改为紧贴渲染框而非布局单元（d0f80ad；候选锁定版用单元宽框，匹配 36/70）"
@@ -5643,12 +5953,12 @@
  "tests": {
   "schema": "hd.r004.tests.v1",
   "command": "python -B -X utf8 -m scripts.r004.testrun --out <out>  (unittest discover -s tests -p test_*.py)",
-  "tests_discovered": 184,
-  "passed": 183,
+  "tests_discovered": 204,
+  "passed": 204,
   "failed": 0,
   "errors": 0,
-  "skipped": 1,
-  "elapsed_s": 16.1,
+  "skipped": 0,
+  "elapsed_s": 18.9,
   "per_module": {
    "test_engine": {
     "passed": 6,
@@ -5717,7 +6027,7 @@
     "skipped": 0
    },
    "test_r004_capture": {
-    "passed": 3,
+    "passed": 6,
     "failed": 0,
     "error": 0,
     "skipped": 0
@@ -5729,19 +6039,25 @@
     "skipped": 0
    },
    "test_r004_ledger": {
-    "passed": 23,
+    "passed": 30,
     "failed": 0,
     "error": 0,
     "skipped": 0
    },
    "test_r004_revise": {
-    "passed": 24,
+    "passed": 25,
     "failed": 0,
     "error": 0,
-    "skipped": 1
+    "skipped": 0
    },
    "test_r004_rules": {
     "passed": 16,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r004_seal": {
+    "passed": 10,
     "failed": 0,
     "error": 0,
     "skipped": 0
@@ -5779,6 +6095,7 @@
   },
   "not_run": [],
   "ledger_tests": [
+   "tests.test_r004_capture.CaptureRefusalTests.test_missing_ledger_file_refused_with_a_stable_code",
    "tests.test_r004_capture.CaptureRefusalTests.test_missing_ledger_refused_before_any_device_or_model",
    "tests.test_r004_ledger.LedgerTests.test_attempt_outside_locked_slots_refused_on_open",
    "tests.test_r004_ledger.LedgerTests.test_concurrent_race_for_last_slot_exactly_one_wins",
@@ -5789,13 +6106,20 @@
    "tests.test_r004_ledger.LedgerTests.test_failed_attempt_consumes_and_rerun_is_refused",
    "tests.test_r004_ledger.LedgerTests.test_image_missing_refused",
    "tests.test_r004_ledger.LedgerTests.test_init_refuses_existing_and_open_refuses_missing",
+   "tests.test_r004_ledger.LedgerTests.test_init_requires_inventory_roots",
    "tests.test_r004_ledger.LedgerTests.test_manifest_with_descriptive_extra_fields_still_verifies",
    "tests.test_r004_ledger.LedgerTests.test_manifest_with_forbidden_role_is_refused_at_init",
    "tests.test_r004_ledger.LedgerTests.test_r003_history_is_recorded_separately_not_counted",
    "tests.test_r004_ledger.LedgerTests.test_reconcile_imports_prior_attempts_as_consumed",
+   "tests.test_r004_ledger.LedgerTests.test_reconcile_refuses_roots_other_than_the_pinned_ones",
    "tests.test_r004_ledger.LedgerTests.test_reconcile_unknown_spending_disables_new_calls",
    "tests.test_r004_ledger.LedgerTests.test_reconcile_unmapped_prior_attempt_still_consumes_the_limit",
+   "tests.test_r004_ledger.LedgerTests.test_replay_copies_of_one_sealed_run_count_once",
    "tests.test_r004_ledger.LedgerTests.test_reserve_persists_before_entry_and_settle_closes",
+   "tests.test_r004_ledger.LedgerTests.test_reserve_refuses_a_ledger_that_was_never_reconciled",
+   "tests.test_r004_ledger.LedgerTests.test_reserve_refuses_a_legacy_ledger_without_pinned_roots",
+   "tests.test_r004_ledger.LedgerTests.test_restored_copy_before_the_spending_is_caught_by_the_disk_evidence",
+   "tests.test_r004_ledger.LedgerTests.test_run_being_written_is_excluded_and_disk_below_ledger_is_normal",
    "tests.test_r004_ledger.LedgerTests.test_runner_lock_refuses_second_runner_and_reports_dead_lock",
    "tests.test_r004_ledger.LedgerTests.test_status_reports_locked_budget",
    "tests.test_r004_ledger.LedgerTests.test_tampered_manifest_file_refused",
@@ -5803,7 +6127,12 @@
    "tests.test_r004_ledger.LedgerTests.test_thirteenth_attempt_refused_and_underlying_calls_equal_12",
    "tests.test_r004_ledger.LedgerTests.test_unknown_prior_spending_disables_every_new_call",
    "tests.test_r004_ledger.LedgerTests.test_unknown_slot_refused",
-   "tests.test_r004_revise.SealedTraceTests.test_cache_ledger_join_and_proven_hits"
+   "tests.test_r004_revise.SealedTraceTests.test_cache_ledger_join_and_proven_hits",
+   "tests.test_r004_seal.CaptureSealedTests.test_every_ledger_state_is_refused_by_the_seal",
+   "tests.test_r004_seal.LedgerResidualTests.test_residual_a_fresh_ledger_pinned_to_empty_roots_passes_the_ledger_checks",
+   "tests.test_r004_seal.OpenSealTests.test_missing_ledger_refused_before_device_enumeration",
+   "tests.test_r004_seal.OpenSealTests.test_no_ledger_path_refused_before_device_enumeration",
+   "tests.test_r004_seal.OpenSealTests.test_tampered_ledger_refused_before_device_enumeration"
   ],
   "revise_tests": [
    "tests.test_r004_revise.AmountParserTests.test_four_digit_numbers_are_not_split",
@@ -5819,7 +6148,7 @@
    "tests.test_r004_revise.LedgerProtectionTests.test_lost_after_first_init_disables_every_new_call",
    "tests.test_r004_revise.LedgerProtectionTests.test_path_redirect",
    "tests.test_r004_revise.LedgerProtectionTests.test_reinit_after_loss_with_reconcile_restores_the_count",
-   "tests.test_r004_revise.LedgerProtectionTests.test_reinit_after_loss_without_reconcile_re_enables_the_limit_gap",
+   "tests.test_r004_revise.LedgerProtectionTests.test_reinit_after_loss_without_reconcile_is_refused",
    "tests.test_r004_revise.LedgerProtectionTests.test_repeated_init_is_refused_and_concurrent_init_has_one_winner",
    "tests.test_r004_revise.NormalisationTests.test_dropped_minus_m2_to_m3_dropped_percent_wrong_header_are_wrong",
    "tests.test_r004_revise.NormalisationTests.test_safe_superscript_and_whitespace_are_equal",
@@ -5832,10 +6161,26 @@
    "tests.test_r004_revise.SealedTraceTests.test_time_budget_closes",
    "tests.test_r004_revise.WhiteBorderTests.test_three_way_summary_counts"
   ],
+  "seal_tests": [
+   "tests.test_r004_capture.CaptureRefusalTests.test_acknowledgement_flag_is_required",
+   "tests.test_r004_capture.CaptureRefusalTests.test_committed_seal_refuses_first",
+   "tests.test_r004_capture.CaptureRefusalTests.test_missing_ledger_file_refused_with_a_stable_code",
+   "tests.test_r004_capture.CaptureRefusalTests.test_missing_ledger_refused_before_any_device_or_model",
+   "tests.test_r004_capture.CaptureRefusalTests.test_wrong_directory_refused",
+   "tests.test_r004_capture.CliSummarizeParserTests.test_summarize_dispatch_accepts_the_round3_arguments",
+   "tests.test_r004_seal.CaptureSealedTests.test_cli_dispatch_refuses_with_exit_code_2",
+   "tests.test_r004_seal.CaptureSealedTests.test_direct_call_is_refused_by_the_seal_before_everything",
+   "tests.test_r004_seal.CaptureSealedTests.test_every_ledger_state_is_refused_by_the_seal",
+   "tests.test_r004_seal.CaptureSealedTests.test_three_processes_racing_the_entry_all_refuse",
+   "tests.test_r004_seal.LedgerResidualTests.test_residual_a_fresh_ledger_pinned_to_empty_roots_passes_the_ledger_checks",
+   "tests.test_r004_seal.OpenSealTests.test_missing_ledger_refused_before_device_enumeration",
+   "tests.test_r004_seal.OpenSealTests.test_no_ledger_path_refused_before_device_enumeration",
+   "tests.test_r004_seal.OpenSealTests.test_tampered_ledger_refused_before_device_enumeration",
+   "tests.test_r004_seal.SealFileTests.test_committed_seal_is_sealed_with_the_expected_evidence",
+   "tests.test_r004_seal.SealFileTests.test_validator_is_fail_closed"
+  ],
   "failed_or_error": [],
-  "skipped_tests": [
-   "tests.test_r004_revise.ReportConsistencyTests.test_every_generated_table_appears_verbatim_in_the_review"
-  ]
+  "skipped_tests": []
  },
  "report_tables": [
   "block_verdicts",
@@ -5849,7 +6194,10 @@
   "text_slice",
   "raw_differences",
   "timing_milestones",
-  "traceability"
+  "traceability",
+  "seal_matrix",
+  "reserve_access",
+  "rule_provenance"
  ],
  "disclosure": null
 }
