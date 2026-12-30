@@ -733,7 +733,7 @@ def reference(doc, ordered, relations, boxes, cells):
             ref_text.append(n["text"])
     nodes_gt = []
     for n in doc.nodes:
-        g = {k: n[k] for k in ("id", "type", "label", "text", "column", "level", "parent", "ordered") if k in n}
+        g = {k: n[k] for k in ("id", "type", "label", "text", "column", "level", "parent", "ordered", "turn", "side") if k in n}
         g["bbox"] = [round(v, 2) for v in boxes[n["id"]]] if n["id"] in boxes else None
         if n["id"] in doc.amounts:
             g["amount"] = doc.amounts[n["id"]]

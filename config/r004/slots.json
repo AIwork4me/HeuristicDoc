@@ -10,7 +10,7 @@
    "variant": "orig",
    "role": "dev_check",
    "image_sha256": "03575a5f11b7b267fddd677294115c22d95b893aad38cbdcd2afc2e112cdd00c",
-   "gt_sha256": "770c1ab84b92a7af4f6004152e961795005804cbb6d3565c51121e18438fae8c",
+   "gt_sha256": "2e65ef955d8f06340bfb634a778bd3f150a28931252e3892e80ac661b41a25cd",
    "size": [
     1000,
     1400
@@ -24,7 +24,7 @@
    "variant": "pad_left_10pct",
    "role": "dev_check",
    "image_sha256": "ef2e891c3323ae6a35dbf3f184328776987f92c9f4195e7f42867167ad75c620",
-   "gt_sha256": "caf209f57f37302f65320aee93e857a317b5600eee9bdb6e6cefe30a2a6ed86c",
+   "gt_sha256": "46b741bb77e0a89b840eae109ddc081c704cd39c3182aee7144bf97c5b6a0c01",
    "size": [
     1100,
     1400

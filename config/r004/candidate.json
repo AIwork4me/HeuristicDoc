@@ -1,0 +1,34 @@
+{
+  "schema": "hd.r004.candidate.v1",
+  "stage": "followup §2 — candidate locked before the check source (D1) is unlocked",
+  "candidate": {
+    "rule": "P1",
+    "frozen_commit": "bf1d7577fcaa2d22e1aa33e5734616e91bda7c71",
+    "files": ["scripts/r004/rules.py", "scripts/r004/judge.py", "scripts/r004/experiments.py", "config/r004/prereg.json"],
+    "revision": "none — P2 not made; see reasoning"
+  },
+  "challenge_inputs": {
+    "D4_self_made": "6 categories × {gt, ysorted} = 12 page-modes, never used to write P1",
+    "explicit_break": "synthetic negative control: dialogue D4 with alternating turns pushed side by side (odd turns shifted right by 50 % of the page, all turns narrowed to 45 %), judged against the same-semantics GT with shifted boxes",
+    "negative_controls": ["constant output twice (stable, wrong)", "byte-different markdown (## → ###) with identical blocks", "drop_minus", "blank", "copy_previous", "mismatched_page"]
+  },
+  "challenge_results": {
+    "D4_buckets_P0_to_P1": {"wrong_to_right": 1, "right_to_wrong": 0, "wrong_to_other_wrong": 0, "unchanged": 11, "unknown": 0, "total": 12},
+    "D4_detail": "only twocol_span_title/ysorted changes (9 → 0 inversions); every other page-mode unchanged, including twocol under the reading-order detector",
+    "explicit_break_P0_to_P1": {"right_to_wrong": 1, "total": 1, "inversions": "0 → 12"},
+    "contrast_true_twocol_same_construction": {"wrong_to_right": 1, "inversions": "9 → 0"},
+    "answer_to_pixel_question": "bbox geometry alone cannot separate an alternating side-by-side dialogue from a two-column body: both produce the same x-gap pattern. The discriminating cues (bubble border, speaker label) are not in P1's declared input."
+  },
+  "why_no_P2": "The only failure found is the predicted one and its cause is structural: a geometry-only rule cannot tell the two layouts apart. A patch would be a heuristic fitted to a synthetic case with no real evidence; the task allows one revision only for a common cause worth fixing, and this is not one. P1 stays as frozen.",
+  "expected_on_check_pairs": {
+    "fix": "twocol_span_title/D1 original and left-padded pair, only if the real detector emits a top-to-bottom (ysorted) order on that page",
+    "no_change": "all other five categories under either order; twocol too if the detector is already column-major (as observed on the one real two-column public page in R003)",
+    "most_likely_harm": "none among the six check layouts (dev dialogue uses stacked labels, not side-by-side turns); the harm layout — side-by-side dialogue — is not in the check set and is disclosed as a known break"
+  },
+  "retraction_conditions": [
+    "any right→wrong page on the six check pairs",
+    "all six pairs unchanged under P1 while E1 shows no order headroom either → the candidate is synthetic-only and is reported as a hypothesis, not a result",
+    "any budget anomaly, GT leak or broken evidence chain on the check path"
+  ],
+  "order_of_events": "P1 frozen (bf1d757) → D4 challenge → candidate locked (this file) → only then D1 unlocked, ledger initialised, real-model capture"
+}

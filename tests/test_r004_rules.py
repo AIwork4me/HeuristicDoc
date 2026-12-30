@@ -186,3 +186,61 @@ class ReplayEntryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FollowupChallengeTests(unittest.TestCase):
+    """followup.txt §1–§2 locked as tests: the D4 challenge and the explicit break case."""
+
+    @unittest.skipUnless(HAVE_PADDLEX, "PaddleX required for the real assembly")
+    def test_d4_buckets_p0_to_p1(self):
+        from scripts.r004 import experiments as X
+        a, b = [], []
+        for cat in sim.CATEGORIES:
+            gt = gt_of("dev", cat, "D4")
+            for mode in ("gt", "ysorted"):
+                a.append(X.run_selfmade(gt, "P0", mode)[0])
+                b.append(X.run_selfmade(gt, "P1", mode)[0])
+        buckets = J.paired(a, b)
+        self.assertEqual((buckets["wrong_to_right"], buckets["right_to_wrong"], buckets["unchanged"], buckets["total"]), (1, 0, 11, 12))
+
+    @unittest.skipUnless(HAVE_PADDLEX, "PaddleX required for the real assembly")
+    def test_explicit_break_side_by_side_dialogue_is_right_to_wrong(self):
+        import copy
+        from scripts.r004 import experiments as X
+        gt = gt_of("dev", "dialogue", "D4")
+        W = gt["canvas"]["width"]
+        turn_of = {n["id"]: n.get("turn") for n in gt["nodes"]}
+        shifted = []
+        for blk in X.blocks_from_gt(gt, "gt"):
+            t, blk = turn_of.get(blk["id"]), dict(blk)
+            w = blk["bbox"][2] - blk["bbox"][0]
+            if t is None:
+                pass
+            elif t % 2:
+                blk["bbox"] = [blk["bbox"][0] + 0.5 * W, blk["bbox"][1], blk["bbox"][0] + 0.5 * W + 0.45 * w, blk["bbox"][3]]
+            else:
+                blk["bbox"] = [blk["bbox"][0], blk["bbox"][1], blk["bbox"][0] + 0.45 * w, blk["bbox"][3]]
+            shifted.append(blk)
+        gt2 = copy.deepcopy(gt)
+        for n in gt2["nodes"]:
+            t = turn_of.get(n["id"])
+            if t is None:
+                continue
+            w = n["bbox"][2] - n["bbox"][0]
+            n["bbox"] = ([n["bbox"][0] + 0.5 * W, n["bbox"][1], n["bbox"][0] + 0.5 * W + 0.45 * w, n["bbox"][3]] if t % 2
+                         else [n["bbox"][0], n["bbox"][1], n["bbox"][0] + 0.45 * w, n["bbox"][3]])
+        verdicts = {}
+        for rule in ("P0", "P1"):
+            ordered = rules.apply(rule, shifted, W)
+            md, res = X.assemble(ordered, W, gt["canvas"]["height"], X.model_settings())
+            verdicts[rule] = J.evaluate(gt2, {"blocks": X.judge_blocks(res), "markdown": md})
+        self.assertTrue(verdicts["P0"]["all_correct"])
+        self.assertFalse(verdicts["P1"]["all_correct"])
+        self.assertEqual(verdicts["P1"]["errors"]["order"]["inversions"], 12)
+        self.assertEqual(J.paired([verdicts["P0"]], [verdicts["P1"]])["right_to_wrong"], 1)
+
+    def test_constant_output_is_stable_but_wrong(self):
+        gt = gt_of("dev", "single_column", "D4")
+        c = J.inject(J.oracle_output(gt), "constant")
+        self.assertEqual(c, J.inject(J.oracle_output(gt), "constant"))            # deterministic / stable
+        self.assertFalse(J.evaluate(gt, c)["all_correct"])                          # and wrong
