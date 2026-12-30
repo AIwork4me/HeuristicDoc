@@ -115,6 +115,23 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(cm.exception.kind, "ledger_missing")
         self.assertEqual(self.entry.calls, [])
 
+    def test_manifest_with_descriptive_extra_fields_still_verifies(self):
+        """The real config/r004/slots.json carries note / gt_sha256 / size / image; the seal must
+        cover exactly the six sealed columns so open_ledger rebuilds the same projection."""
+        other = self.tmp / "extra"
+        other.mkdir()
+        slots, spec = make_slots(other)
+        spec["note"] = "descriptive only"
+        for s_, extra in zip(spec["slots"], range(12)):
+            s_.update(gt_sha256="0" * 64, size=[1000, 1400], image=f"locked/dev/D1/images/{extra}.png")
+        slots.write_text(json.dumps(spec), encoding="utf8")
+        ledger.init(other / "l.sqlite3", slots)
+        c = ledger.open_ledger(other / "l.sqlite3")           # must not raise ledger_tampered
+        try:
+            self.assertEqual(ledger.status(c)["remaining"], 12)
+        finally:
+            c.close()
+
     def test_manifest_with_forbidden_role_is_refused_at_init(self):
         other = self.tmp / "other"
         other.mkdir()

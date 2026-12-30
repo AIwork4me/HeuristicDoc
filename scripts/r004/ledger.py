@@ -141,6 +141,14 @@ def _tables(conn):
     """)
 
 
+def slot_projection(spec):
+    """The canonical form that is sealed and later rebuilt from the slot table: only the six
+    columns the table holds, so a manifest carrying extra descriptive fields still verifies."""
+    return canonical({"schema": SLOTS_SCHEMA, "limit_dev_attempts": LIMIT_DEV,
+                      "slots": [{k: s[k] for k in ("slot_key", "category", "source", "variant", "role", "image_sha256")}
+                                for s in spec["slots"]]}).decode()
+
+
 def init(path, slots_file, r003_history=None):
     """Create and seal a fresh ledger from the frozen manifest. Refuses to touch an existing file."""
     spec, digest = load_slots(slots_file)
@@ -151,7 +159,7 @@ def init(path, slots_file, r003_history=None):
         conn.executemany("INSERT INTO slots(ord, slot_key, category, source, variant, role, image_sha256) VALUES(?,?,?,?,?,?,?)",
                          [(i, s["slot_key"], s["category"], s["source"], s["variant"], s["role"], s["image_sha256"])
                           for i, s in enumerate(spec["slots"])])
-        meta = {"schema": SCHEMA, "slots_sha256": digest, "slots_json": canonical(spec).decode(),
+        meta = {"schema": SCHEMA, "slots_sha256": digest, "slots_json": slot_projection(spec),
                 "created_ns": time.time_ns(), "r003_history": canonical(r003_history or {}).decode(),
                 "prior_unknown": "0", "sealed": "1"}
         conn.executemany("INSERT INTO meta(key, value) VALUES(?,?)", sorted(meta.items()))
