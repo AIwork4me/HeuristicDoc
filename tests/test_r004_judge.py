@@ -13,8 +13,8 @@ CASES = [("smoke", c, "S0") for c in sim.CATEGORIES] + [("dev", c, s) for c in s
 
 def gt_of(split, cat, src):
     doc, ordered, relations = sim.build(split, cat, src)
-    img, boxes, cells = sim.render(doc)
-    ref = sim.reference(doc, ordered, relations, boxes, cells)
+    img, boxes, cells, _cell = sim.render(doc)
+    ref = sim.reference(doc, ordered, relations, boxes, cells, _cell)
     gt = {"schema": sim.SCHEMA, "split": split, "category": cat, "source": src, "family": doc.family,
           "canvas": {"width": img.size[0], "height": img.size[1]}, "font": sim.font_record("".join(n["text"] for n in doc.nodes)),
           **ref}
@@ -129,6 +129,17 @@ class JudgeTests(unittest.TestCase):
         gt4 = json.loads(json.dumps(gt_of("dev", "table_bordered_merged_header", "D2"), ensure_ascii=False))
         gt4["table"]["cells"] = [c for c in gt4["table"]["cells"] if not (c["row"] == 3 and c["col"] == 2)]
         self.assertTrue(any("hole_or_overlap" in p for p in J.qc_gt(gt4)))
+
+    def test_short_text_has_a_tight_box_not_the_cell_width(self):
+        """A title in a full-width cell must carry its ink box (what a detector reports), not the cell."""
+        gt = gt_of("dev", "single_column", "D2")
+        title = next(n for n in gt["nodes"] if n["type"] == "title")
+        self.assertLess(title["bbox"][2] - title["bbox"][0], 0.6 * (title["cell_bbox"][2] - title["cell_bbox"][0]))
+        self.assertEqual(J.qc_gt(gt), [])
+        broken = json.loads(json.dumps(gt, ensure_ascii=False))
+        broken["nodes"][0]["bbox"] = list(broken["nodes"][0]["cell_bbox"])
+        broken["nodes"][0]["bbox"][2] += 50
+        self.assertTrue(any(p.startswith("bbox_outside_cell") for p in J.qc_gt(broken)))
 
     def test_sign_and_sum_linkage_follow_example_json(self):
         ex = {"table": {"headers": ["项目", "金额（元）"], "rows": [

@@ -446,7 +446,7 @@ def render(doc):
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
     f_title, f_sub, f_body, f_small, f_num = FontSpec(40, True), FontSpec(28, True), FontSpec(22), FontSpec(18), FontSpec(22)
-    boxes, cells, lines = {}, [], 1
+    boxes, cells, lines, cell_boxes = {}, [], 1, {}
     y = MARGIN
     ratio = getattr(doc, "column_ratio", [0.5, 0.5])
     gap = 40
@@ -466,7 +466,9 @@ def render(doc):
         for ln in wrapped:
             fnt.draw(d, (x, yy), ln, fill)
             yy += lh
-        boxes[nid] = [x, top, x + col_w[c], yy - lh + int(lh * 0.85)]
+        tight = max((fnt.width(d, ln) for ln in wrapped), default=0.0)
+        boxes[nid] = [x, top, x + tight, yy - lh + int(lh * 0.85)]          # actual render box (tight)
+        cell_boxes[nid] = [x, top, x + col_w[c], yy - lh + int(lh * 0.85)]  # layout cell it was placed in
         col_y[c] = yy + advance
         lines += len(wrapped)
 
@@ -477,7 +479,9 @@ def render(doc):
         for ln in wrapped:
             fnt.draw(d, (x, y), ln, fill)
             y += lh
-        boxes[nid] = [x, top, x + max_w, y - lh + int(lh * 0.85)]
+        tight = max((fnt.width(d, ln) for ln in wrapped), default=0.0)
+        boxes[nid] = [x, top, x + tight, y - lh + int(lh * 0.85)]            # actual render box (tight)
+        cell_boxes[nid] = [x, top, x + max_w, y - lh + int(lh * 0.85)]       # layout cell it was placed in
         lines += len(wrapped)
         return wrapped
 
@@ -654,7 +658,7 @@ def render(doc):
     if doc.category == "twocol_span_title":
         # Two-column bodies were drawn side by side from col_y; nothing else to do.
         pass
-    return img, boxes, cells
+    return img, boxes, cells, cell_boxes
 
 
 # ---------------------------------------------------------------------------------------------
@@ -727,7 +731,7 @@ def inverse(M):
 # reference outputs (text, structure JSON, Markdown, table HTML, formula LaTeX)
 # ---------------------------------------------------------------------------------------------
 
-def reference(doc, ordered, relations, boxes, cells):
+def reference(doc, ordered, relations, boxes, cells, cell_boxes=None):
     def md_of(n):
         t = n["type"]
         if t in ("title", "subtitle"):
@@ -781,7 +785,9 @@ def reference(doc, ordered, relations, boxes, cells):
     nodes_gt = []
     for n in doc.nodes:
         g = {k: n[k] for k in ("id", "type", "label", "text", "column", "level", "parent", "ordered", "turn", "side") if k in n}
-        g["bbox"] = [round(v, 2) for v in boxes[n["id"]]] if n["id"] in boxes else None
+        g["bbox"] = [round(v, 2) for v in boxes[n["id"]]] if n["id"] in boxes else None          # actual render box
+        if cell_boxes and n["id"] in cell_boxes:
+            g["cell_bbox"] = [round(v, 2) for v in cell_boxes[n["id"]]]                           # layout cell
         if n["id"] in doc.amounts:
             g["amount"] = doc.amounts[n["id"]]
         nodes_gt.append(g)
@@ -837,14 +843,14 @@ def generate(split, out, category=None, source=None, unlock=None):
         for src in srcs:
             guard(split, src, unlock)
             doc, ordered, relations = build(split, cat, src)
-            img, boxes, cells = render(doc)
+            img, boxes, cells, cell_boxes = render(doc)
             if img.size != doc.page:
                 raise ValueError(f"canvas {img.size} != planned {doc.page}")
             gt = {"schema": SCHEMA, "split": split, "category": cat, "source": src, "family": doc.family,
                   "seed": seed_for(split, cat, src), "canvas": {"width": img.size[0], "height": img.size[1],
                   "coordinates": "pixel_edges", "origin": "top-left"},
                   "font": font_record("".join(n["text"] for n in doc.nodes) + "".join(c["text"] for c in cells)),
-                  "length": doc.length, **reference(doc, ordered, relations, boxes, cells)}
+                  "length": doc.length, **reference(doc, ordered, relations, boxes, cells, cell_boxes)}
             specs = variant_specs(*img.size)
             base = out / ("locked" if (split, src) in LOCKED else "open") / split / src
             (base / "images").mkdir(parents=True, exist_ok=True)

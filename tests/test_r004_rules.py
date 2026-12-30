@@ -28,10 +28,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def gt_of(split, cat, src):
     doc, ordered, relations = sim.build(split, cat, src)
-    img, boxes, cells = sim.render(doc)
+    img, boxes, cells, _cell = sim.render(doc)
     return {"schema": sim.SCHEMA, "split": split, "category": cat, "source": src, "family": doc.family,
             "canvas": {"width": img.size[0], "height": img.size[1]}, "font": sim.font_record("".join(n["text"] for n in doc.nodes)),
-            **sim.reference(doc, ordered, relations, boxes, cells)}
+            **sim.reference(doc, ordered, relations, boxes, cells, _cell)}
 
 
 def box(x1, y1, x2, y2, label="text"):

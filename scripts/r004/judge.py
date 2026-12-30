@@ -566,6 +566,14 @@ def qc_gt(gt):
             continue
         if iou(ba, bc) > 0.3:
             problems.append(f"overlap:{a}:{c}")
+    # tightness: a node's bbox is its actual render box and must lie inside the layout cell it
+    # was placed in; a short text in a wide cell must not inherit the cell's width (a detector
+    # reports the ink box, so a cell-wide box would never align).
+    for n in gt["nodes"]:
+        b, c = n.get("bbox"), n.get("cell_bbox")
+        if b and c:
+            if not (c[0] - 0.5 <= b[0] and c[1] - 0.5 <= b[1] and b[2] <= c[2] + 0.5 and b[3] <= c[3] + 0.5):
+                problems.append(f"bbox_outside_cell:{n['id']}")
     rec = recover(gt)
     problems.extend(rec["problems"])
     if gt["font"]["glyph_coverage"]["missing"]:

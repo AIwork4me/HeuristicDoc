@@ -71,11 +71,11 @@ def cmd_selfmade(a):
         for src in sources:
             sim.guard("dev", src, a.unlock)                     # D1 and reserve stay locked here
             doc, ordered, relations = sim.build("dev", cat, src)
-            img, boxes, cells = sim.render(doc)
+            img, boxes, cells, _cell = sim.render(doc)
             gt = {"schema": sim.SCHEMA, "split": "dev", "category": cat, "source": src, "family": doc.family,
                   "canvas": {"width": img.size[0], "height": img.size[1]},
                   "font": sim.font_record("".join(n["text"] for n in doc.nodes)),
-                  **sim.reference(doc, ordered, relations, boxes, cells)}
+                  **sim.reference(doc, ordered, relations, boxes, cells, _cell)}
             for mode in ("gt", "ysorted"):
                 v0, md0, _ = X.run_selfmade(gt, "P0", mode)
                 v3, md3, _ = X.run_selfmade(gt, a.rule, mode)
