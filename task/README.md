@@ -1,10 +1,10 @@
 # HeuristicDoc 任务台
 
-[路线图](ROADMAP.md) · [R002 证据审阅](R002/REVIEW.md) · [当前指令](CURRENT) · [R003 轨迹回放](R003.md) · [R004 v2 模拟器和规则实验](R004.md)
+[路线图](ROADMAP.md) · [R002 证据审阅](R002/REVIEW.md) · [当前指令](CURRENT) · [R003 轨迹回放](R003.md) · [R004 v2 模拟器和规则实验](R004.md) · [R005 表格结构恢复](R005.md)
 
 [实验提交与审阅流程](REVIEW_LOOP.md) · [PR 正文模板](PR_BODY.md) · [正文核验程序](sync_pr_body.py)
 
-**当前派工 R004 v2**　读 [R003 审阅](R003/REVIEW.md)、[R004 任务](R004.md)、[本轮正文模板](R004/PR_BODY.md) 和 [交接](HANDOFF.md)。已有 R004 额度不可重置。
+**当前派工 R005**　读 [R004 审阅结论](R004/REVIEW.md)（限定接受，最终审阅待主审）、[R005 任务](R005.md)、[本轮正文模板](R005/PR_BODY.md) 和 [交接](HANDOFF.md)。R004 实机入口已由提交内封印永久关闭；R005 新增模型推理预算 0，纯 CPU 离线。
 
 **交给 Windows Codex 的固定指令**
 
@@ -43,6 +43,7 @@ python -m scripts.submit_task --base $Base --publish
 | R000 / R001 | 合成页的列排序基线与失败反例 | [历史记录](../reports/REVIEW.md) |
 | R002 | 7900 XTX 上运行真实 PaddleOCR-VL-1.8 | [仅接受工程链路](R002/REVIEW.md) |
 | R003 | 确认轨迹能否重建原输出，定位失败 | [限定接受回放能力](R003/REVIEW.md) |
-| R004 | 模拟器、反例、E0–E4 与成本归属 | [本轮任务](R004.md)及 [分支交接](HANDOFF.md) |
+| R004 | 模拟器、反例、E0–E4 与成本归属 | [审阅结论](R004/REVIEW.md)：限定接受三项研究结论，PARTIAL / HOLD，最终审阅待主审 |
+| R005 | 识别文字正确、表格结构错误时的确定性恢复 | [本轮任务](R005.md)及 [分支交接](HANDOFF.md) |
 
 后续任务与执行条件见 [R002–R010 总表](ROADMAP.md)。任务分支不随实验自动切号。
