@@ -122,6 +122,10 @@ def r004_table(t):
 
 
 def build(a):
+    if isinstance(a.iteration_log, (Path, str)):
+        a.iteration_log = _j(a.iteration_log) or {}
+    if not isinstance(a.iteration_log, dict):
+        a.iteration_log = {}
     runs = {sp: {alg: _j(a.runs / f"{alg}-{sp}.json") for alg in ALG_ORDER} for sp in ("dev", "challenge", "final")}
     for sp in runs:
         runs[sp] = {k: v for k, v in runs[sp].items() if v}
