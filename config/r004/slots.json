@@ -10,7 +10,7 @@
    "variant": "orig",
    "role": "dev_check",
    "image_sha256": "03575a5f11b7b267fddd677294115c22d95b893aad38cbdcd2afc2e112cdd00c",
-   "gt_sha256": "2e65ef955d8f06340bfb634a778bd3f150a28931252e3892e80ac661b41a25cd",
+   "gt_sha256": "b0d95070e6ed65840bd7007fddade13effa18cfd86038f0ec2367859bf6c2785",
    "size": [
     1000,
     1400
@@ -24,7 +24,7 @@
    "variant": "pad_left_10pct",
    "role": "dev_check",
    "image_sha256": "ef2e891c3323ae6a35dbf3f184328776987f92c9f4195e7f42867167ad75c620",
-   "gt_sha256": "46b741bb77e0a89b840eae109ddc081c704cd39c3182aee7144bf97c5b6a0c01",
+   "gt_sha256": "574b45d29f35aa76f3ee515fa7163d705cf4a79402a18ad39389f2f8aec8e655",
    "size": [
     1100,
     1400
@@ -38,7 +38,7 @@
    "variant": "orig",
    "role": "dev_check",
    "image_sha256": "9dcabc30a412095b9511d9b2960960a5084f01952868e191581eb6bf3dbb735f",
-   "gt_sha256": "953c3e4022fe06a633e9107827ca2a66945ee85c1e32196d118877ec7e5e5741",
+   "gt_sha256": "8cf925b34765a60d79c72ae63755fc4a33eba7b1a526b5f8ec06106959631916",
    "size": [
     1000,
     1400
@@ -52,7 +52,7 @@
    "variant": "pad_left_10pct",
    "role": "dev_check",
    "image_sha256": "3af6fcd1d15cbe0f56b2f8c777870f6ac043f25fe828bb4a5093408ba1c2200f",
-   "gt_sha256": "4ab4991423b474a71fdc804426c7d1eace1e790265f6a985c6ff13151e454d4d",
+   "gt_sha256": "37a2d56ca0a0bfafe6b09315b3691d2162ed510a81a4ea5d8b90c6d5dfae17a9",
    "size": [
     1100,
     1400
@@ -66,7 +66,7 @@
    "variant": "orig",
    "role": "dev_check",
    "image_sha256": "654b1e7c895f7a477eedc964057f2d5bc3c55abc3a203d0b4faed8171a96e01a",
-   "gt_sha256": "384df5ab86af7eb786282211157e3771d92e61550cc8a8ef55012f96bb48be4f",
+   "gt_sha256": "9690895a75a910806ef6dacd389c0972febeeded31b3f43ad8f51845160d05b4",
    "size": [
     1000,
     1400
@@ -80,7 +80,7 @@
    "variant": "pad_left_10pct",
    "role": "dev_check",
    "image_sha256": "010004661bd10eef866eedc6b6172cb3ade6e241386c734d2533172976df3e3f",
-   "gt_sha256": "585705ce7cb9868452e5f15d89ec8386c6f42c987528820cf7b0f51f36e60067",
+   "gt_sha256": "6baf49626692607560f5812858e5174e92b214e23ba6bf8ebcaac75cd91c779c",
    "size": [
     1100,
     1400
@@ -94,7 +94,7 @@
    "variant": "orig",
    "role": "dev_check",
    "image_sha256": "1ddb599c0d1af6c1949bf6b1867ab54425d2306083b56b82faca65cfaee0655d",
-   "gt_sha256": "59c5d7d4cbaf61ad83c5920d3d026db50e6dff80ce921ae72164669c416a53a0",
+   "gt_sha256": "348e4eda0f0ae78f032ab2e9dfb82dcbde1a8d4ff7b9adf902aede2fd4fc196f",
    "size": [
     1000,
     1400
@@ -108,7 +108,7 @@
    "variant": "pad_left_10pct",
    "role": "dev_check",
    "image_sha256": "1ad032c8584f6a0e301021de7133616c29dc5f8aa3bcb39df9a4fba3c0e0c1c1",
-   "gt_sha256": "dc70bf281537f4b54b93952819f72bd471d703eb0e2bfae2180dc5d0e66c51c1",
+   "gt_sha256": "365ee0616ce1e11c7359628293ca6f389f2b168f71b9219447bfdedc7745e92a",
    "size": [
     1100,
     1400
@@ -122,7 +122,7 @@
    "variant": "orig",
    "role": "dev_check",
    "image_sha256": "2a7318747b6caf76adff6fc1f3d7eade7fb973278d2442be22cd7bb1fdc94f44",
-   "gt_sha256": "3f0abe6d4e878432a7769ad647c4250295e7e3eb5e7324a60dccc70ae4935d45",
+   "gt_sha256": "e15e773276259630f07a142589666c8fd38a66ffb7739ca7ff650fd210b0882d",
    "size": [
     1000,
     1400
@@ -136,7 +136,7 @@
    "variant": "pad_left_10pct",
    "role": "dev_check",
    "image_sha256": "b938879440c54b56f55eb1b41d117dadfd826230cf7eaa648c37e4a344808769",
-   "gt_sha256": "bb65654a09f4cd7665d8f5547b53619c2ec7dfc35196903b2f05395e928eff8a",
+   "gt_sha256": "401da3c4819530ee9e598af79b7a2779d2b9bde108daf60c2740a3a1ea20b4c7",
    "size": [
     1100,
     1400
@@ -150,7 +150,7 @@
    "variant": "orig",
    "role": "dev_check",
    "image_sha256": "e73e00f1c959cdabd4900f8fbc09c95140721f9a68e6a6a4cc33c28f33063a25",
-   "gt_sha256": "9b884f39dd4c29f300d09579e9ab5475c0d49eab5106137d44b21924fb511784",
+   "gt_sha256": "392812a29ed230c0dff5816b0cb564d12814fff40be6374454d282bd3f4facea",
    "size": [
     1000,
     1400
@@ -164,7 +164,7 @@
    "variant": "pad_left_10pct",
    "role": "dev_check",
    "image_sha256": "e78fb09bd0176a276ff0948b03114e8ec45711f07826935959b2c7584415806c",
-   "gt_sha256": "3a9999d3239222d4bf5bed8e9bff74d5c74e39e53cd58cf75300a6b195534fca",
+   "gt_sha256": "db99c57156e192791f0c45d895f41b0c43074e59c73f7ccec662031d7da6fd4b",
    "size": [
     1100,
     1400

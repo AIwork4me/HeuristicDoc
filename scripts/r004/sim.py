@@ -352,38 +352,89 @@ def build(split, category, source):
 # renderer
 # ---------------------------------------------------------------------------------------------
 
-def font(size, bold=False):
+FONT_FALLBACK = "cambria.ttc"          # covers the math symbols the CJK font lacks (e.g. ∇)
+_FONT_CACHE, _TOFU, _MISSING = {}, {}, {}
+
+
+def _font_file(name):
     root = os.environ.get("WINDIR", r"C:\Windows")
-    name = "msyhbd.ttc" if bold else FONT_NAME
-    return ImageFont.truetype(os.path.join(root, "Fonts", name), size), name
+    return os.path.join(root, "Fonts", name)
+
+
+def _glyph_bytes(fnt, ch):
+    im = Image.new("L", (48, 48), 0)
+    ImageDraw.Draw(im).text((4, 4), ch, font=fnt, fill=255)
+    return im.tobytes()
+
+
+def _lacks(fnt, name, ch):
+    """True when ``fnt`` has no glyph for ``ch`` (renders the .notdef box)."""
+    key = (name, ch)
+    if key not in _MISSING:
+        if name not in _TOFU:
+            _TOFU[name] = _glyph_bytes(fnt, "\u0378")
+        _MISSING[key] = _glyph_bytes(fnt, ch) == _TOFU[name]
+    return _MISSING[key]
+
+
+def font(size, bold=False, name=None):
+    name = name or ("msyhbd.ttc" if bold else FONT_NAME)
+    key = (name, size)
+    if key not in _FONT_CACHE:
+        _FONT_CACHE[key] = ImageFont.truetype(_font_file(name), size)
+    return _FONT_CACHE[key], name
+
+
+class FontSpec:
+    """A font at a size with per-character fallback: characters the primary font lacks are drawn
+    with FONT_FALLBACK so no page ever shows a .notdef box (QC checks this)."""
+
+    def __init__(self, size, bold=False):
+        self.size, self.bold, self.name = size, bold, "msyhbd.ttc" if bold else FONT_NAME
+        self.primary, _ = font(size, bold)
+        self.fallback, self.fallback_name = font(size, False, FONT_FALLBACK)
+
+    def for_char(self, ch):
+        return self.fallback if _lacks(self.primary, self.name, ch) else self.primary
+
+    def width(self, d, text):
+        return sum(d.textlength(ch, font=self.for_char(ch)) for ch in text)
+
+    def draw(self, d, xy, text, fill="black"):
+        x, y = xy
+        for ch in text:
+            f = self.for_char(ch)
+            d.text((x, y), ch, font=f, fill=fill)
+            x += d.textlength(ch, font=f)
+
+    def fonts_used(self, text):
+        return sorted({self.fallback_name if _lacks(self.primary, self.name, ch) else self.name for ch in text})
 
 
 def font_record(chars):
     """Font identity and glyph coverage for every character the page uses."""
     root = os.environ.get("WINDIR", r"C:\Windows")
-    rec = {"name": FONT_NAME, "bold_name": "msyhbd.ttc", "pillow": Image.__version__,
-           "sha256": hashlib.sha256(Path(root, "Fonts", FONT_NAME).read_bytes()).hexdigest()}
-    f, _ = font(20)
-
-    def glyph(ch):
-        im = Image.new("L", (48, 48), 0)
-        ImageDraw.Draw(im).text((4, 4), ch, font=f, fill=255)
-        return im.tobytes()
-
-    tofu = glyph("\u0378")                         # the .notdef glyph of this font, as rendered bytes
-    missing = sorted({c for c in chars if c not in "\n " and glyph(c) == tofu})
-    rec["glyph_coverage"] = {"checked": len(set(chars) - {"\n", " "}), "missing": missing}
+    rec = {"name": FONT_NAME, "bold_name": "msyhbd.ttc", "fallback": FONT_FALLBACK, "pillow": Image.__version__,
+           "sha256": hashlib.sha256(Path(root, "Fonts", FONT_NAME).read_bytes()).hexdigest(),
+           "fallback_sha256": hashlib.sha256(Path(root, "Fonts", FONT_FALLBACK).read_bytes()).hexdigest()}
+    spec = FontSpec(20)
+    unique = sorted(set(chars) - {"\n", " "})
+    fallback_chars = sorted({c for c in unique if _lacks(spec.primary, spec.name, c)})
+    still_missing = sorted({c for c in fallback_chars if _lacks(spec.fallback, spec.fallback_name, c)})
+    rec["glyph_coverage"] = {"checked": len(unique), "missing": still_missing, "from_fallback": fallback_chars}
     return rec
 
 
-def _wrap(draw, text, fnt, max_w):
-    lines, cur = [], ""
+def _wrap(draw, text, spec, max_w):
+    lines, cur, w = [], "", 0.0
     for ch in text:
-        if draw.textlength(cur + ch, font=fnt) > max_w and cur:
+        cw = spec.width(draw, ch)
+        if w + cw > max_w and cur:
             lines.append(cur)
-            cur = ch
+            cur, w = ch, cw
         else:
             cur += ch
+            w += cw
     if cur:
         lines.append(cur)
     return lines
@@ -394,11 +445,7 @@ def render(doc):
     W, H = doc.page
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
-    f_title, _ = font(40, True)
-    f_sub, _ = font(28, True)
-    f_body, _ = font(22)
-    f_small, _ = font(18)
-    f_num, _ = font(22)
+    f_title, f_sub, f_body, f_small, f_num = FontSpec(40, True), FontSpec(28, True), FontSpec(22), FontSpec(18), FontSpec(22)
     boxes, cells, lines = {}, [], 1
     y = MARGIN
     ratio = getattr(doc, "column_ratio", [0.5, 0.5])
@@ -417,7 +464,7 @@ def render(doc):
         x, yy, top = col_x[c], col_y[c], col_y[c]
         wrapped = _wrap(d, text, fnt, col_w[c])
         for ln in wrapped:
-            d.text((x, yy), ln, font=fnt, fill=fill)
+            fnt.draw(d, (x, yy), ln, fill)
             yy += lh
         boxes[nid] = [x, top, x + col_w[c], yy - lh + int(lh * 0.85)]
         col_y[c] = yy + advance
@@ -428,7 +475,7 @@ def render(doc):
         wrapped = _wrap(d, text, fnt, max_w)
         top = y
         for ln in wrapped:
-            d.text((x, y), ln, font=fnt, fill=fill)
+            fnt.draw(d, (x, y), ln, fill)
             y += lh
         boxes[nid] = [x, top, x + max_w, y - lh + int(lh * 0.85)]
         lines += len(wrapped)
@@ -472,15 +519,15 @@ def render(doc):
                 if doc.family == "dev":
                     top = y
                     for ln in _wrap(d, n["text"], f_sub, max_w):
-                        d.text((x, y), ln, font=f_sub, fill=(20, 60, 140))
+                        f_sub.draw(d, (x, y), ln, (20, 60, 140))
                         y += lh
                     boxes[n["id"]] = [x, top, x + max_w, y - lh + int(lh * 0.85)]
                 else:
                     top = y
-                    tw = d.textlength(n["text"], font=f_sub)
+                    tw = f_sub.width(d, n["text"])
                     bx1 = x + tw + 24
                     d.rounded_rectangle([x, y, bx1, y + 36], radius=10, fill=(225, 235, 250), outline=(90, 120, 190))
-                    d.text((x + 12, y + 4), n["text"], font=f_sub, fill=(20, 60, 140))
+                    f_sub.draw(d, (x + 12, y + 4), n["text"], (20, 60, 140))
                     boxes[n["id"]] = [x, y, bx1, y + 36]
                     y += 44
                 continue
@@ -491,7 +538,7 @@ def render(doc):
                 d.rounded_rectangle([x, y, x + max_w, y + bh], radius=14, fill=(235, 235, 235), outline=(160, 160, 160))
                 yy = y + 8
                 for ln in wrapped:
-                    d.text((x + 12, yy), ln, font=f_body, fill="black")
+                    f_body.draw(d, (x + 12, yy), ln)
                     yy += lh_body
                 boxes[n["id"]] = [x, y, x + max_w, y + bh]
                 y += bh + 12
@@ -547,10 +594,10 @@ def render(doc):
                                   "header": is_header})
                     fnt = f_sub if is_header else f_num
                     if tbl["align"] == "right" and not is_header and col in (1, 2):
-                        tw_ = d.textlength(text, font=fnt)
-                        d.text((x1 - 12 - tw_, y0 + 7), text, font=fnt, fill="black")
+                        tw_ = fnt.width(d, text)
+                        fnt.draw(d, (x1 - 12 - tw_, y0 + 7), text, "black")
                     else:
-                        d.text((x0 + 12, y0 + 7), text, font=fnt, fill="black")
+                        fnt.draw(d, (x0 + 12, y0 + 7), text, "black")
                     if tbl["border"]:
                         d.rectangle([x0, y0, x1, y0 + rh], outline="black", width=2)
             if not tbl["border"]:
@@ -575,29 +622,29 @@ def render(doc):
             boxes[n["id"]] = [x0, y, x1, y + fh]
             y += fh + 8
         elif t == "caption":
-            tw_ = d.textlength(n["text"], font=f_small)
+            tw_ = f_small.width(d, n["text"])
             put(n["id"], n["text"], f_small, (W - tw_) / 2, tw_ + 4, 28)
             y += 10
         elif t == "formula":
             f = next(fm for fm in doc.formulas if fm["node"] == n["id"])
             frac_w = 0
             if f.get("frac"):
-                frac_w = max(d.textlength(part, font=f_num) for part in f["frac"]) + 16
-            width = frac_w + sum(d.textlength(r[0], font=font(int(r[1]))[0]) for r in f["runs"])
+                frac_w = max(f_num.width(d, part) for part in f["frac"]) + 16
+            width = frac_w + sum(FontSpec(int(r[1])).width(d, r[0]) for r in f["runs"])
             x = MARGIN if doc.family == "reserve" else (W - width) / 2
             top = y
             cx = x
             if f.get("frac"):
                 num, den = f["frac"]
                 mid = y + 26
-                d.text((cx + (frac_w - d.textlength(num, font=f_num)) / 2, mid - 30), num, font=f_num, fill="black")
+                f_num.draw(d, (cx + (frac_w - f_num.width(d, num)) / 2, mid - 30), num)
                 d.line([cx + 4, mid - 2, cx + frac_w - 4, mid - 2], fill="black", width=2)
-                d.text((cx + (frac_w - d.textlength(den, font=f_num)) / 2, mid + 4), den, font=f_num, fill="black")
+                f_num.draw(d, (cx + (frac_w - f_num.width(d, den)) / 2, mid + 4), den)
                 cx += frac_w + 10
             for text, size, dy in f["runs"]:
-                fnt, _ = font(size)
-                d.text((cx, y + 12 + dy), text, font=fnt, fill="black")
-                cx += d.textlength(text, font=fnt)
+                spec = FontSpec(size)
+                spec.draw(d, (cx, y + 12 + dy), text)
+                cx += spec.width(d, text)
             boxes[n["id"]] = [x, top, cx, top + 60]
             y = top + 60 + 6
         elif t == "formula_number":
