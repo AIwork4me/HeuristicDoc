@@ -17,6 +17,20 @@ Rules (task/R004/TASK.md §2.2):
 * The ledger counts R004 attempts only. The R003 history (25 official failure-page attempts, 20
   over the then-authorised 5) is recorded for disclosure and never mixed into the R004 budget.
 
+Allowance is never derived from the ledger's own content alone (third-review hardening):
+* ``init`` requires the inventory roots (``scan_roots``) and seals them into the ledger; the
+  ledger is ``bound`` to exactly those roots.
+* ``reserve`` refuses a ledger that was never ``reconciled`` (``unreconciled_ledger``), a legacy
+  ledger without the binding (``ledger_unbound``) and a ledger that disagrees with the sealed
+  run directories under its pinned roots (``ledger_out_of_sync``: more distinct attempts on disk
+  than in the ledger — a lost-then-re-initialised or restored ledger).
+* ``reconcile`` refuses roots other than the pinned ones (``scan_roots_mismatch``), so pointing it
+  at an empty directory cannot "clean" a fresh ledger.
+* Disk evidence is counted per distinct ``run_id`` + page + trial, so replay copies of a sealed
+  run (same run_id) are not multiple attempts.
+The committed seal (``scripts.r004.seal``) is the authority for R004 itself; this module only
+makes the mechanism sound for any later round.
+
 Concurrency: every reservation runs inside ``BEGIN IMMEDIATE`` (SQLite's writer lock), so two
 processes racing for the last slot serialise and exactly one wins. A single runner lock keeps two
 runners from reserving at the same time; a lock left by a dead process is reported as an anomaly,
@@ -31,6 +45,7 @@ import os
 import sqlite3
 import sys
 import time
+import uuid
 from pathlib import Path
 
 SCHEMA = "hd.r004.ledger.v1"
@@ -149,9 +164,28 @@ def slot_projection(spec):
                                 for s in spec["slots"]]}).decode()
 
 
-def init(path, slots_file, r003_history=None):
-    """Create and seal a fresh ledger from the frozen manifest. Refuses to touch an existing file."""
+def normalise_roots(scan_roots):
+    """Resolved, sorted, de-duplicated inventory roots. An empty list is refused: a ledger cannot be
+    created without declaring where prior spending would be found."""
+    roots = []
+    for r in scan_roots or ():
+        p = str(Path(r).resolve())
+        if p not in roots:
+            roots.append(p)
+    if not roots:
+        raise Refused("init_requires_scan_roots", "a ledger must pin the inventory roots (scan_roots) at init")
+    return sorted(roots)
+
+
+def roots_digest(roots):
+    return sha256_bytes(canonical(list(roots)))
+
+
+def init(path, slots_file, scan_roots, r003_history=None):
+    """Create and seal a fresh ledger from the frozen manifest, bound to the inventory roots.
+    Refuses to touch an existing file; refuses to create an unbound one."""
     spec, digest = load_slots(slots_file)
+    roots = normalise_roots(scan_roots)
     conn = _connect(path, create=True)
     try:
         _tables(conn)                      # executescript commits, so it must run outside the transaction
@@ -160,8 +194,9 @@ def init(path, slots_file, r003_history=None):
                          [(i, s["slot_key"], s["category"], s["source"], s["variant"], s["role"], s["image_sha256"])
                           for i, s in enumerate(spec["slots"])])
         meta = {"schema": SCHEMA, "slots_sha256": digest, "slots_json": slot_projection(spec),
-                "created_ns": time.time_ns(), "r003_history": canonical(r003_history or {}).decode(),
-                "prior_unknown": "0", "sealed": "1"}
+                "created_ns": str(time.time_ns()), "r003_history": canonical(r003_history or {}).decode(),
+                "prior_unknown": "0", "sealed": "1", "ledger_id": uuid.uuid4().hex,
+                "scan_roots_json": canonical(roots).decode(), "scan_roots_sha256": roots_digest(roots)}
         conn.executemany("INSERT INTO meta(key, value) VALUES(?,?)", sorted(meta.items()))
         conn.execute("COMMIT")
     except Exception:
@@ -216,77 +251,101 @@ def open_ledger(path):
 R004_RUN_MARKERS = ("hd.r004.capture.v1", "hd.trace.run.v1")
 
 
-def scan_prior(scan_roots):
+def scan_prior(scan_roots, exclude_dir=None):
     """Look for R004 real-model page attempts that predate the ledger.
 
-    Returns (rows, unknown). ``rows`` are page-level attempts found in run directories
-    (pages.jsonl rows of R004-tagged runs); ``unknown`` is a list of reasons why the scan could
-    not be trusted (a tagged run whose pages.jsonl is missing or unreadable).
+    Returns (rows, unknown). ``rows`` are distinct page-level attempts found in run directories
+    (pages.jsonl rows of R004-tagged runs), distinct by (run_id, page, trial) so that replay
+    copies of one sealed run count once. ``unknown`` lists tagged runs of which no copy carries a
+    readable pages.jsonl (a run whose spending therefore cannot be read off disk).
+    ``exclude_dir`` is the run directory currently being written (its attempts are the ledger's
+    own open reservations and its pages.jsonl does not exist yet).
     """
-    rows, unknown = [], []
+    exclude = Path(exclude_dir).resolve() if exclude_dir else None
+    per_run, unknown_dirs = {}, {}
     for root in scan_roots or ():
         root = Path(root)
         if not root.is_dir():
             continue
-        for run_json in root.rglob("run.json"):
+        for run_json in sorted(root.rglob("run.json")):
+            run_dir = run_json.parent
+            if exclude is not None and run_dir.resolve() == exclude:
+                continue
             try:
                 run = json.loads(run_json.read_text(encoding="utf-8"))
             except (OSError, ValueError) as exc:
-                unknown.append(f"{run_json.parent.name}/run.json unreadable ({type(exc).__name__})")
+                unknown_dirs[f"{run_dir.name}/run.json unreadable ({type(exc).__name__})"] = None
                 continue
             if run.get("schema") not in R004_RUN_MARKERS:
                 continue
             src = str(run.get("source", ""))
             if "r004" not in src and "dev" not in src:
                 continue
-            pages = run_json.parent / "pages.jsonl"
+            pages = run_dir / "pages.jsonl"
             if not pages.is_file():
-                unknown.append(f"{run_json.parent.name}: tagged run without pages.jsonl")
+                unknown_dirs[str(run.get("run_id") or run_dir.name)] = None
                 continue
             try:
                 for line in pages.read_text(encoding="utf8").splitlines():
                     if line.strip():
                         row = json.loads(line)
-                        rows.append({"run": run_json.parent.name, "run_id": run.get("run_id"),
-                                     "page": row.get("page"), "trial": row.get("trial"),
-                                     "image_sha256": row.get("image_sha256"), "error": row.get("error")})
+                        key = (str(run.get("run_id")), row.get("page"), row.get("trial"))
+                        per_run.setdefault(key, {"run": run_dir.name, "run_id": run.get("run_id"),
+                                                 "page": row.get("page"), "trial": row.get("trial"),
+                                                 "image_sha256": row.get("image_sha256"), "error": row.get("error")})
             except (OSError, ValueError) as exc:
-                unknown.append(f"{run_json.parent.name}: pages.jsonl unreadable ({type(exc).__name__})")
+                unknown_dirs[f"{run_dir.name}: pages.jsonl unreadable ({type(exc).__name__})"] = None
+    rows = [per_run[k] for k in sorted(per_run, key=lambda k: (k[0] or "", str(k[1]), str(k[2])))]
+    unknown = sorted(unknown_dirs)
     return rows, unknown
 
 
 def reconcile(path, scan_roots):
-    """Import attempts found outside the ledger as consumed prior spending; record unknown spending."""
+    """Import attempts found outside the ledger as consumed prior spending; record unknown spending.
+    The roots must be the ones pinned at init (``scan_roots_mismatch`` otherwise)."""
     spec_digest = None
     conn = open_ledger(path)  # raises on prior_unknown already set
     try:
-        rows, unknown = scan_prior(scan_roots)
+        meta = dict(conn.execute("SELECT key, value FROM meta"))
+        pinned = meta.get("scan_roots_sha256")
+        roots = normalise_roots(scan_roots)
+        if not pinned:
+            raise Refused("ledger_unbound", "legacy ledger without pinned inventory roots; cannot reconcile")
+        if roots_digest(roots) != pinned:
+            raise Refused("scan_roots_mismatch", "the scan roots differ from the ones pinned at init")
+        rows, unknown = scan_prior(roots)
         conn.execute("BEGIN IMMEDIATE")
+        imported = 0
         for r in rows:
             key = f"prior:{r['run_id']}:{r['page']}:t{r['trial']}"
-            conn.execute("INSERT OR IGNORE INTO attempts(token, slot_key, origin, state, image_sha256, run_id, started_ns, note) "
-                         "VALUES(?,?,?,?,?,?,?,?)",
-                         (key, _slot_for_digest(conn, r.get("image_sha256")), "prior_scan",
-                          "ok" if r.get("error") in (None, "") else "failed", r.get("image_sha256") or "",
-                          r.get("run_id"), 0, f"imported from {r['run']}"))
+            cur = conn.execute("INSERT OR IGNORE INTO attempts(token, slot_key, origin, state, image_sha256, run_id, started_ns, note) "
+                               "VALUES(?,?,?,?,?,?,?,?)",
+                               (key, _slot_for_digest(conn, r.get("image_sha256")), "prior_scan",
+                                "ok" if r.get("error") in (None, "") else "failed", r.get("image_sha256") or "",
+                                r.get("run_id"), 0, f"imported from {r['run']}"))
+            imported += cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
         if unknown:
             conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('prior_unknown', '1')")
-            conn.execute("INSERT INTO meta(key, value) VALUES('prior_unknown_reasons', ?)", (canonical(unknown).decode(),))
-        else:
-            existing = conn.execute("SELECT COUNT(*) FROM meta WHERE key='prior_unknown'").fetchone()[0]
-            if not existing:
-                conn.execute("INSERT INTO meta(key, value) VALUES('prior_unknown', '0')")
-        conn.execute("INSERT INTO meta(key, value) VALUES('reconciled_ns', ?)", (str(time.time_ns()),))
-        conn.execute("INSERT INTO meta(key, value) VALUES('scan_roots_count', ?)", (str(len(list(scan_roots or []))),))
+            conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('prior_unknown_reasons', ?)", (canonical(unknown).decode(),))
+        if not unknown:
+            # a clean scan never clears an earlier 'unknown': only a human may re-enable after unknown spending
+            if conn.execute("SELECT COUNT(*) FROM meta WHERE key='prior_unknown' AND value='1'").fetchone()[0] == 0:
+                conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('prior_unknown', '0')")
+        conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('reconciled_ns', ?)", (str(time.time_ns()),))
+        conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('scan_roots_count', ?)", (str(len(roots)),))
+        conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('last_reconcile_found', ?)", (str(len(rows)),))
         conn.execute("COMMIT")
         meta = dict(conn.execute("SELECT key, value FROM meta"))
         spec_digest = meta.get("slots_sha256")
     except Exception:
-        conn.execute("ROLLBACK")
+        try:
+            conn.execute("ROLLBACK")
+        except sqlite3.OperationalError:
+            pass                                   # refused before BEGIN: nothing to roll back
         raise
     finally:
         conn.close()
-    return {"imported": len(rows), "unknown": unknown, "slots_sha256": spec_digest}
+    return {"found": len(rows), "imported": imported, "unknown": unknown, "slots_sha256": spec_digest}
 
 
 def _slot_for_digest(conn, digest):
@@ -349,12 +408,28 @@ def _count_dev(conn):
     return conn.execute("SELECT COUNT(*) FROM attempts WHERE origin IN ('prior_scan','r004')").fetchone()[0]
 
 
+def in_sync(conn, exclude_dir=None):
+    """Compare the ledger with the sealed run directories under its pinned roots.
+    Returns None for a legacy (unbound) ledger, else {on_disk, in_ledger, unknown, ok}. ``ok`` is
+    False when some tagged run cannot be read or when the disk holds MORE distinct attempts than
+    the ledger (a ledger that lost track of spending); the disk holding fewer is normal while a
+    run is still being written."""
+    meta = dict(conn.execute("SELECT key, value FROM meta"))
+    roots_json = meta.get("scan_roots_json")
+    if not roots_json:
+        return None
+    rows, unknown = scan_prior(json.loads(roots_json), exclude_dir)
+    on_disk, in_ledger = len(rows), _count_dev(conn)
+    return {"on_disk": on_disk, "in_ledger": in_ledger, "unknown": unknown,
+            "ok": not unknown and on_disk <= in_ledger}
+
+
 def reserve(conn, slot_key, image_path, commit, out_dir="", origin="r004"):
     """Reserve one page attempt. Commits BEFORE returning; the caller then invokes the model.
 
     Every check below writes a refusal row (count only) and raises; nothing is reserved.
-    Checks run inside one IMMEDIATE transaction in a fixed order: unknown spending, slot
-    existence, role, duplicate, pixel drift, cumulative limit.
+    Checks run inside one IMMEDIATE transaction in a fixed order: unknown spending, reconciled,
+    bound, slot existence, role, duplicate, pixel drift, on-disk evidence, cumulative limit.
     """
     if origin != "r004":
         raise Refused("forbidden_origin", origin)
@@ -363,6 +438,10 @@ def reserve(conn, slot_key, image_path, commit, out_dir="", origin="r004"):
         meta = dict(conn.execute("SELECT key, value FROM meta"))
         if meta.get("prior_unknown") == "1":
             raise Refused("unknown_spending", "prior attempts unknown; new real-model calls disabled")
+        if not meta.get("reconciled_ns"):
+            raise Refused("unreconciled_ledger", "the ledger was never reconciled with the run directories; inventory first (reconcile), then spend")
+        if not meta.get("scan_roots_json"):
+            raise Refused("ledger_unbound", "legacy ledger without pinned inventory roots; it cannot be checked against the sealed runs")
         slot = conn.execute("SELECT category, source, variant, role, image_sha256 FROM slots WHERE slot_key=?", (slot_key,)).fetchone()
         if not slot:
             raise Refused("unknown_slot", slot_key)
@@ -377,6 +456,11 @@ def reserve(conn, slot_key, image_path, commit, out_dir="", origin="r004"):
         digest = sha256_file(path)
         if slot[4] != digest:
             raise Refused("content_drift", f"{slot_key} pixels differ from the locked digest")
+        sync = in_sync(conn, exclude_dir=out_dir or None)
+        if sync and not sync["ok"]:
+            if sync["unknown"]:
+                raise Refused("evidence_unreadable", f"tagged runs without readable pages.jsonl under the pinned roots: {sync['unknown'][:3]}")
+            raise Refused("ledger_out_of_sync", f"{sync['on_disk']} distinct sealed attempts on disk but {sync['in_ledger']} in the ledger")
         total = _count_dev(conn)
         if total >= LIMIT_DEV:
             raise Refused("exhausted", f"{total} of {LIMIT_DEV} dev attempts used")
@@ -413,7 +497,7 @@ def settle(conn, token, state, run_id=None, note=None):
 
 
 def status(conn):
-    """Counts for the report: budget used / remaining / refused / anomalies."""
+    """Counts for the report: budget used / remaining / refused / anomalies. Read-only."""
     meta = dict(conn.execute("SELECT key, value FROM meta"))
     rows = conn.execute("SELECT origin, state, slot_key FROM attempts").fetchall()
     prior = sum(1 for r in rows if r[0] == "prior_scan")
@@ -421,6 +505,7 @@ def status(conn):
     reserved = [r[2] for r in rows if r[0] == "r004" and r[1] == "reserved"]
     refusals = dict(conn.execute("SELECT kind, COUNT(*) FROM refusals GROUP BY kind").fetchall())
     runner = conn.execute("SELECT pid FROM runner WHERE slot=1").fetchone()
+    sync = in_sync(conn)
     return {
         "limit_dev_attempts": LIMIT_DEV, "prior_dev_attempts": prior, "new_dev_attempts": new,
         "official_attempts": 0, "reserve_attempts": 0, "extra_warmup_attempts": 0, "smoke_attempts": 0,
@@ -430,6 +515,9 @@ def status(conn):
         "anomalies": {"prior_unknown": meta.get("prior_unknown") == "1",
                       "stale_runner_locks": refusals.get("stale_runner_lock", 0),
                       "runner_active": bool(runner)},
+        "protection": {"reconciled": bool(meta.get("reconciled_ns")), "bound": bool(meta.get("scan_roots_json")),
+                       "ledger_id": meta.get("ledger_id"), "scan_roots_count": int(meta.get("scan_roots_count") or 0) or None,
+                       "in_sync": sync},
         "slots_sha256": meta.get("slots_sha256"), "r003_history": json.loads(meta.get("r003_history") or "{}"),
     }
 
@@ -442,12 +530,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ledger", required=False, default=None, help=f"ledger path (default: env {ENV})")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("init", help="create and seal a fresh ledger from the frozen slots manifest")
+    p = sub.add_parser("init", help="create and seal a fresh ledger from the frozen slots manifest, bound to the inventory roots")
     p.add_argument("--slots", type=Path, required=True)
+    p.add_argument("--scan-root", type=Path, action="append", default=[], required=True,
+                   help="inventory root searched for prior R004 attempts (repeatable; pinned into the ledger)")
     p.add_argument("--r003-history", type=Path, help="R003 results.json whose failure_budget is recorded for disclosure")
-    p = sub.add_parser("reconcile", help="import prior R004 attempts found under the scan roots; record unknown spending")
+    p = sub.add_parser("reconcile", help="import prior R004 attempts found under the pinned scan roots; record unknown spending")
     p.add_argument("--scan-root", type=Path, action="append", default=[])
-    p = sub.add_parser("status", help="print budget counts")
+    p.add_argument("--check", action="store_true", help="read-only: compare the ledger with the sealed runs, change nothing")
+    sub.add_parser("status", help="print budget counts")
     a = ap.parse_args(argv)
     path = a.ledger or os.environ.get(ENV)
     if not path:
@@ -458,10 +549,18 @@ def main(argv=None):
             data = json.loads(a.r003_history.read_text(encoding="utf-8"))
             hist = {"source": "reports/r003/results.json#failure_budget", "failure_budget": data.get("failure_budget"),
                     "official_page_attempts": 25, "over_authorisation": 20}
-        digest = init(path, a.slots, hist)
-        print(json.dumps({"initialised": True, "slots_sha256": digest, "ledger_basename": Path(path).name}))
+        digest = init(path, a.slots, a.scan_root, hist)
+        print(json.dumps({"initialised": True, "slots_sha256": digest, "ledger_basename": Path(path).name,
+                          "scan_roots": len(a.scan_root)}))
         return 0
     if a.cmd == "reconcile":
+        if a.check:
+            conn = open_ledger(path)
+            try:
+                print(json.dumps({"in_sync": in_sync(conn)}, ensure_ascii=False))
+            finally:
+                conn.close()
+            return 0
         out = reconcile(path, a.scan_root)
         print(json.dumps(out, ensure_ascii=False))
         return 0

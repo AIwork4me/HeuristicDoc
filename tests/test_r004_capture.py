@@ -1,10 +1,26 @@
-"""R004 capture driver · the refusals that must happen before any GPU or model import."""
+"""R004 capture driver · the refusals that must happen before any GPU or model import.
+
+Since the third review the committed seal is checked first (R004 is sealed; see
+tests/test_r004_seal.py). The ledger / directory refusals here are exercised with a temporary
+'open' seal so that each gate is tested on its own."""
+import json
 import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.r004 import capture
+from scripts.r004 import capture, seal
+
+OPEN_SEAL = None
+
+
+def open_seal_file(tmp):
+    """A temporary seal with capture = open (consumed 0 of 12): lifts only the first gate."""
+    good = json.loads(seal.SEAL_FILE.read_text(encoding="utf8"))
+    f = Path(tmp) / "seal-open.json"
+    f.write_text(json.dumps(dict(good, capture="open", consumed_dev_attempts=0, remaining=12, reason=None, evidence={})), encoding="utf8")
+    return f
 
 
 class CaptureRefusalTests(unittest.TestCase):
@@ -26,16 +42,34 @@ class CaptureRefusalTests(unittest.TestCase):
                            "--luid", "L", "--hip-device", "R", "--driver", "d", "--bench-id", "b", "--i-confirm-no-warmup"])
         self.assertTrue(a.i_confirm_no_warmup)
 
+    def test_committed_seal_refuses_first(self):
+        with self.assertRaises(SystemExit) as cm:
+            capture.main(self.args(ledger="x.sqlite3"))
+        self.assertIn("capture_sealed", str(cm.exception))
+
     def test_missing_ledger_refused_before_any_device_or_model(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
         env = {k: v for k, v in os.environ.items() if k != "HD_LEDGER"}
-        with patch.dict(os.environ, env, clear=True), patch.object(capture, "ROOT", Path.cwd().resolve()):
+        with patch.dict(os.environ, env, clear=True), patch.object(capture, "ROOT", Path.cwd().resolve()), \
+                patch.object(seal, "SEAL_FILE", open_seal_file(tmp.name)):
             with self.assertRaises(SystemExit) as cm:
                 capture.main(self.args(ledger=None))
         self.assertIn("Refused", str(cm.exception))
         self.assertIn("HD_LEDGER", str(cm.exception))
 
+    def test_missing_ledger_file_refused_with_a_stable_code(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        with patch.object(capture, "ROOT", Path.cwd().resolve()), patch.object(seal, "SEAL_FILE", open_seal_file(tmp.name)):
+            with self.assertRaises(SystemExit) as cm:
+                capture.main(self.args(ledger=str(Path(tmp.name) / "lost.sqlite3")))
+        self.assertIn("Refused: ledger_missing", str(cm.exception))
+
     def test_wrong_directory_refused(self):
-        with patch.object(capture, "ROOT", Path("Z:/nowhere")):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        with patch.object(capture, "ROOT", Path("Z:/nowhere")), patch.object(seal, "SEAL_FILE", open_seal_file(tmp.name)):
             with self.assertRaises(SystemExit) as cm:
                 capture.main(self.args(ledger="x.sqlite3"))
         self.assertIn("repository root", str(cm.exception))

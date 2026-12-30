@@ -216,7 +216,7 @@ def run(commits, run_dir, replay_a, replay_b, e3_root, scratch, sim_dir=None, he
     return {"versions": versions, "inputs": {"pages": len(inputs), "run_dir": str(run_dir), "scratch": str(scratch)},
             "normalisation_added_after_first_results": [
                 "内联数学定界符 `$ … $` 删除、`X^{n}` → `Xⁿ`（dbf4e2a，候选锁定版没有；仅此一项决定 4 页 6 块的判定）",
-                "`%` / `°C` / 单位前的空格删除（dbf4e2a；对判定无影响，预注册的去空白已覆盖）",
+                "`%` / `°C` / 单位前的空格删除（dbf4e2a；对判定无影响，冻结裁判代码的去空白已覆盖；prereg.json 未声明任何归一化）",
                 "`amounts()` 把 Unicode 负号与各种横线计为负号（dbf4e2a；冻结版 `norm()` 已把它们映射为 ASCII，此处只是补齐键字段提取）",
                 "`vision_footnote` 归入 footnote 类（候选锁定版为 aside，GT 的 footnote 块永远无法对齐）",
                 "GT 框改为紧贴渲染框而非布局单元（d0f80ad；候选锁定版用单元宽框，匹配 36/70）"],

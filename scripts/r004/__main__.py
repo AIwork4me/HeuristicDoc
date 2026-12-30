@@ -1,13 +1,15 @@
 """R004 · Document Simulator and rule experiments — command line.
 
 Default is read-only: no subcommand starts inference. The only real-model entry (``capture``)
-requires an explicit acknowledgement flag and a valid, initialised ledger.
+requires an open committed seal (``config/r004/seal.json``; R004 is SEALED, so the command refuses
+with code 2 before any device work), an explicit acknowledgement flag and a valid, initialised,
+reconciled and root-bound ledger.
 
     python -m scripts.r004 sim        --split dev --out runs/r004/sim [--unlock reason]
-    python -m scripts.r004 ledger     init|reconcile|status …
+    python -m scripts.r004 ledger     init --slots … --scan-root <runs> [--r003-history …] | reconcile --scan-root <runs> | status
     python -m scripts.r004 qc         --split smoke|dev|reserve --sim runs/r004/sim --out runs/r004/qc-<split>.json
     python -m scripts.r004 selfmade   --sources D2,D3 --out runs/r004/selfmade-p1.json
-    python -m scripts.r004 capture    … --i-confirm-no-warmup          (real model; ledger-gated)
+    python -m scripts.r004 capture    … --i-confirm-no-warmup          (sealed for R004: refuses with 2; never reaches a device)
     python -m scripts.r004 check      --run runs/r004/b1-check --sim runs/r004/sim --out runs/r004/check
     python -m scripts.r004 versions   --run … --replay-a … --replay-b … --e3 … --scratch … --candidate-lock … --first-review …   (judge at three commits; offline)
     python -m scripts.r004 historical --run <r003 public run> --out runs/r004/historical
@@ -110,6 +112,14 @@ def cmd_selfmade(a):
 
 
 def cmd_capture(a):
+    """The only real-model entry. The committed seal is checked before the capture module is even
+    imported: for a sealed round nothing below it runs (no device enumeration, no model, no server)."""
+    from scripts.r004 import ledger, seal
+    try:
+        seal.assert_capture_open()
+    except ledger.Refused as exc:
+        print(f"REFUSED: {exc.kind}: {exc.detail}", file=sys.stderr)
+        return 2
     from scripts.r004 import capture
     return capture.main(a)
 

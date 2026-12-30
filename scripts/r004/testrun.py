@@ -73,11 +73,12 @@ def main(argv=None):
            "per_module": per_module, "not_run": sorted(set(names) - set(outcomes)),
            "ledger_tests": sorted(t for t in outcomes if "ledger" in t and "r004" in t),
            "revise_tests": sorted(t for t in outcomes if "r004_revise" in t or "r004_versions" in t),
+           "seal_tests": sorted(t for t in outcomes if "r004_seal" in t or "r004_capture" in t),
            "failed_or_error": sorted(t for t, s in outcomes.items() if s in ("failed", "error")),
            "skipped_tests": sorted(t for t, s in outcomes.items() if s.startswith("skipped"))}
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf8")
-    print(json.dumps({k: v for k, v in out.items() if k not in ("ledger_tests", "revise_tests", "per_module")}, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in out.items() if k not in ("ledger_tests", "revise_tests", "seal_tests", "per_module")}, ensure_ascii=False))
     return 0 if out["failed"] == 0 and out["errors"] == 0 else 1
 
 

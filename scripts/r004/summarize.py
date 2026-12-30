@@ -82,7 +82,7 @@ def _count(rows, split, variant=None):
 
 def main(a):
     sys.path.insert(0, str(ROOT))
-    from scripts.r004 import ledger as L
+    from scripts.r004 import ledger as L, seal as S
     sim_rows = []
     for sp in ("smoke", "dev", "reserve"):
         m = _j(a.sim / f"manifest-{sp}.json")
@@ -112,7 +112,9 @@ def main(a):
                       failed=st["failed"], refused=sum(st["refused"].values()), refusals_by_kind=st["refused"],
                       remaining=st["remaining"], reserved_unsettled=st["reserved_unsettled"], anomalies=st["anomalies"],
                       ledger={"kind": "sqlite", "location": "one authoritative ledger per controlled experiment root, outside every Git worktree (path bound through $HD_LEDGER)",
-                              "slots_sha256": st["slots_sha256"], "basename": Path(a.ledger).name},
+                              "slots_sha256": st["slots_sha256"], "basename": Path(a.ledger).name,
+                              "sha256_read_only": L.sha256_file(a.ledger), "bytes": Path(a.ledger).stat().st_size,
+                              "protection": st.get("protection")},
                       r003_history=st["r003_history"])
     else:
         budget["prior_dev_attempts"] = None
@@ -142,10 +144,74 @@ def main(a):
                              "independence": q.get("independence")},
                       "regen_identical": _j(a.runs / "regen.json") if sp == "smoke" else None}
     capture_commit = (check or {}).get("run_commit")
+    # ---- third-review sections: committed seal, ledger hardening, reserve access audit, rule provenance
+    sealed = S.validate(json.loads((ROOT / "config/r004/seal.json").read_text(encoding="utf8")))
+    audit = _j(a.reserve_audit) if a.reserve_audit else None
+    per_mod = (tests or {}).get("per_module", {})
+    tests_line = "、".join(f"{m} {sum(v.values())} 项（通过 {v.get('passed', 0)}、失败 {v.get('failed', 0)}、错误 {v.get('error', 0)}、跳过 {v.get('skipped', 0)}）"
+                           for m, v in per_mod.items() if m in ("test_r004_seal", "test_r004_ledger", "test_r004_capture", "test_r004_revise"))
+    protection = {
+        "hardening": "init 必须绑定扫描根（init_requires_scan_roots）；reserve 拒绝未 reconcile 的台账（unreconciled_ledger）、无根绑定的旧版台账（ledger_unbound）、"
+                     "与磁盘封存运行不一致的台账（ledger_out_of_sync：按 run_id + 页 + trial 去重后磁盘尝试数 > 台账记录数）、根下有不可读封存运行（evidence_unreadable）；"
+                     "reconcile 拒绝非绑定根（scan_roots_mismatch），重复 reconcile 幂等（首版的第二次 reconcile 会因 meta 主键冲突报错，已修）；"
+                     "回放副本按 run_id 去重（b1r4 的 4 份目录副本计 12 次而非 48）",
+        "real_ledger": {"sha256_before": a.ledger_sha_before, "sha256_after": (budget.get("ledger") or {}).get("sha256_read_only"),
+                        "bytes": (budget.get("ledger") or {}).get("bytes"), "new_dev_attempts": budget.get("new_dev_attempts"),
+                        "remaining": budget.get("remaining"), "reconciled": ((budget.get("ledger") or {}).get("protection") or {}).get("reconciled"),
+                        "bound": ((budget.get("ledger") or {}).get("protection") or {}).get("bound"),
+                        "modified_this_round": a.ledger_sha_before != (budget.get("ledger") or {}).get("sha256_read_only")},
+        "residual": "一个新建台账若绑定到另一个空目录并 reconcile，会通过台账层检查（磁盘 0 = 台账 0）——台账只能核对它被绑定的根；"
+                    "该路径只由提交内封印阻止（tests/test_r004_seal.py::LedgerResidualTests 明确断言）。因此 R004 的权威是封印而不是台账。",
+        "tests": tests_line or "null",
+    }
+    seal_block = {
+        "schema": sealed["schema"], "capture": sealed["capture"], "reason": sealed["reason"], "digest": S.digest(sealed),
+        "limit_dev_attempts": sealed["limit_dev_attempts"], "consumed_dev_attempts": sealed["consumed_dev_attempts"], "remaining": sealed["remaining"],
+        "ledger_independent": sealed["ledger_independent"], "sealed_by": sealed["sealed_by"], "evidence": sealed["evidence"],
+        "matrix": [
+            {"state": "台账丢失（删除）", "seal": "capture_sealed", "ledger": "ledger_missing（open_ledger）", "calls": "0"},
+            {"state": "丢失 → 重新 init，未 reconcile", "seal": "capture_sealed", "ledger": "unreconciled_ledger", "calls": "0"},
+            {"state": "丢失 → 重新 init → reconcile 扫描空目录", "seal": "capture_sealed", "ledger": "scan_roots_mismatch（reconcile 拒绝）；改绑空根的新台账会通过台账层——残余，见下", "calls": "0"},
+            {"state": "丢失 → 重新 init → reconcile 扫描真实根", "seal": "capture_sealed", "ledger": "导入 12 → duplicate / exhausted", "calls": "0"},
+            {"state": "切换路径到另一位置的台账", "seal": "capture_sealed", "ledger": "同上，取决于该台账的绑定与 reconcile", "calls": "0"},
+            {"state": "恢复采集前的旧副本", "seal": "capture_sealed", "ledger": "ledger_out_of_sync（磁盘 12 > 台账 0）", "calls": "0"},
+            {"state": "恢复旧版（无根绑定）副本", "seal": "capture_sealed", "ledger": "ledger_unbound", "calls": "0"},
+            {"state": "与真实台账同样已用尽的副本", "seal": "capture_sealed", "ledger": "exhausted / duplicate", "calls": "0"},
+            {"state": "未绑定任何台账路径", "seal": "capture_sealed", "ledger": "—（封印先拒绝）", "calls": "0"},
+            {"state": "同一入口重复调用 ×5", "seal": "capture_sealed ×5", "ledger": "—", "calls": "0"},
+            {"state": "3 个进程同时直接调用 capture.main", "seal": "capture_sealed ×3", "ledger": "—", "calls": "0（共享计数文件为空）"},
+            {"state": "重复 init / 两进程竞态 init", "seal": "—", "ledger": "ledger_exists；恰一方成功；仅存在的台账 reserve → unreconciled_ledger", "calls": "0"},
+            {"state": "3 进程争最后一个名额", "seal": "—", "ledger": "WON / REFUSED / REFUSED，额度不越界", "calls": "入口 = 10 + 1"},
+            {"state": "崩溃恢复（预留未结清）", "seal": "—", "ledger": "重启后预留仍计费；同槽再 reserve → duplicate", "calls": "不增加"},
+            {"state": "真实 CLI `python -m scripts.r004 capture …`（临时不存在的台账路径）", "seal": "REFUSED capture_sealed，退出码 2，未创建输出目录", "ledger": "未打开", "calls": "0"},
+        ],
+    }
     out = {
         "task": "R004", "schema": "hd.r004.results.v2", "base_sha": a.base, "measured_sha": a.measured, "status": status,
-        "submission": {"number": 2, "supersedes_head": a.supersedes, "kind": "offline re-check of the sealed capture; zero new model calls",
-                       "scores_after_judge_change": "exploratory re-evaluation (the judge and GT changed after the first results; see versions)"},
+        "review_round": 3,
+        "submission": {"number": a.submission, "supersedes_head": a.supersedes,
+                       "kind": "engineering self-check after the second review: capture entry sealed, ledger hardened, reserve access audited; zero new model calls",
+                       "scores_after_judge_change": "exploratory re-evaluation (the judge and GT changed after the first results; see versions)",
+                       "reviewer_decision_quoted": a.reviewer_decision or None},
+        "seal": seal_block, "ledger_protection": protection,
+        "reserve_access_audit": audit,
+        "rule_provenance": {
+            "intro": "冻结代码已有行为 ≠ 预注册文件明确声明的规则。候选锁定版 `76a86aa` 的裁判代码在比较文字时已经做了三项表示归一化，但 `config/r004/prereg.json` 只声明了主指标与次级指标**名**，没有声明任何归一化；内联数学归一化等则是看到首结果之后新增。",
+            "frozen_commit": "76a86aacda60d599a3308aab3a90577219605b71",
+            "rows": [
+                {"rule": "NFKC 规范化", "prereg": "否（prereg.json 无任何归一化条目）", "frozen": "是（norm() 第 1 步）", "post_hoc": "否", "evidence": "git show 76a86aa:scripts/r004/judge.py norm()"},
+                {"rule": "全角 → ASCII（含 Unicode 负号 → '-'）", "prereg": "否", "frozen": "是（FULLWIDTH 平移表）", "post_hoc": "否（dbf4e2a 只在 amounts() 补齐键字段提取，不改判定）", "evidence": "同上；versions.json"},
+                {"rule": "去空白", "prereg": "否", "frozen": "是（re.sub(r'\\s+', '')）", "post_hoc": "否", "evidence": "同上"},
+                {"rule": "内联数学定界符 `$ … $` 删除、`X^{n}` → `Xⁿ`", "prereg": "否", "frozen": "否", "post_hoc": "是（dbf4e2a）", "evidence": "决定 4 页 6 块的判定；关闭后 10/12 → 6/12"},
+                {"rule": "单位前空格删除（`%` / `°C`）", "prereg": "否", "frozen": "否（冻结版去空白已覆盖）", "post_hoc": "是（dbf4e2a；对判定无影响）", "evidence": "versions.json"},
+                {"rule": "公式替身文本不按文字比较", "prereg": "否（次级指标只写 formula symbols）", "frozen": "是（formula 类跳过文字比较）", "post_hoc": "否", "evidence": "judge.py"},
+                {"rule": "vision_footnote 归入 footnote", "prereg": "否", "frozen": "否（候选锁定版为 aside）", "post_hoc": "是", "evidence": "dbf4e2a"},
+                {"rule": "GT 框 = 紧贴渲染框", "prereg": "否", "frozen": "否（候选锁定版用布局单元宽框，匹配 36/70）", "post_hoc": "是（d0f80ad）", "evidence": "d0f80ad"},
+                {"rule": "主指标 = 整页语义全对；分桶 错→对 / 对→错 / 错→另一错 / 未变 / 未知", "prereg": "是（primary_metric）", "frozen": "是", "post_hoc": "否", "evidence": "prereg.json primary_metric"},
+                {"rule": "否决条件 4 条（含 synthetic-only）", "prereg": "是（veto_conditions）", "frozen": "—", "post_hoc": "否", "evidence": "prereg.json veto_conditions"},
+            ],
+            "conclusion": "因此 10/12（修订裁判）与 6/12（关闭事后归一化）都是**探索性复评**；预注册文件本身不足以复算任何一个分数——它没有声明比较规则。候选锁定版 0/12 的 E1/E2 当时不可运行（NameError / TypeError），只有首审版以后才有可复算的顺序 / 文字上界。",
+        },
         "budget": budget, "decision": decision,
         "decision_basis": {"check_pairs_right_to_wrong": right_to_wrong, "check_pairs_wrong_to_right": wrong_to_right, "check_pairs_unchanged": unchanged,
                            "synthetic_only_gain": synthetic_only, "budget_ok": budget_ok, "check_available": bool(check)},
@@ -161,7 +227,8 @@ def main(a):
         "selfmade": selfmade, "selfmade_variants": self_variants,
         "check": _slim_check(check), "historical": hist, "versions": _slim_versions(versions), "tests": tests,
         "report_tables": ["block_verdicts", "key_fields", "cost_by_class", "cache_ledger", "time_budget", "table_divergence", "judge_versions",
-                          "white_border", "text_slice", "raw_differences", "timing_milestones", "traceability"],
+                          "white_border", "text_slice", "raw_differences", "timing_milestones", "traceability",
+                          "seal_matrix", "reserve_access", "rule_provenance"],
         "disclosure": a.disclosure or None,
     }
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -180,4 +247,8 @@ if __name__ == "__main__":
     ap.add_argument("--ledger", type=Path); ap.add_argument("--capture", type=Path); ap.add_argument("--historical", type=Path)
     ap.add_argument("--versions", type=Path); ap.add_argument("--selfmade-variants", type=Path); ap.add_argument("--tests", type=Path)
     ap.add_argument("--disclosure", default="")
+    ap.add_argument("--submission", type=int, default=3, help="submission number (1 = first review, 2 = second, 3 = this engineering self-check)")
+    ap.add_argument("--reviewer-decision", default="", help="the reviewer's decision on the previous head, quoted; not a signature")
+    ap.add_argument("--reserve-audit", type=Path, help="local JSON with the reserve-access audit rows (facts from scripts, logs and metadata)")
+    ap.add_argument("--ledger-sha-before", default="", help="sha256 of the real ledger taken before this round touched any code (read-only)")
     sys.exit(main(ap.parse_args()))

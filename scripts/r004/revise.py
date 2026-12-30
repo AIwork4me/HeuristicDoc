@@ -761,8 +761,11 @@ def _sem_key(v):
 
 def white_border(pairs, judge_fn=None):
     """``pairs`` = [{category, O_md, W_md, T_md, O_verdict, W_verdict, T_verdict}] → per source and totals
-    for the three comparisons. Semantic equivalence = both verdicts carry the same semantic fingerprint
-    (``_sem_key``); both-correct = both all_correct."""
+    for the three comparisons. ``verdict_fingerprint_equal`` = both verdicts carry the same fingerprint
+    (``_sem_key``: status, all-correct flag, error-list lengths, inversion count). That is equality of
+    the judge's *verdict*, not word-level semantic equivalence of the two Markdown files; raw-byte and
+    normalised-byte equality are reported separately and must not be read as semantics. both-correct =
+    both all_correct."""
     rows = []
     for p in pairs:
         O, W, T = p["O_md"], p["W_md"], p["T_md"]
@@ -770,15 +773,16 @@ def white_border(pairs, judge_fn=None):
         for name, a, b, va, vb in (("O_vs_T", O, T, p["O_verdict"], p["T_verdict"]), ("O_vs_W", O, W, p["O_verdict"], p["W_verdict"]),
                                    ("T_vs_W", T, W, p["T_verdict"], p["W_verdict"])):
             row[name] = {"raw_identical": a == b, "normalised_identical": img_normalise(a) == img_normalise(b),
-                         "semantic_equivalent": (_sem_key(va) == _sem_key(vb)) if va is not None and vb is not None else None,
+                         "verdict_fingerprint_equal": (_sem_key(va) == _sem_key(vb)) if va is not None and vb is not None else None,
                          "both_correct": bool(va and vb and va["all_correct"] and vb["all_correct"]),
                          "first_differing_line": next((i for i, (x, y) in enumerate(zip(a.splitlines(), b.splitlines())) if x != y), None)}
         rows.append(row)
     summary = {}
     for name in ("O_vs_T", "O_vs_W", "T_vs_W"):
-        summary[name] = {k: sum(1 for r in rows if r[name][k] is True) for k in ("raw_identical", "normalised_identical", "semantic_equivalent", "both_correct")}
+        summary[name] = {k: sum(1 for r in rows if r[name][k] is True) for k in ("raw_identical", "normalised_identical", "verdict_fingerprint_equal", "both_correct")}
         summary[name]["pairs"] = len(rows)
     return {"per_source": rows, "summary": summary,
+            "caveat": "verdict_fingerprint_equal compares the judge's verdict (status, all-correct flag, error-list lengths, inversion count); equal counts are NOT word-level semantic equivalence of the two files",
             "O_T_W": "O = original page Markdown; W = real left +10 % white page Markdown (same source); T = the original's record with boxes shifted by the same 100 px and the canvas widened, pixels unchanged, re-sealed and replayed (A)"}
 
 
@@ -815,12 +819,15 @@ def text_slice(run_dir, cache, block_rows_by_page):
                 "wrong": sum(1 for x in sel if x["block_verdict"] == "wrong"), "ms": round(sum(x["ms"] for x in sel), 1),
                 "full_hits": sum(1 for x in sel if x["kind"] == "full_hit")}
     return {"rows": out,
-            "pre_0_9b": {"single_line": agg([x for x in out if x["single_line"]]), "multi_line": agg([x for x in out if not x["single_line"]]),
-                         "full_hit": agg([x for x in out if x["kind"] == "full_hit"]), "first_pass": agg([x for x in out if x["kind"] == "first_pass"])},
+            "pre_0_9b": {"single_line": agg([x for x in out if x["single_line"]]), "multi_line": agg([x for x in out if not x["single_line"]])},
+            "post_hoc_server": {"full_hit": agg([x for x in out if x["kind"] == "full_hit"]), "first_pass": agg([x for x in out if x["kind"] == "first_pass"])},
             "post_hoc": {"plain_text": agg([x for x in out if not x["digits"] and not x["unit_or_symbol"]]),
                          "digits_or_units": agg([x for x in out if x["digits"] or x["unit_or_symbol"]]),
                          "digits": agg([x for x in out if x["digits"]]), "unit_or_symbol": agg([x for x in out if x["unit_or_symbol"]])},
-            "note": "pre-0.9B features are visible before the call (label, crop shape, ink); the content class needs the recognition result and is a post-hoc slice only"}
+            "note": "pre-0.9B features are visible before the call (label, crop shape, ink ratio). The cache class "
+                    "(full_hit / first_pass) is a server-side classification read from the llama-server log after the response; "
+                    "the content class needs the recognition result. Both are post-hoc slices: neither can select a request "
+                    "before it is made, and the second report wrongly listed full_hit / first_pass under 'visible before the call'"}
 
 
 def _crop_png(run_dir, page_id, region):

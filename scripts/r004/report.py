@@ -1,9 +1,13 @@
 """R004 · the Markdown tables of the report, generated from results.json.
 
-The review's §3 statistics are rendered here from the same ``results.json`` that is committed, so
+The review's §2/§3 statistics are rendered here from the same ``results.json`` that is committed, so
 the numbers in the Markdown and in the JSON cannot drift apart: ``tests.test_r004_revise`` asserts
 that every table named in ``results.json["report_tables"]`` appears verbatim in ``REVIEW.md``.
 Unknown values print as ``null``, a zero denominator as ``N/A`` — never as 0.
+
+Third review: ``seal_matrix`` (permanent closure of the capture entry), ``reserve_access`` (what the
+reserve QC did and did not do), ``rule_provenance`` (which comparison rules the frozen code already
+had, which the pre-registration declared — none — and which were added after the first results).
 """
 from __future__ import annotations
 
@@ -11,7 +15,8 @@ import json
 from pathlib import Path
 
 NAMES = ("block_verdicts", "key_fields", "cost_by_class", "cache_ledger", "time_budget", "table_divergence", "judge_versions",
-         "white_border", "text_slice", "raw_differences", "timing_milestones", "traceability")
+         "white_border", "text_slice", "raw_differences", "timing_milestones", "traceability",
+         "seal_matrix", "reserve_access", "rule_provenance")
 
 
 def _n(v, nd=1):
@@ -88,7 +93,8 @@ def table_cache_ledger(r):
             f"客户端窗口 − 服务端窗口：最小 {_n(t['client_minus_server_ms_min'])} ms（release 行在响应发出后才记录），最大 {_n(t['client_minus_server_ms_max'])} ms。"
             f"服务端总计（R003 审计）：请求开始 {sv['request_starts']}、图像编码 {sv['image_encoded_requests']}、完整命中 {sv['full_cache_hits']}、"
             f"prompt eval {_n(sv['prompt_eval_ms_total'])} ms、eval {_n(sv['eval_ms_total'])} ms、驱逐 {sv.get('cache_evictions', 'null')}。"
-            f"缓存类型：{r['check']['cache_ledger']['cache_type']}。")
+            f"缓存类型：{r['check']['cache_ledger']['cache_type']}。"
+            + ("首遍 / 完整命中是**事后**的服务端分类（读服务端日志得到），不是调用前可见的特征。" if r.get("review_round", 2) >= 3 else ""))
 
 
 def table_time_budget(r):
@@ -151,18 +157,31 @@ def table_judge_versions(r):
 def table_white_border(r):
     wb = r["check"]["white_border"]
     name = {"O_vs_T": "O vs T（原图 vs 仅平移记录）", "O_vs_W": "O vs W（原图 vs 真实加白）", "T_vs_W": "T vs W（仅平移记录 vs 真实加白）"}
-    lines = ["| 比较（6 对同源） | 原始字节相同 | 按已声明图片规则规范化后相同 | 语义等价（判定与错误计数相同） | 两者都正确 |", "|---|---:|---:|---:|---:|"]
+    new_key = "verdict_fingerprint_equal" in wb["summary"]["O_vs_T"]          # third-review wording; older results.json keeps its old label
+    head = ("判定指纹相同（状态、全对标志、各错误列表长度、逆序数相同）" if new_key else "语义等价（判定与错误计数相同）")
+    lines = [f"| 比较（6 对同源） | 原始字节相同 | 按已声明图片规则规范化后相同 | {head} | 两者都正确 |", "|---|---:|---:|---:|---:|"]
     for k in ("O_vs_T", "O_vs_W", "T_vs_W"):
         s = wb["summary"][k]
-        lines.append(f"| {name[k]} | {s['raw_identical']} / {s['pairs']} | {s['normalised_identical']} / {s['pairs']} | {s['semantic_equivalent']} / {s['pairs']} | {s['both_correct']} / {s['pairs']} |")
+        v = s["verdict_fingerprint_equal"] if new_key else s["semantic_equivalent"]
+        lines.append(f"| {name[k]} | {s['raw_identical']} / {s['pairs']} | {s['normalised_identical']} / {s['pairs']} | {v} / {s['pairs']} | {s['both_correct']} / {s['pairs']} |")
     lines.append("\n" + wb["O_T_W"] + "。")
+    if new_key:
+        lines.append("「判定指纹相同」只说明裁判对两份输出给出了相同的判定（状态、全对标志、各错误列表长度、逆序数相同），**不是**两份 Markdown 在逐字语义上等价；原始字节相同与按图片规则规范化后相同两列单列，三者不可互相替代。")
     return "\n".join(lines)
 
 
 def table_text_slice(r):
     ts = r["check"]["text_slice"]
     lines = ["| `text` 切片 | 请求 | 确认正确 | 错误 | ms | 其中完整命中 |", "|---|---:|---:|---:|---:|---:|"]
-    for scope, title in (("pre_0_9b", "调用前可见"), ("post_hoc", "事后（需读识别结果）")):
+    if "post_hoc_server" in ts:                                   # third review: the cache class is a post-hoc server-side classification
+        scopes = (("pre_0_9b", "调用前可见（label、裁图尺寸、墨迹占比）"),
+                  ("post_hoc_server", "事后 · 服务端分类（缓存命中只能在服务端日志里看到，不能用于调用前筛选）"),
+                  ("post_hoc", "事后 · 内容切片（需读识别结果）"))
+    else:                                                         # older results.json: rendered with the labels it was written with
+        scopes = (("pre_0_9b", "调用前可见"), ("post_hoc", "事后（需读识别结果）"))
+    for scope, title in scopes:
+        if scope not in ts:
+            continue
         for k, v in ts[scope].items():
             lines.append(f"| {title} · {k} | {v['requests']} | {v['confirmed_correct']} | {v['wrong']} | {_n(v['ms'])} | {v['full_hits']} |")
     return "\n".join(lines)
@@ -173,8 +192,14 @@ def table_raw_differences(r):
     pages = {}
     for row in rd["rows"]:
         pages.setdefault(row["class"], set()).add(row["page"])
-    label = {"whitespace": "空白（预注册：去空白）", "fullwidth_or_minus": "全角 / Unicode 负号（预注册：全角→ASCII）", "inline_math_markup": "内联数学标记 `$ … $` / `^{}`（看到结果后新增）",
-             "formula_stand_in": "公式替身文本（不按文字比较）", "other": "其他"}
+    if r.get("review_round", 2) >= 3:                              # third review: the frozen code had these; prereg.json declared none
+        label = {"whitespace": "空白（冻结裁判代码已有：去空白；prereg.json 未声明）", "fullwidth_or_minus": "全角 / Unicode 负号（冻结裁判代码已有：全角→ASCII；prereg.json 未声明）",
+                 "inline_math_markup": "内联数学标记 `$ … $` / `^{}`（看到结果后新增）",
+                 "formula_stand_in": "公式替身文本（不按文字比较）", "other": "其他"}
+    else:
+        label = {"whitespace": "空白（预注册：去空白）", "fullwidth_or_minus": "全角 / Unicode 负号（预注册：全角→ASCII）",
+                 "inline_math_markup": "内联数学标记 `$ … $` / `^{}`（看到结果后新增）",
+                 "formula_stand_in": "公式替身文本（不按文字比较）", "other": "其他"}
     lines = ["| 原始字节差异类别 | 块数 | 页数 |", "|---|---:|---:|"]
     for k, n in sorted(rd["counts"].items(), key=lambda kv: -kv[1]):
         lines.append(f"| {label.get(k, k)} | {n} | {len(pages[k])} |")
@@ -203,6 +228,46 @@ def table_traceability(r):
         lines.append(f"| {i} | `{c['sha']}` | {subj[:96]}{'…' if len(subj) > 96 else ''} | {', '.join(f'`{f}`' for f in c['files'][:6])}{' …' if len(c['files']) > 6 else ''} |")
     lines.append(f"\n采集提交 `{t['capture_commit']}` 之后共 {t['count']} 个提交（首报清单列第 7–12 项、含采集提交；排除采集提交后 5 项 + 本轮新增）。"
                  f"采集路径 {'未变' if t['capture_path_untouched'] else '有变'}：`git diff --stat {t['capture_commit'][:7]} <measured> -- {' '.join(t['capture_paths'])}` → {t['capture_paths_diff_stat']}。")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------------------------
+# third-review tables
+# ---------------------------------------------------------------------------------------------
+
+def table_seal_matrix(r):
+    s = r["seal"]
+    lp = r["ledger_protection"]
+    lines = [f"提交内封印 `config/r004/seal.json`（schema `{s['schema']}`，摘要 `{s['digest'][:12]}…`）：capture = **{s['capture']}**，"
+             f"已用 {s['consumed_dev_attempts']} / 上限 {s['limit_dev_attempts']}，剩余 {s['remaining']}；判定不依赖台账（ledger_independent = {s['ledger_independent']}）；"
+             f"封印依据 run `{s['evidence']['run_id']}`、封存摘要 `{s['evidence']['run_seal_sha256'][:10]}…`。"
+             f"拒绝点：`capture.main` 第一条语句与 CLI `capture` 分发——在设备枚举、资产校验、模型加载、启动服务、推理之前；CLI 退出码 2。", "",
+             "| 台账状态（临时台账 + 假入口，tests/test_r004_seal.py） | 封印层 | 台账层 `reserve` | 设备枚举 / 资产 / 模型 / 服务 / 推理 调用数 |", "|---|---|---|---:|"]
+    for row in s["matrix"]:
+        lines.append(f"| {row['state']} | {row['seal']} | {row['ledger']} | {row['calls']} |")
+    lines.append(f"\n台账自身加固（`scripts/r004/ledger.py`）：{lp['hardening']}。真实台账只读核验：sha256 `{lp['real_ledger']['sha256_before'][:12]}…` = `{lp['real_ledger']['sha256_after'][:12]}…`，"
+                 f"{lp['real_ledger']['bytes']} 字节，mtime 未变；只读 status：new_dev_attempts {lp['real_ledger']['new_dev_attempts']}、remaining {lp['real_ledger']['remaining']}、"
+                 f"reconciled {lp['real_ledger']['reconciled']}、bound {lp['real_ledger']['bound']}（本轮代码之前创建的台账没有根绑定，`reserve` 会以 `ledger_unbound` 拒绝；封印已先行拒绝）。"
+                 f"**残余（如实）**：{lp['residual']}。测试 {lp['tests']}。")
+    return "\n".join(lines)
+
+
+def table_reserve_access(r):
+    a = r["reserve_access_audit"]
+    lines = [f"审阅意见禁止解锁 reserve 后，第 2 次提交仍执行了 `qc --split reserve --unlock judge-stage`（{a['round2_command']}），违反该意见；本节只依据已有源码、命令记录、日志与脱敏元数据核实，未再次解锁、未读取任何 reserve 文件。", "",
+             "| 问题 | 核实结果 | 依据 |", "|---|---|---|"]
+    for row in a["rows"]:
+        lines.append(f"| {row['q']} | {row['finding']} | {row['evidence']} |")
+    lines.append(f"\n处置：{a['disposition']}。对未来独立验证的影响：{a['impact']}。")
+    return "\n".join(lines)
+
+
+def table_rule_provenance(r):
+    p = r["rule_provenance"]
+    lines = [f"{p['intro']}", "", "| 规则 / 行为 | 预注册文件 `prereg.json` 明确声明？ | 冻结裁判代码（候选锁定 `{p['frozen_commit'][:7]}`）已有？ | 看到首结果后新增？ | 依据 |", "|---|---|---|---|---|"]
+    for row in p["rows"]:
+        lines.append(f"| {row['rule']} | {row['prereg']} | {row['frozen']} | {row['post_hoc']} | {row['evidence']} |")
+    lines.append(f"\n{p['conclusion']}")
     return "\n".join(lines)
 
 

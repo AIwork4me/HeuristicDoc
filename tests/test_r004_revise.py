@@ -242,9 +242,10 @@ class WhiteBorderTests(unittest.TestCase):
                   "W_md": "B", "O_verdict": a, "T_verdict": a, "W_verdict": b}]
         wb = R.white_border(pairs)
         s = wb["summary"]
-        self.assertEqual((s["O_vs_T"]["raw_identical"], s["O_vs_T"]["normalised_identical"], s["O_vs_T"]["semantic_equivalent"], s["O_vs_T"]["both_correct"]), (1, 2, 2, 2))
-        self.assertEqual((s["O_vs_W"]["raw_identical"], s["O_vs_W"]["normalised_identical"], s["O_vs_W"]["semantic_equivalent"], s["O_vs_W"]["both_correct"]), (1, 1, 1, 1))
-        self.assertEqual((s["T_vs_W"]["raw_identical"], s["T_vs_W"]["normalised_identical"], s["T_vs_W"]["semantic_equivalent"], s["T_vs_W"]["both_correct"]), (1, 1, 1, 1))
+        self.assertEqual((s["O_vs_T"]["raw_identical"], s["O_vs_T"]["normalised_identical"], s["O_vs_T"]["verdict_fingerprint_equal"], s["O_vs_T"]["both_correct"]), (1, 2, 2, 2))
+        self.assertEqual((s["O_vs_W"]["raw_identical"], s["O_vs_W"]["normalised_identical"], s["O_vs_W"]["verdict_fingerprint_equal"], s["O_vs_W"]["both_correct"]), (1, 1, 1, 1))
+        self.assertEqual((s["T_vs_W"]["raw_identical"], s["T_vs_W"]["normalised_identical"], s["T_vs_W"]["verdict_fingerprint_equal"], s["T_vs_W"]["both_correct"]), (1, 1, 1, 1))
+        self.assertNotIn("semantic_equivalent", s["O_vs_T"])
 
 
 # ---------------------------------------------------------------------------------------------
@@ -311,8 +312,9 @@ CATS = ["single_column", "twocol_span_title", "dialogue", "table_bordered_merged
 
 class LedgerProtectionTests(unittest.TestCase):
     """Lost after the first init, path redirect, repeated init, concurrent contention: every refusal
-    leaves the fake entry's call count unchanged. The one path that is NOT refused by the current code
-    (lost → re-init → capture without reconcile) is asserted as what it is, so the report states it."""
+    leaves the fake entry's call count unchanged. Since the third review the loss → re-init path is
+    closed at the ledger itself (never-reconciled, root binding, on-disk evidence) and at the
+    capture entry by the committed seal (see tests/test_r004_seal.py)."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -326,8 +328,13 @@ class LedgerProtectionTests(unittest.TestCase):
                 slots.append({"slot_key": f"{c}/D1/{v}", "category": c, "source": "D1", "variant": v, "role": "dev_check", "image_sha256": ledger.sha256_file(img)})
         self.slots_file = self.tmp / "slots.json"
         self.slots_file.write_text(json.dumps({"schema": ledger.SLOTS_SCHEMA, "limit_dev_attempts": 12, "slots": slots}), encoding="utf8")
+        self.roots = [self.tmp / "scan"]
+        self.roots[0].mkdir()
         self.led = self.tmp / "root" / "ledger" / "r004-budget.sqlite3"
         self.calls = []
+
+    def init(self, led=None, roots=None):
+        return ledger.init(led or self.led, self.slots_file, roots or self.roots)
 
     def entry(self, key):
         self.calls.append(key)                                   # the fake model entry point
@@ -350,41 +357,46 @@ class LedgerProtectionTests(unittest.TestCase):
         self.assertEqual(cm.exception.kind, kind)
         self.assertEqual(len(self.calls), n, "a refusal must not reach the entry point")
 
+    def sealed_run(self, keys, run_id="sealed"):
+        run = self.roots[0] / "sealed-run"
+        run.mkdir(parents=True, exist_ok=True)
+        rows = []
+        for k in keys:
+            rows.append({"page": k.split("/")[0] + "__" + k.split("/")[2] + ".png", "trial": 1,
+                         "image_sha256": ledger.sha256_file(self.tmp / (k.split("/")[0] + "_" + k.split("/")[2] + ".png")), "error": None})
+        (run / "run.json").write_text(json.dumps({"schema": "hd.r004.capture.v1", "source": "dev_check", "run_id": run_id}), encoding="utf8")
+        (run / "pages.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf8")
+
     def test_lost_after_first_init_disables_every_new_call(self):
-        ledger.init(self.led, self.slots_file)
+        self.init(); ledger.reconcile(self.led, self.roots)
         for k in ("dialogue/D1/orig", "dialogue/D1/pad_left_10pct", "single_column/D1/orig"):
             self.attempt(k)
         self.led.unlink()                                          # lost after the first init
         self.refused(lambda: ledger.open_ledger(self.led), "ledger_missing")
         self.assertEqual(len(self.calls), 3)
 
-    def test_reinit_after_loss_without_reconcile_re_enables_the_limit_gap(self):
-        ledger.init(self.led, self.slots_file)
+    def test_reinit_after_loss_without_reconcile_is_refused(self):
+        """The second-review gap (a fresh ledger on the same path showed 12 remaining) is closed."""
+        self.init(); ledger.reconcile(self.led, self.roots)
         for k in ("dialogue/D1/orig", "dialogue/D1/pad_left_10pct", "single_column/D1/orig"):
             self.attempt(k)
         self.led.unlink()
-        ledger.init(self.led, self.slots_file)                     # a fresh ledger on the same path is accepted by init()
-        c = ledger.open_ledger(self.led)
-        s = ledger.status(c)
-        c.close()
-        self.assertEqual(s["remaining"], 12)                       # ← the gap: nothing remembers the three attempts
-        self.attempt("twocol_span_title/D1/orig")                  # a 4th distinct page would be let through
-        self.assertEqual(len(self.calls), 4)
+        self.init()                                                # a fresh ledger on the same path is still accepted by init()
+        with self.assertRaises(ledger.Refused) as cm:
+            ledger.reconcile(self.led, [self.tmp / "empty"])       # reconciling against an empty, unpinned directory is refused
+        self.assertEqual(cm.exception.kind, "scan_roots_mismatch")
+        self.refused(lambda: self._reserve("twocol_span_title/D1/orig"), "unreconciled_ledger")
+        self.assertEqual(len(self.calls), 3)
 
     def test_reinit_after_loss_with_reconcile_restores_the_count(self):
-        ledger.init(self.led, self.slots_file)
-        run = self.tmp / "scan" / "sealed-run"
-        run.mkdir(parents=True)
-        rows = []
-        for k in ("dialogue/D1/orig", "dialogue/D1/pad_left_10pct", "single_column/D1/orig"):
+        self.init(); ledger.reconcile(self.led, self.roots)
+        keys = ("dialogue/D1/orig", "dialogue/D1/pad_left_10pct", "single_column/D1/orig")
+        for k in keys:
             self.attempt(k)
-            rows.append({"page": k.split("/")[0] + "__" + k.split("/")[2] + ".png", "trial": 1,
-                         "image_sha256": ledger.sha256_file(self.tmp / (k.split("/")[0] + "_" + k.split("/")[2] + ".png")), "error": None})
-        (run / "run.json").write_text(json.dumps({"schema": "hd.r004.capture.v1", "source": "dev_check", "run_id": "sealed"}), encoding="utf8")
-        (run / "pages.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf8")
+        self.sealed_run(keys)
         self.led.unlink()
-        ledger.init(self.led, self.slots_file)
-        rec = ledger.reconcile(self.led, [self.tmp / "scan"])
+        self.init()
+        rec = ledger.reconcile(self.led, self.roots)
         self.assertEqual((rec["imported"], rec["unknown"]), (3, []))
         c = ledger.open_ledger(self.led)
         s = ledger.status(c)
@@ -393,15 +405,8 @@ class LedgerProtectionTests(unittest.TestCase):
         self.refused(lambda: self._reserve("dialogue/D1/orig"), "duplicate")
         self.assertEqual(len(self.calls), 3)
 
-    def _reserve(self, key):
-        c = ledger.open_ledger(self.led)
-        try:
-            ledger.reserve(c, key, self.tmp / (key.split("/")[0] + "_" + key.split("/")[2] + ".png"), "sha", "runs/y")
-        finally:
-            c.close()
-
     def test_path_redirect(self):
-        ledger.init(self.led, self.slots_file)
+        self.init(); ledger.reconcile(self.led, self.roots)
         self.attempt("dialogue/D1/orig")
         self.refused(lambda: ledger.open_ledger(self.tmp / "elsewhere" / "r004-budget.sqlite3"), "ledger_missing")   # a redirected path that does not exist
         copy = self.tmp / "other-root" / "copy.sqlite3"                                                                                      # a byte copy at another path
@@ -409,6 +414,9 @@ class LedgerProtectionTests(unittest.TestCase):
         shutil.copyfile(self.led, copy)
         self.refused(lambda: self._reserve_on(copy, "dialogue/D1/orig"), "duplicate")                                                       # content-bound, not path-bound
         self.assertEqual(len(self.calls), 1)
+
+    def _reserve(self, key):
+        self._reserve_on(self.led, key)
 
     def _reserve_on(self, led, key):
         c = ledger.open_ledger(led)
@@ -418,13 +426,13 @@ class LedgerProtectionTests(unittest.TestCase):
             c.close()
 
     def test_repeated_init_is_refused_and_concurrent_init_has_one_winner(self):
-        self.assertEqual(ledger.init(self.led, self.slots_file), ledger.init(self.tmp / "second.sqlite3", self.slots_file))
-        self.refused(lambda: ledger.init(self.led, self.slots_file), "ledger_exists")
+        self.assertEqual(self.init(), self.init(self.tmp / "second.sqlite3"))
+        self.refused(lambda: self.init(), "ledger_exists")
         script = self.tmp / "init_race.py"
         script.write_text("import sys\nsys.path.insert(0, %r)\nfrom scripts.r004 import ledger\n"
-                          "try:\n    ledger.init(sys.argv[1], sys.argv[2]); print('WON')\nexcept ledger.Refused as e:\n    print('REFUSED', e.kind)\n" % str(ROOT))
+                          "try:\n    ledger.init(sys.argv[1], sys.argv[2], [sys.argv[3]]); print('WON')\nexcept ledger.Refused as e:\n    print('REFUSED', e.kind)\n" % str(ROOT))
         env = dict(os.environ, PYTHONPATH=str(ROOT))
-        procs = [subprocess.Popen([sys.executable, "-B", str(script), str(self.tmp / "race.sqlite3"), str(self.slots_file)],
+        procs = [subprocess.Popen([sys.executable, "-B", str(script), str(self.tmp / "race.sqlite3"), str(self.slots_file), str(self.roots[0])],
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True) for _ in range(2)]
         outs = [(p.communicate(timeout=60)[0].strip().split() or ["CRASH"])[0] for p in procs]
         self.assertEqual(outs.count("WON"), 1, outs)            # exactly one init wins …
@@ -438,12 +446,16 @@ class LedgerProtectionTests(unittest.TestCase):
             else:
                 try:
                     self.assertEqual(ledger.status(c)["remaining"], 12)
+                    with self.assertRaises(ledger.Refused) as cm:   # a ledger that only exists cannot spend before its inventory
+                        ledger.reserve(c, "dialogue/D1/orig", self.tmp / "dialogue_orig.png", "sha", "")
+                    self.assertEqual(cm.exception.kind, "unreconciled_ledger")
                 finally:
                     c.close()
-                self.refused(lambda: ledger.init(race, self.slots_file), "ledger_exists")
+                self.assertEqual(self.calls, [])
+                self.refused(lambda: self.init(race), "ledger_exists")
 
     def test_concurrent_contention_never_exceeds_the_limit(self):
-        ledger.init(self.led, self.slots_file)
+        self.init(); ledger.reconcile(self.led, self.roots)
         for c_ in CATS[:-1]:
             for v in ("orig", "pad_left_10pct"):
                 self.attempt(f"{c_}/D1/{v}")
