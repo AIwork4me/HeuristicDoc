@@ -228,15 +228,17 @@ def e1_real(bundle, gt, inverse):
     blocks = to_blocks(parsed_blocks_of(bundle))
     matches, al = matched_pairs(gt, blocks, inverse)
     rank = {nid: i for i, nid in enumerate(gt["reading_order"])}
-    # operate on list positions: move matched blocks into GT order across the positions they occupy
-    matched_positions = sorted(blocks.index(blocks[bi]) for _, bi, _ in matches)
-    ordered_matched = sorted(matches, key=lambda t: rank.get(gt["nodes"][gi]["id"], 10**9))
+    # operate on list positions: the matched blocks are re-placed, in GT reading order, into the
+    # very positions they already occupy; unmatched blocks keep their indices.
+    matched_positions = sorted(bi for _, bi, _ in matches)
+    ordered_matched = sorted((bi for _, bi, _ in matches), key=lambda bi: rank.get(gt["nodes"][next(g for g, b, _ in matches if b == bi)]["id"], 10**9))
     new = list(blocks)
-    for p, (gi, bi, _) in zip(matched_positions, ordered_matched):
-        new[p] = blocks[bi]
+    for pos, bi in zip(matched_positions, ordered_matched):
+        new[pos] = blocks[bi]
     md, res = assemble_a(bundle, new)
     v = J.evaluate(gt, {"blocks": judge_blocks(res), "markdown": md}, inverse)
-    v["e1_moved"] = sum(1 for a, b in zip(matched_positions, [blocks.index(blocks[bi]) for _, bi, _ in ordered_matched]) if a != b)
+    v["e1_moved"] = sum(1 for a, b in zip(blocks, new) if a is not b)
+    v["e1_pairs"] = len(matches)
     return v, md
 
 
