@@ -177,7 +177,7 @@ def build(a):
         "datasets": datasets, "final_evaluation_marker": final_marker,
         "runs": runs_slim,
         "final_first_evaluation": {alg: {"overall": j["overall"], "note": "first single evaluation, before the span-encoding fix of the dataset (kept, disclosed)"} for alg, j in eval1.items() if j},
-        "r004_traces": {alg: ({"summary": t["summary"], "rows": [{k: r[k] for k in ("page", "category", "variant", "input_shape", "pred_shape", "bucket", "binding", "cell_pos", "text_fidelity", "changed", "abstain", "exposure")} for r in t["rows"]]} if t else None) for alg, t in r004.items()},
+        "r004_traces": {alg: ({"summary": t["summary"], "rows": [{k: r[k] for k in ("page", "category", "variant", "input_shape", "pred_shape", "bucket", "binding", "cell_pos", "text_fidelity", "changed", "abstain", "exposure", "structure_exact", "input_exact")} for r in t["rows"]]} if t else None) for alg, t in r004.items()},
         "demo": demo, "tests": ({k: v for k, v in tests.items() if k not in ("ledger_tests", "revise_tests", "seal_tests", "per_module")} if tests else None),
         "prereg": prereg,
         "r006": {"direction": decision["module"] or "layout detection off the CPU (PP-DocLayoutV4 → ONNX Runtime DirectML on the XTX) — recommended, see docs/R006_PERF_ANALYSIS.md",
