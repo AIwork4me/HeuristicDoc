@@ -246,7 +246,7 @@ R004 区域（P2）：numeric × 原图 5 × 5 → 5 × 4 wrong_to_right binding
 测试：237 discovered，231 passed，0 failed，0 errors，6 skipped；其中 test_r005 33 项（模拟器可重复、12 类故障往返、裁判负控 9 项、最终集 guard 4 项、算法不变量 5 项、跨列编码回归 1 项、报告一致性 2 项）
 ```
 
-统计来源：开发 / 挑战 / 最终的逐样本判定来自 `runs/r005/judged/*.json`（由 `run` 的预测与 `judge/` 真值在独立步骤合并）；隔离来自各集合 `judge/isolation.json`；评估标记 `runs/r005/final/EVALUATED.json`；R004 区域来自 `runs/r005/r004-traces-*.json`；演示来自 `runs/r005/demo/cases.json`；测试来自 `runs/r005/tests.json`。逐页预测、裁图与真值只留本机。results.json 的 SHA-256 以 Git 规范化为 LF 后的提交 blob 为准。
+results.json 在 measured 5114c7d 上生成；提交 blob（Git 规范化为 LF 后）的 SHA-256 为 `9fcbdc9d2919b600d26a04f58a514d3e3f033ddda5c647f9eaa72771cf4954dc`（报告提交 bcd2a1f）；报告提交后在最终 head 复跑 237 项：233 通过、0 失败、0 错误、4 跳过。统计来源：开发 / 挑战 / 最终的逐样本判定来自 `runs/r005/judged/*.json`（由 `run` 的预测与 `judge/` 真值在独立步骤合并）；隔离来自各集合 `judge/isolation.json`；评估标记 `runs/r005/final/EVALUATED.json`；R004 区域来自 `runs/r005/r004-traces-*.json`；演示来自 `runs/r005/demo/cases.json`；测试来自 `runs/r005/tests.json`。逐页预测、裁图与真值只留本机。results.json 的 SHA-256 以 Git 规范化为 LF 后的提交 blob 为准。
 
 ## 6. 失败与反例
 
