@@ -28,6 +28,29 @@ def _git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, encoding="utf8").strip()
 
 
+def _slim_check(check):
+    """Keep counts, buckets, E4 diagnosis, shift and cost; drop per-page expected/got values and
+    error detail so no per-page prediction or ground-truth text travels in results.json."""
+    if not check:
+        return check
+    out = dict(check)
+    pages = {}
+    for stem, r in (check.get("pages") or {}).items():
+        if "E0" not in r:
+            pages[stem] = {"status": r.get("status")}
+            continue
+        pages[stem] = {"category": r["category"], "variant": r["variant"], "cold": r.get("cold"),
+                       "E0": {"all_correct": r["E0"]["all_correct"], "status": r["E0"]["status"], "counts": r["E0"]["counts"], "raw_text": r["E0"].get("raw_text")},
+                       "E1": {"all_correct": r["E1"]["all_correct"], "counts": r["E1"]["counts"], "moved": r["E1"].get("e1_moved"), "pairs": r["E1"].get("e1_pairs")},
+                       "E2": {"all_correct": r["E2"]["all_correct"], "counts": r["E2"]["counts"], "replaced": r["E2"].get("e2_replaced")},
+                       "E3": {"all_correct": r["E3"]["all_correct"], "counts": r["E3"]["counts"], "moved": r["E3_moved"],
+                              "guard": r["E3_guard"], "bytes_changed": r["bytes_changed_E3"], "semantics_changed": r["semantics_changed_E3"]},
+                       "E4": {k: v for k, v in r["E4"].items() if k != "missing"}}
+    out["pages"] = pages
+    out["cost"]["per_class"] = {k: v for k, v in out["cost"]["per_class"].items() if v["unique_regions"]}
+    return out
+
+
 def _count(rows, split, variant=None):
     return sum(1 for r in rows if r["split"] == split and (variant is None or r["variant"] == variant))
 
@@ -103,7 +126,7 @@ def main(a):
         "prereg": prereg, "candidate": candidate,
         "splits": splits,
         "selfmade": selfmade,
-        "check": check, "historical": hist,
+        "check": _slim_check(check), "historical": hist,
         "disclosure": a.disclosure or None,
     }
     a.out.parent.mkdir(parents=True, exist_ok=True)
