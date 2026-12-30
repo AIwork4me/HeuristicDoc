@@ -1,0 +1,54 @@
+{
+  "schema": "hd.r005.prereg.v1",
+  "frozen_before": "the final check set was generated; written after the dev and challenge runs, before any final-set image existed",
+  "frozen": {"commit": null, "candidate": "P2", "params": {"clean_tol": 0.25, "min_gain": 0.4, "bad_tol": 0.4, "skip_ruled": false},
+             "inputs": ["runs/r005/final/images/*.png", "runs/r005/final/inputs/*.json"],
+             "judge": "scripts/r005/judge.py (text key: NFKC, every dash → '-', whitespace collapsed)"},
+  "research_question": "when the recognised text is right but the table structure is wrong, can a deterministic CPU algorithm using only the crop pixels, the raw OTSL and the cell positions recover the structure without breaking correct tables?",
+  "algorithm_inputs_allowed": ["table crop pixels", "raw OTSL / recognised text", "cell row / column positions and spans", "pixel projections, text-line bands, ink clusters, column separators", "the grid's row count (to deskew and split bands)"],
+  "algorithm_inputs_forbidden": ["GT", "template id", "file name", "source index", "seed", "fault type", "final-set answers", "simulator semantic tree", "cell boxes", "any model / network call"],
+  "families": {
+    "P0": "no repair",
+    "P1": "grid-first: delete an all-empty data column when the pixels show ink in its header's column band (phantom column), re-seat the header anchors; abstain otherwise",
+    "A2": "pixel-first: rebuild the grid from header-cluster column bands and per-row cluster positions",
+    "P2": "P1 + width-consistent re-seating: texts whose rendered width does not fit their cluster are permuted / re-seated by column separators derived from data rows; hallucinated empty rows deleted; a permutation is adopted only when the in-order pairing fits badly and the alternative fits every cell",
+    "P3": "ablation, not an optimisation: P1 without the pixel-ink confirmation"
+  },
+  "final_candidate": "P2 (best repair count on dev and challenge with zero damage; chosen before the final set existed)",
+  "datasets": {"dev": {"sources": 300, "variants": 3}, "challenge": {"sources": 150, "variants": 3}, "final": {"sources": 300, "variants": 3},
+               "policy": {"p_clean": 0.25, "p_two": 0.2}, "variants": ["orig", "scale_pad", "skew_noise"],
+               "isolation": "per-split seed salt; content keys disjoint across splits; final set generated only after this freeze and evaluated once"},
+  "metrics": {
+    "1_structure_exact": "shape, every text at its position and every span equal to GT / all samples",
+    "2_rows_cols": "row count equal and column count equal / all samples",
+    "3_cell_pos": "GT non-empty body cells with the same text at the same (row, col) / GT non-empty body cells",
+    "4_binding": "GT body cells whose header path in the prediction equals the GT path (monotone text alignment per row) / matched body cells",
+    "5_spans": "merged-cell recall and precision; exact when both are 1 (or both empty)",
+    "6_text_fidelity": "1 − (lost + added text units) / input units, prediction versus its own input; key_field_lost_or_added counts numeric / signed / unit units",
+    "7_repair_rate": "wrong→right / P0-wrong",
+    "8_damage_rate": "right→wrong / P0-right",
+    "9_abstain_rate": "algorithm abstained / all samples (also split by P0-wrong / P0-right)",
+    "10_latency": "CPU ms per table (image load + pixel analysis + algorithm), P50 / P95",
+    "11_peak_ram": "tracemalloc peak during the run, MiB",
+    "12_model_calls": "must be 0 (no model, no network; asserted by the guard tests)"
+  },
+  "buckets": ["wrong_to_right", "right_to_wrong", "wrong_to_other_wrong", "stays_right", "stays_wrong", "undecidable"],
+  "targets_not_to_be_reached_by_changing_the_judge": {
+    "r004_borderless_case_recovered": "frozen algorithm turns the two numeric regions from 5×5 to the GT 5×4 with binding 16/16",
+    "r004_bordered_case_unchanged": "frozen algorithm leaves the two bordered regions exactly as recognised",
+    "net_improvement_on_final": "wrong→right > right→wrong on the final set, frozen candidate versus P0",
+    "text_preserved": "text_fidelity = 1.0 for every sample (no lost / added / altered unit)",
+    "no_new_key_field_errors": "key_field_lost_or_added = 0 for every sample",
+    "damage_rate_zero": "right→wrong = 0 on the final set",
+    "new_model_calls_zero": 0,
+    "cpu_only": "no GPU, no network, no model import in any r005 command"
+  },
+  "decision_rule": "PROPOSE_R006 only if the final set shows a net improvement with damage 0 and text fidelity 1.0 and the R004 numeric case is recovered; otherwise HOLD. A/B/C/D groups are reported separately and never merged into a 'real-model accuracy'.",
+  "known_limits_declared_before_the_final_set": [
+    "multi-level headers (2–3 rows), body rowspans and wrapped (multi-line) cells make every candidate abstain",
+    "faults that changed text units (merge_cols, split_col with real splits, header_span merges, header_dropped, cell_dup) are not repairable without altering text; the algorithms abstain",
+    "column swaps / wrong-header swaps of equal-width texts are undecidable from pixels (text identity is not recoverable without OCR)",
+    "the pixel-ink confirmation's protective value cannot be measured on this simulator (no single-level span + legitimate empty column is generated); it is covered by a hand-built negative control only",
+    "the simulator's recognition errors are injected, not produced by a model; results are not real-model accuracy"
+  ]
+}

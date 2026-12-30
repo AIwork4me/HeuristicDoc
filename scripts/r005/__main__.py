@@ -1,0 +1,59 @@
+"""R005 · Heuristic Table Structure Recovery — command line. Every command is CPU-only and offline.
+
+    python -m scripts.r005 gen      --split dev|challenge|final --out runs/r005/<split> [--unlock final-after-freeze]
+    python -m scripts.r005 run      --algorithm P0|P1|A2|P2|P3 --split-dir runs/r005/dev --out runs/r005/runs/<alg>-dev.json
+    python -m scripts.r005 judge    --run runs/r005/runs/<alg>-dev.json --split-dir runs/r005/dev --out runs/r005/judged/<alg>-dev.json
+    python -m scripts.r005 r004     --run <b1-check dir> --algorithm <alg> --out runs/r005/r004-traces.json
+    python -m scripts.r005 demo     --out docs/r005-demo
+    python -m scripts.r005 summarize …
+
+Exit codes: 0 ok; 2 refused (final set before the freeze / second evaluation); 3 usage.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from scripts.r005 import dataset, run as R
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("gen"); p.add_argument("--split", choices=list(dataset.SPLITS), required=True); p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--n", type=int); p.add_argument("--unlock")
+    p = sub.add_parser("run"); p.add_argument("--algorithm", required=True); p.add_argument("--split-dir", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True); p.add_argument("--unlock"); p.add_argument("--params", help="JSON overrides")
+    p = sub.add_parser("judge"); p.add_argument("--run", type=Path, required=True); p.add_argument("--split-dir", type=Path, required=True); p.add_argument("--out", type=Path, required=True)
+    p = sub.add_parser("r004"); p.add_argument("--run", type=Path, required=True); p.add_argument("--algorithm", required=True); p.add_argument("--out", type=Path, required=True)
+    p = sub.add_parser("demo"); p.add_argument("--out", type=Path, required=True); p.add_argument("--algorithm", default="P1")
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "gen":
+            dataset.generate(a.split, a.out, a.n, a.unlock)
+            return 0
+        if a.cmd == "run":
+            params = json.loads(a.params) if a.params else None
+            R.run(a.algorithm, a.split_dir, a.out, unlock=a.unlock, params=params)
+            return 0
+        if a.cmd == "judge":
+            R.judge(a.run, a.split_dir, a.out)
+            return 0
+        if a.cmd == "r004":
+            from scripts.r005 import r004traces
+            r004traces.run(a.run, a.algorithm, a.out)
+            return 0
+        if a.cmd == "demo":
+            from scripts.r005 import demo
+            demo.build(a.out, a.algorithm)
+            return 0
+    except dataset.LockedSplit as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+    return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())
