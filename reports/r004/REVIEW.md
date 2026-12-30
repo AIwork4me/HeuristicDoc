@@ -367,7 +367,7 @@ foreach ($s in 'smoke','dev') { & $P @M qc --split $s --sim runs/r004/sim --out 
 # reserve 访问：qc --split reserve 共 3 次（08:43 before-fix 24 检查 2 问题 missing_glyphs:∇；09:07 第 1 轮 24 / 0；23:30 第 2 轮 24 / 0）+ 1 次未解锁运行（0 检查）；单进程读 manifest 120 行 + 24 份 GT JSON，未开 PNG；模型页 12 全为 D1 槽位
 ```
 
-统计来源：smoke/dev 行来自本轮 `manifest-*.json`、`qc-*.json`、`regen.json`；reserve 行来自第 2 轮输出 `qc-reserve.json`；采集行来自 run.json / pages.jsonl / seal.json；E0–E4、块级、逐项、表格分歧、缓存、时间预算、白边、切片、追溯来自 `check-r3/check.json`；版本来自 `versions.json`；自造块来自 `selfmade-p1*.json`；公开页来自 `historical-r3/historical.json`；测试来自 `tests.json`；台账来自 SQLite 只读 status 与两次 sha256；封印来自 `config/r004/seal.json`；reserve 访问来自 `reserve_access_audit.json`（只由脚本、日志与既有输出整理）。原始轨迹、裁图、逐页预测、服务端日志与版本对比的逐页行只留本机。results.json 的 SHA-256 以 Git 规范化为 LF 后的提交 blob 为准（见下方提交校验行）。
+统计来源：smoke/dev 行来自本轮 `manifest-*.json`、`qc-*.json`、`regen.json`；reserve 行来自第 2 轮输出 `qc-reserve.json`；采集行来自 run.json / pages.jsonl / seal.json；E0–E4、块级、逐项、表格分歧、缓存、时间预算、白边、切片、追溯来自 `check-r3/check.json`；版本来自 `versions.json`；自造块来自 `selfmade-p1*.json`；公开页来自 `historical-r3/historical.json`；测试来自 `tests.json`；台账来自 SQLite 只读 status 与两次 sha256；封印来自 `config/r004/seal.json`；reserve 访问来自 `reserve_access_audit.json`（只由脚本、日志与既有输出整理）。原始轨迹、裁图、逐页预测、服务端日志与版本对比的逐页行只留本机。results.json SHA-256 在 measured 78c4f87 上生成；提交 blob（Git 规范化为 LF 后）的 SHA-256 为 `12297a2758bd6cf036ca9afc02eb12124c521f991996ffe9a0a8ffb451599a58`（报告提交 12f5504）。
 
 ## 6. 失败与反例
 
