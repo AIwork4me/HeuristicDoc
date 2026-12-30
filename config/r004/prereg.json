@@ -1,0 +1,34 @@
+{
+  "schema": "hd.r004.prereg.v1",
+  "frozen_before": "any check-source (D1) or reserve page was read; before any real-model capture of this round",
+  "development_inputs": {
+    "self_made_blocks": "dev sources D2 and D3 (12 pages) built from the simulator GT in two simulated detector orders: 'gt' and 'ysorted' (top-to-bottom by centre y, ties by x)",
+    "smoke": "S0 (6 pages, independent content) for reproducibility only",
+    "historical": "R003 public example traces (7 pages, no GT): order inspected on one real two-column page to describe the production behaviour; no error label derived from them"
+  },
+  "observation": {
+    "production_behaviour": "PaddleOCR-VL 1.8 has no reading-order step: _paddleocr_vl_assemble_parsing_results iterates post-merge blocks in detector order and MarkdownConverter.convert emits list order. On the one real two-column public page (magazine) the detector's raw output was already column-major (left column top-to-bottom, then right column), so no order error is observed on available real material; the risk is structural, not yet observed.",
+    "describable_error": "On a multi-column page whose detector output is top-to-bottom (ysorted), the production order interleaves the columns: dev D2 9/8 relations inverted, D3 12/8 (self-made blocks, synthetic detector order)."
+  },
+  "single_change": "the order of the ordered blocks (paragraph_title, text, display_formula, formula_number) after parsing and before PaddleOCRVLResult; nothing else (no crop, no text, no routing, no request)",
+  "P1": {
+    "name": "column-aware reading order (geometry only)",
+    "reads_at_deployment": ["block.bbox", "block.label"],
+    "never_reads": ["content", "GT", "page identity", "template", "source id", "filename", "evaluation log", "model weights"],
+    "algorithm": "separators = ordered blocks wider than 70 % of content width; bands between separators; inside a band, x-interval clustering with a new column when the next x1 >= running x2 + 3 % of content width; bands with >= 2 columns are emitted column by column (left to right), each top to bottom (y1, then x1); single-column bands top to bottom; separators in place",
+    "predicted_fixes": "cross-column interleaving on two-column pages with a spanning title",
+    "predicted_breaks": ["pages whose side-by-side elements are not columns (alternating left/right dialogue bubbles with a wide gap)", "pages where a wide table or figure inside one column is wider than 70 % of the content and is taken for a separator", "pages with a paragraph spanning both columns but narrower than 70 %"],
+    "predicted_no_effect": ["single column", "dialogue with labels (dev family)", "bordered and numeric tables", "mixed text / image / formula"]
+  },
+  "primary_metric": "whole-page semantic all-correct (no missing GT node, no text, key-field, order, table, formula or image error) on pages with GT; reported as wrong->right / right->wrong / wrong->other-wrong / unchanged / unknown, buckets sum to attempts",
+  "secondary_metrics": ["order inversions / GT relations", "key fields: sign, decimal, unit, header binding, sum", "table topology", "formula symbols", "image reference and binding"],
+  "veto_conditions": [
+    "any right->wrong page on the check pairs that is a new key-field, missing-node or silent-fallback error",
+    "the candidate's gain exists only under a simulated detector order and the real detector order on the check pairs is already correct (then the candidate is 'synthetic-only' and must be marked so)",
+    "the candidate changes bytes but not semantics on every check page (stable but not more correct)",
+    "any real-model call outside the 12 locked slots, or any warm-up, reserve or official page sent to the model"
+  ],
+  "challenge_plan": "D4 (6 pages) under 'gt' and 'ysorted' plus the predicted break cases built explicitly (reserve-family bubbles are NOT read; the break case is constructed from the dev dialogue page by widening the gap between alternating turns); at most one revision (P2) allowed, compared on the same D4 inputs",
+  "check_plan": "after the candidate is frozen: six check pairs (D1 original + left +10 % white), one B1 capture each (12 page attempts, ledger-reserved), V/A/B replay, E0-E4 on the same sealed traces; six pairs are six sources, not twelve independent documents; results already exposed by the R003 padding study are marked exploratory",
+  "decision_rule": "PROPOSE_R005 only if the candidate fixes identifiable errors on the check pairs without new key errors, missing pages or silent fallback and no known real counter-evidence; otherwise HOLD; a synthetic-only gain is reported as a hypothesis for R005, not as a result"
+}

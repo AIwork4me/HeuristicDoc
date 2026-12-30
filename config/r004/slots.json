@@ -1,0 +1,175 @@
+{
+ "schema": "hd.r004.slots.v1",
+ "limit_dev_attempts": 12,
+ "note": "The only 12 pages the real model may see in R004: first development source (D1) of each of the six categories, original and left +10 % white. Pixel digests are the simulator's deterministic output; a drifted image is refused, never replaced.",
+ "slots": [
+  {
+   "slot_key": "dialogue/D1/orig",
+   "category": "dialogue",
+   "source": "D1",
+   "variant": "orig",
+   "role": "dev_check",
+   "image_sha256": "03575a5f11b7b267fddd677294115c22d95b893aad38cbdcd2afc2e112cdd00c",
+   "gt_sha256": "770c1ab84b92a7af4f6004152e961795005804cbb6d3565c51121e18438fae8c",
+   "size": [
+    1000,
+    1400
+   ],
+   "image": "locked/dev/D1/images/dialogue__orig.png"
+  },
+  {
+   "slot_key": "dialogue/D1/pad_left_10pct",
+   "category": "dialogue",
+   "source": "D1",
+   "variant": "pad_left_10pct",
+   "role": "dev_check",
+   "image_sha256": "ef2e891c3323ae6a35dbf3f184328776987f92c9f4195e7f42867167ad75c620",
+   "gt_sha256": "caf209f57f37302f65320aee93e857a317b5600eee9bdb6e6cefe30a2a6ed86c",
+   "size": [
+    1100,
+    1400
+   ],
+   "image": "locked/dev/D1/images/dialogue__pad_left_10pct.png"
+  },
+  {
+   "slot_key": "numeric_right_aligned/D1/orig",
+   "category": "numeric_right_aligned",
+   "source": "D1",
+   "variant": "orig",
+   "role": "dev_check",
+   "image_sha256": "9dcabc30a412095b9511d9b2960960a5084f01952868e191581eb6bf3dbb735f",
+   "gt_sha256": "953c3e4022fe06a633e9107827ca2a66945ee85c1e32196d118877ec7e5e5741",
+   "size": [
+    1000,
+    1400
+   ],
+   "image": "locked/dev/D1/images/numeric_right_aligned__orig.png"
+  },
+  {
+   "slot_key": "numeric_right_aligned/D1/pad_left_10pct",
+   "category": "numeric_right_aligned",
+   "source": "D1",
+   "variant": "pad_left_10pct",
+   "role": "dev_check",
+   "image_sha256": "3af6fcd1d15cbe0f56b2f8c777870f6ac043f25fe828bb4a5093408ba1c2200f",
+   "gt_sha256": "4ab4991423b474a71fdc804426c7d1eace1e790265f6a985c6ff13151e454d4d",
+   "size": [
+    1100,
+    1400
+   ],
+   "image": "locked/dev/D1/images/numeric_right_aligned__pad_left_10pct.png"
+  },
+  {
+   "slot_key": "single_column/D1/orig",
+   "category": "single_column",
+   "source": "D1",
+   "variant": "orig",
+   "role": "dev_check",
+   "image_sha256": "654b1e7c895f7a477eedc964057f2d5bc3c55abc3a203d0b4faed8171a96e01a",
+   "gt_sha256": "384df5ab86af7eb786282211157e3771d92e61550cc8a8ef55012f96bb48be4f",
+   "size": [
+    1000,
+    1400
+   ],
+   "image": "locked/dev/D1/images/single_column__orig.png"
+  },
+  {
+   "slot_key": "single_column/D1/pad_left_10pct",
+   "category": "single_column",
+   "source": "D1",
+   "variant": "pad_left_10pct",
+   "role": "dev_check",
+   "image_sha256": "010004661bd10eef866eedc6b6172cb3ade6e241386c734d2533172976df3e3f",
+   "gt_sha256": "585705ce7cb9868452e5f15d89ec8386c6f42c987528820cf7b0f51f36e60067",
+   "size": [
+    1100,
+    1400
+   ],
+   "image": "locked/dev/D1/images/single_column__pad_left_10pct.png"
+  },
+  {
+   "slot_key": "table_bordered_merged_header/D1/orig",
+   "category": "table_bordered_merged_header",
+   "source": "D1",
+   "variant": "orig",
+   "role": "dev_check",
+   "image_sha256": "1ddb599c0d1af6c1949bf6b1867ab54425d2306083b56b82faca65cfaee0655d",
+   "gt_sha256": "59c5d7d4cbaf61ad83c5920d3d026db50e6dff80ce921ae72164669c416a53a0",
+   "size": [
+    1000,
+    1400
+   ],
+   "image": "locked/dev/D1/images/table_bordered_merged_header__orig.png"
+  },
+  {
+   "slot_key": "table_bordered_merged_header/D1/pad_left_10pct",
+   "category": "table_bordered_merged_header",
+   "source": "D1",
+   "variant": "pad_left_10pct",
+   "role": "dev_check",
+   "image_sha256": "1ad032c8584f6a0e301021de7133616c29dc5f8aa3bcb39df9a4fba3c0e0c1c1",
+   "gt_sha256": "dc70bf281537f4b54b93952819f72bd471d703eb0e2bfae2180dc5d0e66c51c1",
+   "size": [
+    1100,
+    1400
+   ],
+   "image": "locked/dev/D1/images/table_bordered_merged_header__pad_left_10pct.png"
+  },
+  {
+   "slot_key": "text_image_formula/D1/orig",
+   "category": "text_image_formula",
+   "source": "D1",
+   "variant": "orig",
+   "role": "dev_check",
+   "image_sha256": "2a7318747b6caf76adff6fc1f3d7eade7fb973278d2442be22cd7bb1fdc94f44",
+   "gt_sha256": "3f0abe6d4e878432a7769ad647c4250295e7e3eb5e7324a60dccc70ae4935d45",
+   "size": [
+    1000,
+    1400
+   ],
+   "image": "locked/dev/D1/images/text_image_formula__orig.png"
+  },
+  {
+   "slot_key": "text_image_formula/D1/pad_left_10pct",
+   "category": "text_image_formula",
+   "source": "D1",
+   "variant": "pad_left_10pct",
+   "role": "dev_check",
+   "image_sha256": "b938879440c54b56f55eb1b41d117dadfd826230cf7eaa648c37e4a344808769",
+   "gt_sha256": "bb65654a09f4cd7665d8f5547b53619c2ec7dfc35196903b2f05395e928eff8a",
+   "size": [
+    1100,
+    1400
+   ],
+   "image": "locked/dev/D1/images/text_image_formula__pad_left_10pct.png"
+  },
+  {
+   "slot_key": "twocol_span_title/D1/orig",
+   "category": "twocol_span_title",
+   "source": "D1",
+   "variant": "orig",
+   "role": "dev_check",
+   "image_sha256": "e73e00f1c959cdabd4900f8fbc09c95140721f9a68e6a6a4cc33c28f33063a25",
+   "gt_sha256": "9b884f39dd4c29f300d09579e9ab5475c0d49eab5106137d44b21924fb511784",
+   "size": [
+    1000,
+    1400
+   ],
+   "image": "locked/dev/D1/images/twocol_span_title__orig.png"
+  },
+  {
+   "slot_key": "twocol_span_title/D1/pad_left_10pct",
+   "category": "twocol_span_title",
+   "source": "D1",
+   "variant": "pad_left_10pct",
+   "role": "dev_check",
+   "image_sha256": "e78fb09bd0176a276ff0948b03114e8ec45711f07826935959b2c7584415806c",
+   "gt_sha256": "3a9999d3239222d4bf5bed8e9bff74d5c74e39e53cd58cf75300a6b195534fca",
+   "size": [
+    1100,
+    1400
+   ],
+   "image": "locked/dev/D1/images/twocol_span_title__pad_left_10pct.png"
+  }
+ ]
+}

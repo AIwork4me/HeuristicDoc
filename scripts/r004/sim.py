@@ -722,7 +722,9 @@ def reference(doc, ordered, relations, boxes, cells):
 
     md = []
     ref_text = []
+    node_md = {}
     for n in doc.nodes:
+        node_md[n["id"]] = md_of(n)
         md.append(md_of(n))
         if n["type"] == "table":
             ref_text.append("\n".join(" | ".join(str(v) for v in (r["name"], r["visible"], r["qty"], r["unit"]))
@@ -743,6 +745,7 @@ def reference(doc, ordered, relations, boxes, cells):
         table_gt = t
     return {
         "markdown": "\n\n".join(m for m in md if m),
+        "node_md": node_md,
         "reference_text": "\n".join(ref_text),
         "nodes": nodes_gt, "reading_order": ordered, "order_relations": relations,
         "amounts": {k: v for k, v in doc.amounts.items()},
