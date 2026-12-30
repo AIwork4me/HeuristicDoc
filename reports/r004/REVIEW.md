@@ -158,7 +158,7 @@ recorded runs\r004\b1-check b1r4-6c8f3b9800 attempts 12 failures 0 refused 0 war
 # 受控平移 vs 真实加白：identical_after_img_normalisation true ×3（numeric/bordered/twocol），false ×3，语义 6/6 相同
 # 成本：total {unique_regions 70, confirmed_correct 70, logical_requests 68, http_attempts 68, retries 0, attributable_ms 7361.0, unattributable 0}；server {request_starts 68, image_encoded 59, full_cache_hits 9}
 # historical.json：verify_ok true，replay_ok true，model_calls 0；p004（真实双栏）P1_would_move 0；p005（旋转 90° 竖排）P1_would_move 34 / 34
-# results.json SHA-256 e90f450e2b6880aec459bb3bb805f867f84d2736923f870719ea7761441a903e（measured 4cca401 上生成）
+# results.json SHA-256 43be745f39f21c1e2d1be2deebdd6143cf34f82f0f258f00379256333ba7f13a（Git 规范化为 LF 后的提交 blob）（measured 4cca401 上生成）
 ```
 
 统计来源：smoke/dev/reserve 行来自 `manifest-*.json` 与 `qc-*.json`；采集行来自 run.json / pages.jsonl / seal.json；E0–E4 与成本来自 `check.json`；自造块来自 `selfmade-p1*.json`；公开页来自 `historical.json`；台账来自 SQLite 状态。原始轨迹、裁图、逐页预测与日志只留本机。
