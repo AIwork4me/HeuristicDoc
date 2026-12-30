@@ -1,9 +1,15 @@
 {
  "task": "R004",
- "schema": "hd.r004.results.v1",
+ "schema": "hd.r004.results.v2",
  "base_sha": "ef380710241c3aee7868676cbcc9687c2aba0cae",
- "measured_sha": "4cca401285531ff13ae51ce0bb483be1516b53f5",
+ "measured_sha": "e6d73682c24012ebe32c013557d2e82398fed6e6",
  "status": "PARTIAL",
+ "submission": {
+  "number": 2,
+  "supersedes_head": "e2b1a9089dce7349ff2789a4f0a4c317c886151f",
+  "kind": "offline re-check of the sealed capture; zero new model calls",
+  "scores_after_judge_change": "exploratory re-evaluation (the judge and GT changed after the first results; see versions)"
+ },
  "budget": {
   "prior_dev_attempts": 0,
   "new_dev_attempts": 12,
@@ -146,9 +152,12 @@
  "stages": {
   "p1_freeze": "bf1d7577fcaa2d22e1aa33e5734616e91bda7c71",
   "candidate_lock": "76a86aacda60d599a3308aab3a90577219605b71",
-  "measured": "4cca401285531ff13ae51ce0bb483be1516b53f5",
-  "git_head": "4cca401285531ff13ae51ce0bb483be1516b53f5",
-  "code_commits_since_base": 12
+  "capture": "4e753bf923cb8bb4c16c5afe668c6caa08c07a83",
+  "first_review_measured": "4cca401285531ff13ae51ce0bb483be1516b53f5",
+  "measured": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+  "git_head": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+  "code_commits_since_base": 15,
+  "commits_after_capture": 8
  },
  "environment": {
   "os": "Windows-10-10.0.26300-SP0",
@@ -711,7 +720,70 @@
      }
     }
    },
-   "pages_total": 24
+   "pages_total": 24,
+   "variants": {
+    "per_variant": {
+     "orig": {
+      "pages": 24,
+      "E0_ok": 22,
+      "E3_ok": 24,
+      "E0_inv": 21,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 0,
+      "E3_pages_with_missing": 0
+     },
+     "pad_left_10pct": {
+      "pages": 24,
+      "E0_ok": 22,
+      "E3_ok": 24,
+      "E0_inv": 21,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 0,
+      "E3_pages_with_missing": 0
+     },
+     "pad_right_10pct": {
+      "pages": 24,
+      "E0_ok": 22,
+      "E3_ok": 24,
+      "E0_inv": 21,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 0,
+      "E3_pages_with_missing": 0
+     },
+     "scale_75pct": {
+      "pages": 24,
+      "E0_ok": 22,
+      "E3_ok": 24,
+      "E0_inv": 21,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 0,
+      "E3_pages_with_missing": 0
+     },
+     "rotate_1.5deg": {
+      "pages": 24,
+      "E0_ok": 10,
+      "E3_ok": 12,
+      "E0_inv": 21,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 12,
+      "E3_pages_with_missing": 12
+     }
+    },
+    "buckets_E0_to_E3": {
+     "wrong_to_right": 10,
+     "right_to_wrong": 0,
+     "wrong_to_other_wrong": 0,
+     "unchanged": 110,
+     "unknown": 0,
+     "total": 120
+    },
+    "sources": [
+     "D2",
+     "D3"
+    ],
+    "rule": "P1",
+    "note": "boxes projected through each variant's forward map (scale / rotation give a cover box), same content, real assembly on the variant canvas; judge projects back with the variant inverse; a rotated cover box is larger than the original, so on the rotated variant some short blocks fall below IoU 0.5 and the page counts a missing node under E0 and E3 alike (a geometry limit of the self-made experiment, not a rule effect; real traces carry quads)"
+   }
   },
   "D4": {
    "schema": "hd.r004.selfmade.v1",
@@ -909,11 +981,136 @@
      }
     }
    },
-   "pages_total": 12
+   "pages_total": 12,
+   "variants": {
+    "per_variant": {
+     "orig": {
+      "pages": 12,
+      "E0_ok": 11,
+      "E3_ok": 12,
+      "E0_inv": 9,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 0,
+      "E3_pages_with_missing": 0
+     },
+     "pad_left_10pct": {
+      "pages": 12,
+      "E0_ok": 11,
+      "E3_ok": 12,
+      "E0_inv": 9,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 0,
+      "E3_pages_with_missing": 0
+     },
+     "pad_right_10pct": {
+      "pages": 12,
+      "E0_ok": 11,
+      "E3_ok": 12,
+      "E0_inv": 9,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 0,
+      "E3_pages_with_missing": 0
+     },
+     "scale_75pct": {
+      "pages": 12,
+      "E0_ok": 11,
+      "E3_ok": 12,
+      "E0_inv": 9,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 0,
+      "E3_pages_with_missing": 0
+     },
+     "rotate_1.5deg": {
+      "pages": 12,
+      "E0_ok": 5,
+      "E3_ok": 6,
+      "E0_inv": 9,
+      "E3_inv": 0,
+      "E0_pages_with_missing": 6,
+      "E3_pages_with_missing": 6
+     }
+    },
+    "buckets_E0_to_E3": {
+     "wrong_to_right": 5,
+     "right_to_wrong": 0,
+     "wrong_to_other_wrong": 0,
+     "unchanged": 55,
+     "unknown": 0,
+     "total": 60
+    },
+    "sources": [
+     "D4"
+    ],
+    "rule": "P1",
+    "note": "boxes projected through each variant's forward map (scale / rotation give a cover box), same content, real assembly on the variant canvas; judge projects back with the variant inverse; a rotated cover box is larger than the original, so on the rotated variant some short blocks fall below IoU 0.5 and the page counts a missing node under E0 and E3 alike (a geometry limit of the self-made experiment, not a rule effect; real traces carry quads)"
+   }
   }
  },
+ "selfmade_variants": {
+  "per_variant": {
+   "orig": {
+    "pages": 24,
+    "E0_ok": 22,
+    "E3_ok": 24,
+    "E0_inv": 21,
+    "E3_inv": 0,
+    "E0_pages_with_missing": 0,
+    "E3_pages_with_missing": 0
+   },
+   "pad_left_10pct": {
+    "pages": 24,
+    "E0_ok": 22,
+    "E3_ok": 24,
+    "E0_inv": 21,
+    "E3_inv": 0,
+    "E0_pages_with_missing": 0,
+    "E3_pages_with_missing": 0
+   },
+   "pad_right_10pct": {
+    "pages": 24,
+    "E0_ok": 22,
+    "E3_ok": 24,
+    "E0_inv": 21,
+    "E3_inv": 0,
+    "E0_pages_with_missing": 0,
+    "E3_pages_with_missing": 0
+   },
+   "scale_75pct": {
+    "pages": 24,
+    "E0_ok": 22,
+    "E3_ok": 24,
+    "E0_inv": 21,
+    "E3_inv": 0,
+    "E0_pages_with_missing": 0,
+    "E3_pages_with_missing": 0
+   },
+   "rotate_1.5deg": {
+    "pages": 24,
+    "E0_ok": 10,
+    "E3_ok": 12,
+    "E0_inv": 21,
+    "E3_inv": 0,
+    "E0_pages_with_missing": 12,
+    "E3_pages_with_missing": 12
+   }
+  },
+  "buckets_E0_to_E3": {
+   "wrong_to_right": 10,
+   "right_to_wrong": 0,
+   "wrong_to_other_wrong": 0,
+   "unchanged": 110,
+   "unknown": 0,
+   "total": 120
+  },
+  "sources": [
+   "D2",
+   "D3"
+  ],
+  "rule": "P1",
+  "note": "boxes projected through each variant's forward map (scale / rotation give a cover box), same content, real assembly on the variant canvas; judge projects back with the variant inverse; a rotated cover box is larger than the original, so on the rotated variant some short blocks fall below IoU 0.5 and the page counts a missing node under E0 and E3 alike (a geometry limit of the self-made experiment, not a rule effect; real traces carry quads)"
+ },
  "check": {
-  "schema": "hd.r004.check.v1",
+  "schema": "hd.r004.check.v2",
   "run_id": "b1r4-6c8f3b9800",
   "run_commit": "4e753bf923cb8bb4c16c5afe668c6caa08c07a83",
   "rule": "P1",
@@ -998,7 +1195,8 @@
       "raw_text_compared": 9
      },
      "moved": 0,
-     "pairs": 9
+     "pairs": 9,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -1016,7 +1214,8 @@
       "raw_text_identical": 9,
       "raw_text_compared": 9
      },
-     "replaced": 9
+     "replaced": 9,
+     "md_bytes_differ": false
     },
     "E3": {
      "all_correct": true,
@@ -1101,7 +1300,8 @@
       "raw_text_compared": 9
      },
      "moved": 0,
-     "pairs": 9
+     "pairs": 9,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -1119,7 +1319,8 @@
       "raw_text_identical": 9,
       "raw_text_compared": 9
      },
-     "replaced": 9
+     "replaced": 9,
+     "md_bytes_differ": true
     },
     "E3": {
      "all_correct": true,
@@ -1204,7 +1405,8 @@
       "raw_text_compared": 2
      },
      "moved": 0,
-     "pairs": 3
+     "pairs": 3,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": false,
@@ -1222,7 +1424,8 @@
       "raw_text_identical": 2,
       "raw_text_compared": 2
      },
-     "replaced": 2
+     "replaced": 2,
+     "md_bytes_differ": false
     },
     "E3": {
      "all_correct": false,
@@ -1307,7 +1510,8 @@
       "raw_text_compared": 2
      },
      "moved": 0,
-     "pairs": 3
+     "pairs": 3,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": false,
@@ -1325,7 +1529,8 @@
       "raw_text_identical": 2,
       "raw_text_compared": 2
      },
-     "replaced": 2
+     "replaced": 2,
+     "md_bytes_differ": false
     },
     "E3": {
      "all_correct": false,
@@ -1410,7 +1615,8 @@
       "raw_text_compared": 4
      },
      "moved": 0,
-     "pairs": 4
+     "pairs": 4,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -1428,7 +1634,8 @@
       "raw_text_identical": 4,
       "raw_text_compared": 4
      },
-     "replaced": 4
+     "replaced": 4,
+     "md_bytes_differ": true
     },
     "E3": {
      "all_correct": true,
@@ -1513,7 +1720,8 @@
       "raw_text_compared": 4
      },
      "moved": 0,
-     "pairs": 4
+     "pairs": 4,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -1531,7 +1739,8 @@
       "raw_text_identical": 4,
       "raw_text_compared": 4
      },
-     "replaced": 4
+     "replaced": 4,
+     "md_bytes_differ": true
     },
     "E3": {
      "all_correct": true,
@@ -1616,7 +1825,8 @@
       "raw_text_compared": 3
      },
      "moved": 0,
-     "pairs": 4
+     "pairs": 4,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -1634,7 +1844,8 @@
       "raw_text_identical": 3,
       "raw_text_compared": 3
      },
-     "replaced": 3
+     "replaced": 3,
+     "md_bytes_differ": false
     },
     "E3": {
      "all_correct": true,
@@ -1719,7 +1930,8 @@
       "raw_text_compared": 3
      },
      "moved": 0,
-     "pairs": 4
+     "pairs": 4,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -1737,7 +1949,8 @@
       "raw_text_identical": 3,
       "raw_text_compared": 3
      },
-     "replaced": 3
+     "replaced": 3,
+     "md_bytes_differ": false
     },
     "E3": {
      "all_correct": true,
@@ -1822,7 +2035,8 @@
       "raw_text_compared": 7
      },
      "moved": 0,
-     "pairs": 8
+     "pairs": 8,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -1840,7 +2054,8 @@
       "raw_text_identical": 6,
       "raw_text_compared": 7
      },
-     "replaced": 7
+     "replaced": 7,
+     "md_bytes_differ": true
     },
     "E3": {
      "all_correct": true,
@@ -1925,7 +2140,8 @@
       "raw_text_compared": 7
      },
      "moved": 0,
-     "pairs": 8
+     "pairs": 8,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -1943,7 +2159,8 @@
       "raw_text_identical": 6,
       "raw_text_compared": 7
      },
-     "replaced": 7
+     "replaced": 7,
+     "md_bytes_differ": true
     },
     "E3": {
      "all_correct": true,
@@ -2028,7 +2245,8 @@
       "raw_text_compared": 7
      },
      "moved": 0,
-     "pairs": 7
+     "pairs": 7,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -2046,7 +2264,8 @@
       "raw_text_identical": 7,
       "raw_text_compared": 7
      },
-     "replaced": 7
+     "replaced": 7,
+     "md_bytes_differ": true
     },
     "E3": {
      "all_correct": true,
@@ -2131,7 +2350,8 @@
       "raw_text_compared": 7
      },
      "moved": 0,
-     "pairs": 7
+     "pairs": 7,
+     "md_bytes_differ": false
     },
     "E2": {
      "all_correct": true,
@@ -2149,7 +2369,8 @@
       "raw_text_identical": 7,
       "raw_text_compared": 7
      },
-     "replaced": 7
+     "replaced": 7,
+     "md_bytes_differ": true
     },
     "E3": {
      "all_correct": true,
@@ -2649,6 +2870,7 @@
     "paragraph_title": {
      "unique_regions": 16,
      "confirmed_correct": 16,
+     "confirmed_wrong": 0,
      "unknown": 0,
      "logical_requests": 16,
      "http_attempts": 16,
@@ -2659,6 +2881,7 @@
     "text": {
      "unique_regions": 40,
      "confirmed_correct": 40,
+     "confirmed_wrong": 0,
      "unknown": 0,
      "logical_requests": 40,
      "http_attempts": 40,
@@ -2668,7 +2891,8 @@
     },
     "table": {
      "unique_regions": 4,
-     "confirmed_correct": 4,
+     "confirmed_correct": 2,
+     "confirmed_wrong": 2,
      "unknown": 0,
      "logical_requests": 4,
      "http_attempts": 4,
@@ -2679,6 +2903,7 @@
     "display_formula": {
      "unique_regions": 2,
      "confirmed_correct": 2,
+     "confirmed_wrong": 0,
      "unknown": 0,
      "logical_requests": 2,
      "http_attempts": 2,
@@ -2689,6 +2914,7 @@
     "formula_number": {
      "unique_regions": 2,
      "confirmed_correct": 2,
+     "confirmed_wrong": 0,
      "unknown": 0,
      "logical_requests": 2,
      "http_attempts": 2,
@@ -2699,6 +2925,7 @@
     "image": {
      "unique_regions": 2,
      "confirmed_correct": 2,
+     "confirmed_wrong": 0,
      "unknown": 0,
      "logical_requests": 0,
      "http_attempts": 0,
@@ -2709,6 +2936,7 @@
     "figure_title": {
      "unique_regions": 2,
      "confirmed_correct": 2,
+     "confirmed_wrong": 0,
      "unknown": 0,
      "logical_requests": 2,
      "http_attempts": 2,
@@ -2719,6 +2947,7 @@
     "other": {
      "unique_regions": 2,
      "confirmed_correct": 2,
+     "confirmed_wrong": 0,
      "unknown": 0,
      "logical_requests": 2,
      "http_attempts": 2,
@@ -2729,7 +2958,8 @@
    },
    "total": {
     "unique_regions": 70,
-    "confirmed_correct": 70,
+    "confirmed_correct": 68,
+    "confirmed_wrong": 2,
     "unknown": 0,
     "logical_requests": 68,
     "http_attempts": 68,
@@ -2845,7 +3075,8 @@
     "eval_ms_total": 3553.4
    },
    "post_processing_requests_saved": 0,
-   "note": "post-processing saves 0 model requests by construction: the rule permutes the parsed list after every request was made; 'confirmed_correct' counts judge-aligned blocks without text / key-field errors; 'unknown' counts regions the judge could not align"
+   "note": "post-processing saves 0 model requests by construction: the rule permutes the parsed list after every request was made; 'confirmed_correct' counts judge-aligned blocks whose own content check passed, 'confirmed_wrong' matched blocks whose check failed, 'unknown' regions the judge could not align",
+   "confirmed_correct": 68
   },
   "expensive_correct": [
    {
@@ -2859,30 +3090,6 @@
     ],
     "ms": 343.0,
     "chars": 12
-   },
-   {
-    "page": "p002",
-    "region": "r1",
-    "label": "table",
-    "crop_shape": [
-     197,
-     868,
-     3
-    ],
-    "ms": 297.0,
-    "chars": 297
-   },
-   {
-    "page": "p003",
-    "region": "r1",
-    "label": "table",
-    "crop_shape": [
-     197,
-     869,
-     3
-    ],
-    "ms": 297.0,
-    "chars": 297
    },
    {
     "page": "p007",
@@ -2907,9 +3114,1935 @@
     ],
     "ms": 265.0,
     "chars": 262
+   },
+   {
+    "page": "p004",
+    "region": "r1",
+    "label": "text",
+    "crop_shape": [
+     65,
+     863,
+     3
+    ],
+    "ms": 172.0,
+    "chars": 142
+   },
+   {
+    "page": "p004",
+    "region": "r2",
+    "label": "text",
+    "crop_shape": [
+     65,
+     862,
+     3
+    ],
+    "ms": 172.0,
+    "chars": 147
    }
   ],
   "confirmed_correct_total": 68,
+  "block_verdicts": {
+   "E0": {
+    "per_class": {
+     "caption": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "footnote": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "formula": {
+      "matched": 4,
+      "correct": 4,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "image": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "table": {
+      "matched": 4,
+      "correct": 2,
+      "wrong": 2,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "text": {
+      "matched": 40,
+      "correct": 40,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "title": {
+      "matched": 16,
+      "correct": 16,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     }
+    },
+    "total": {
+     "matched": 70,
+     "correct": 68,
+     "wrong": 2,
+     "missing": 0,
+     "extra": 0,
+     "n/a": 0,
+     "gt_nodes": 70,
+     "blocks": 70
+    },
+    "reasons": {
+     "table_topology": 2
+    }
+   },
+   "E1": {
+    "per_class": {
+     "caption": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "footnote": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "formula": {
+      "matched": 4,
+      "correct": 4,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "image": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "table": {
+      "matched": 4,
+      "correct": 2,
+      "wrong": 2,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "text": {
+      "matched": 40,
+      "correct": 40,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "title": {
+      "matched": 16,
+      "correct": 16,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     }
+    },
+    "total": {
+     "matched": 70,
+     "correct": 68,
+     "wrong": 2,
+     "missing": 0,
+     "extra": 0,
+     "n/a": 0,
+     "gt_nodes": 70,
+     "blocks": 70
+    },
+    "reasons": {
+     "table_topology": 2
+    }
+   },
+   "E2": {
+    "per_class": {
+     "caption": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "footnote": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "formula": {
+      "matched": 4,
+      "correct": 4,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "image": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "table": {
+      "matched": 4,
+      "correct": 2,
+      "wrong": 2,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "text": {
+      "matched": 40,
+      "correct": 40,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "title": {
+      "matched": 16,
+      "correct": 16,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     }
+    },
+    "total": {
+     "matched": 70,
+     "correct": 68,
+     "wrong": 2,
+     "missing": 0,
+     "extra": 0,
+     "n/a": 0,
+     "gt_nodes": 70,
+     "blocks": 70
+    },
+    "reasons": {
+     "table_topology": 2
+    }
+   },
+   "E3": {
+    "per_class": {
+     "caption": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "footnote": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "formula": {
+      "matched": 4,
+      "correct": 4,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "image": {
+      "matched": 2,
+      "correct": 2,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "table": {
+      "matched": 4,
+      "correct": 2,
+      "wrong": 2,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "text": {
+      "matched": 40,
+      "correct": 40,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     },
+     "title": {
+      "matched": 16,
+      "correct": 16,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "n/a": 0
+     }
+    },
+    "total": {
+     "matched": 70,
+     "correct": 68,
+     "wrong": 2,
+     "missing": 0,
+     "extra": 0,
+     "n/a": 0,
+     "gt_nodes": 70,
+     "blocks": 70
+    },
+    "reasons": {
+     "table_topology": 2
+    }
+   }
+  },
+  "key_fields": {
+   "E0": {
+    "per_type": {
+     "sign": {
+      "should": 8,
+      "correct": 8,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     },
+     "decimal": {
+      "should": 26,
+      "correct": 26,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     },
+     "value": {
+      "should": 80,
+      "correct": 72,
+      "wrong": 0,
+      "missing": 8,
+      "cannot": 0
+     },
+     "unit": {
+      "should": 60,
+      "correct": 52,
+      "wrong": 8,
+      "missing": 0,
+      "cannot": 0
+     },
+     "header": {
+      "should": 56,
+      "correct": 40,
+      "wrong": 16,
+      "missing": 0,
+      "cannot": 0
+     },
+     "sum": {
+      "should": 4,
+      "correct": 4,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     }
+    },
+    "false_additions": {
+     "cell": 10
+    }
+   },
+   "E1": {
+    "per_type": {
+     "sign": {
+      "should": 8,
+      "correct": 8,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     },
+     "decimal": {
+      "should": 26,
+      "correct": 26,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     },
+     "value": {
+      "should": 80,
+      "correct": 72,
+      "wrong": 0,
+      "missing": 8,
+      "cannot": 0
+     },
+     "unit": {
+      "should": 60,
+      "correct": 52,
+      "wrong": 8,
+      "missing": 0,
+      "cannot": 0
+     },
+     "header": {
+      "should": 56,
+      "correct": 40,
+      "wrong": 16,
+      "missing": 0,
+      "cannot": 0
+     },
+     "sum": {
+      "should": 4,
+      "correct": 4,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     }
+    },
+    "false_additions": {
+     "cell": 10
+    }
+   },
+   "E2": {
+    "per_type": {
+     "sign": {
+      "should": 8,
+      "correct": 8,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     },
+     "decimal": {
+      "should": 26,
+      "correct": 26,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     },
+     "value": {
+      "should": 80,
+      "correct": 72,
+      "wrong": 0,
+      "missing": 8,
+      "cannot": 0
+     },
+     "unit": {
+      "should": 60,
+      "correct": 52,
+      "wrong": 8,
+      "missing": 0,
+      "cannot": 0
+     },
+     "header": {
+      "should": 56,
+      "correct": 40,
+      "wrong": 16,
+      "missing": 0,
+      "cannot": 0
+     },
+     "sum": {
+      "should": 4,
+      "correct": 4,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     }
+    },
+    "false_additions": {
+     "cell": 10
+    }
+   },
+   "E3": {
+    "per_type": {
+     "sign": {
+      "should": 8,
+      "correct": 8,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     },
+     "decimal": {
+      "should": 26,
+      "correct": 26,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     },
+     "value": {
+      "should": 80,
+      "correct": 72,
+      "wrong": 0,
+      "missing": 8,
+      "cannot": 0
+     },
+     "unit": {
+      "should": 60,
+      "correct": 52,
+      "wrong": 8,
+      "missing": 0,
+      "cannot": 0
+     },
+     "header": {
+      "should": 56,
+      "correct": 40,
+      "wrong": 16,
+      "missing": 0,
+      "cannot": 0
+     },
+     "sum": {
+      "should": 4,
+      "correct": 4,
+      "wrong": 0,
+      "missing": 0,
+      "cannot": 0
+     }
+    },
+    "false_additions": {
+     "cell": 10
+    }
+   }
+  },
+  "cache_ledger": {
+   "by_class": {
+    "display_formula": {
+     "regions": 0,
+     "requests": 2,
+     "first_pass": 1,
+     "full_hit": 1,
+     "full_hit_proven": 1,
+     "prefix_reuse": 0,
+     "unknown": 0,
+     "ms_first_pass": 62.0,
+     "ms_full_hit": 31.0,
+     "block_ok": 2
+    },
+    "figure_title": {
+     "regions": 0,
+     "requests": 2,
+     "first_pass": 2,
+     "full_hit": 0,
+     "full_hit_proven": 0,
+     "prefix_reuse": 0,
+     "unknown": 0,
+     "ms_first_pass": 124.0,
+     "ms_full_hit": 0.0,
+     "block_ok": 2
+    },
+    "formula_number": {
+     "regions": 0,
+     "requests": 2,
+     "first_pass": 2,
+     "full_hit": 0,
+     "full_hit_proven": 0,
+     "prefix_reuse": 0,
+     "unknown": 0,
+     "ms_first_pass": 110.0,
+     "ms_full_hit": 0.0,
+     "block_ok": 2
+    },
+    "other": {
+     "regions": 0,
+     "requests": 2,
+     "first_pass": 2,
+     "full_hit": 0,
+     "full_hit_proven": 0,
+     "prefix_reuse": 0,
+     "unknown": 0,
+     "ms_first_pass": 234.0,
+     "ms_full_hit": 0.0,
+     "block_ok": 2
+    },
+    "paragraph_title": {
+     "regions": 0,
+     "requests": 16,
+     "first_pass": 11,
+     "full_hit": 5,
+     "full_hit_proven": 5,
+     "prefix_reuse": 0,
+     "unknown": 0,
+     "ms_first_pass": 1032.0,
+     "ms_full_hit": 156.0,
+     "block_ok": 16
+    },
+    "table": {
+     "regions": 0,
+     "requests": 4,
+     "first_pass": 4,
+     "full_hit": 0,
+     "full_hit_proven": 0,
+     "prefix_reuse": 0,
+     "unknown": 0,
+     "ms_first_pass": 1125.0,
+     "ms_full_hit": 0.0,
+     "block_ok": 2
+    },
+    "text": {
+     "regions": 0,
+     "requests": 40,
+     "first_pass": 37,
+     "full_hit": 3,
+     "full_hit_proven": 3,
+     "prefix_reuse": 0,
+     "unknown": 0,
+     "ms_first_pass": 4377.0,
+     "ms_full_hit": 110.0,
+     "block_ok": 40
+    }
+   },
+   "per_page": {
+    "p000": {
+     "requests": 9,
+     "first_pass": 9,
+     "full_hit": 0
+    },
+    "p001": {
+     "requests": 9,
+     "first_pass": 6,
+     "full_hit": 3
+    },
+    "p002": {
+     "requests": 3,
+     "first_pass": 3,
+     "full_hit": 0
+    },
+    "p003": {
+     "requests": 3,
+     "first_pass": 2,
+     "full_hit": 1
+    },
+    "p004": {
+     "requests": 4,
+     "first_pass": 4,
+     "full_hit": 0
+    },
+    "p005": {
+     "requests": 4,
+     "first_pass": 3,
+     "full_hit": 1
+    },
+    "p006": {
+     "requests": 4,
+     "first_pass": 4,
+     "full_hit": 0
+    },
+    "p007": {
+     "requests": 4,
+     "first_pass": 3,
+     "full_hit": 1
+    },
+    "p008": {
+     "requests": 7,
+     "first_pass": 7,
+     "full_hit": 0
+    },
+    "p009": {
+     "requests": 7,
+     "first_pass": 5,
+     "full_hit": 2
+    },
+    "p010": {
+     "requests": 7,
+     "first_pass": 7,
+     "full_hit": 0
+    },
+    "p011": {
+     "requests": 7,
+     "first_pass": 6,
+     "full_hit": 1
+    }
+   },
+   "totals": {
+    "client_requests": 68,
+    "server_tasks": 68,
+    "joined": 68,
+    "first_pass": 59,
+    "full_hit": 9,
+    "full_hit_proven": 9,
+    "prefix_reuse": 0,
+    "unknown": 0,
+    "same_image_earlier_not_hit": 0,
+    "ms_first_pass": 7064.0,
+    "ms_full_hit": 297.0,
+    "client_minus_server_ms_max": 21.900000000000006,
+    "client_minus_server_ms_min": -3.1000000000000014
+   },
+   "cache_type": "llama-server prompt cache (KV reuse of an identical prefix incl. image embeds; generation still runs; client-side the only cache is PaddleX's own image skip, not observed here)"
+  },
+  "table_divergence": [
+   {
+    "category": "numeric_right_aligned",
+    "variant": "orig",
+    "page": "p002",
+    "region": "r1",
+    "crop": {
+     "width": 868,
+     "height": 197,
+     "crop_shape_hwc": [
+      197,
+      868,
+      3
+     ],
+     "png_sha256": "c5c72588219d77506cbba790ebd9fb7e8088bc1c2efceb6be7081a37f101d77a",
+     "encoded_image_sha256": "a45efa8fadcdc706c2e334a073df9cf7bc0a78caa15e87029ce6299fc3f5dd32",
+     "box_in_original_coords": [
+      66,
+      142,
+      934,
+      339
+     ],
+     "gt_table_bbox": [
+      70,
+      136,
+      930,
+      336
+     ],
+     "text_cells_per_ink_row": {
+      "1": 1,
+      "4": 4
+     },
+     "rule_lines": 1,
+     "any_ink_on_crop_border": false,
+     "gt_text_cells": 20,
+     "gt_cells_with_ink_inside": 20,
+     "gt_cells_text_cut": 0,
+     "gt_cell_boxes_partly_outside": 0,
+     "qty_ink_x_range": [
+      599,
+      635
+     ],
+     "stage_ok": true
+    },
+    "request": {
+     "request_id": "q21",
+     "prompt": "Table Recognition:",
+     "completion_tokens": 93,
+     "prompt_tokens": 230,
+     "cached_tokens": 5
+    },
+    "raw_response": {
+     "sha256": "ad232dc22bc136ca0c623c7a44317c43ade4720689b9e17dfe4b75f63abd9328",
+     "n_rows": 5,
+     "n_cols": 5,
+     "row_widths": [
+      5,
+      5,
+      5,
+      5,
+      5
+     ],
+     "merged": [
+      [
+       0,
+       3,
+       2,
+       1
+      ]
+     ],
+     "empty_cells": [
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       4,
+       2
+      ]
+     ],
+     "tags": {
+      "<fcel>": 20,
+      "<lcel>": 1,
+      "<nl>": 5,
+      "<ecel>": 4
+     }
+    },
+    "conversion": {
+     "production_html_equals_independent_read": true
+    },
+    "final": {
+     "topology_expected": [
+      5,
+      4,
+      []
+     ],
+     "topology_got": [
+      5,
+      5,
+      [
+       [
+        0,
+        3,
+        2
+       ]
+      ]
+     ],
+     "qty_values_found_at_columns": {
+      "3": 4
+     },
+     "header_above_qty_positions": [
+      "单位"
+     ],
+     "expected_qty_header": "库存",
+     "gt_cell_texts_present": 20,
+     "gt_cells_with_text": 20,
+     "qty_cells_at_expected_position": 0,
+     "qty_cells_total": 4
+    },
+    "first_visible_divergence": "raw_response",
+    "cache": {
+     "class": "table",
+     "server_cached_tokens": 5,
+     "server_image_encoded": true,
+     "server_full_hit": false,
+     "reuses_request": null,
+     "ms": 297.0
+    }
+   },
+   {
+    "category": "numeric_right_aligned",
+    "variant": "pad_left_10pct",
+    "page": "p003",
+    "region": "r1",
+    "crop": {
+     "width": 869,
+     "height": 197,
+     "crop_shape_hwc": [
+      197,
+      869,
+      3
+     ],
+     "png_sha256": "c7b871e910c6b0151b8e09ffbb780eec8af47e95d52643edbeb13c0691cd4221",
+     "encoded_image_sha256": "3f8bebcbe4005825446313500836faaf0709f22ee4e74529cf95336ad6804845",
+     "box_in_original_coords": [
+      65.0,
+      142.0,
+      934.0,
+      339.0
+     ],
+     "gt_table_bbox": [
+      70,
+      136,
+      930,
+      336
+     ],
+     "text_cells_per_ink_row": {
+      "1": 1,
+      "4": 4
+     },
+     "rule_lines": 1,
+     "any_ink_on_crop_border": false,
+     "gt_text_cells": 20,
+     "gt_cells_with_ink_inside": 20,
+     "gt_cells_text_cut": 0,
+     "gt_cell_boxes_partly_outside": 0,
+     "qty_ink_x_range": [
+      600,
+      636
+     ],
+     "stage_ok": true
+    },
+    "request": {
+     "request_id": "q24",
+     "prompt": "Table Recognition:",
+     "completion_tokens": 93,
+     "prompt_tokens": 230,
+     "cached_tokens": 5
+    },
+    "raw_response": {
+     "sha256": "ad232dc22bc136ca0c623c7a44317c43ade4720689b9e17dfe4b75f63abd9328",
+     "n_rows": 5,
+     "n_cols": 5,
+     "row_widths": [
+      5,
+      5,
+      5,
+      5,
+      5
+     ],
+     "merged": [
+      [
+       0,
+       3,
+       2,
+       1
+      ]
+     ],
+     "empty_cells": [
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       4,
+       2
+      ]
+     ],
+     "tags": {
+      "<fcel>": 20,
+      "<lcel>": 1,
+      "<nl>": 5,
+      "<ecel>": 4
+     }
+    },
+    "conversion": {
+     "production_html_equals_independent_read": true
+    },
+    "final": {
+     "topology_expected": [
+      5,
+      4,
+      []
+     ],
+     "topology_got": [
+      5,
+      5,
+      [
+       [
+        0,
+        3,
+        2
+       ]
+      ]
+     ],
+     "qty_values_found_at_columns": {
+      "3": 4
+     },
+     "header_above_qty_positions": [
+      "单位"
+     ],
+     "expected_qty_header": "库存",
+     "gt_cell_texts_present": 20,
+     "gt_cells_with_text": 20,
+     "qty_cells_at_expected_position": 0,
+     "qty_cells_total": 4
+    },
+    "first_visible_divergence": "raw_response",
+    "cache": {
+     "class": "table",
+     "server_cached_tokens": 5,
+     "server_image_encoded": true,
+     "server_full_hit": false,
+     "reuses_request": null,
+     "ms": 297.0
+    }
+   },
+   {
+    "category": "table_bordered_merged_header",
+    "variant": "orig",
+    "page": "p006",
+    "region": "r2",
+    "crop": {
+     "width": 863,
+     "height": 201,
+     "crop_shape_hwc": [
+      201,
+      863,
+      3
+     ],
+     "png_sha256": "a83997ad88d17fb1fcc1fd3e978ee1616545f7db68aa14449f9c2ee14954954e",
+     "encoded_image_sha256": "6336914965c2dc39ad2791db9e44a724946f9d375b805ce68224252213be7b46",
+     "box_in_original_coords": [
+      69,
+      213,
+      932,
+      414
+     ],
+     "gt_table_bbox": [
+      70,
+      214,
+      930,
+      414
+     ],
+     "text_cells_per_ink_row": {
+      "1": 1
+     },
+     "rule_lines": 0,
+     "any_ink_on_crop_border": true,
+     "gt_text_cells": 18,
+     "gt_cells_with_ink_inside": 18,
+     "gt_cells_text_cut": 0,
+     "gt_cell_boxes_partly_outside": 0,
+     "qty_ink_x_range": null,
+     "stage_ok": true
+    },
+    "request": {
+     "request_id": "q34",
+     "prompt": "Table Recognition:",
+     "completion_tokens": 79,
+     "prompt_tokens": 230,
+     "cached_tokens": 5
+    },
+    "raw_response": {
+     "sha256": "9d501d6f34c0d3dd54592d58c5adfc32d7b6ad15e2d1dc96bd5606c78572e14e",
+     "n_rows": 5,
+     "n_cols": 4,
+     "row_widths": [
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "merged": [
+      [
+       0,
+       0,
+       2,
+       1
+      ],
+      [
+       0,
+       2,
+       2,
+       1
+      ]
+     ],
+     "empty_cells": [],
+     "tags": {
+      "<fcel>": 18,
+      "<lcel>": 2,
+      "<nl>": 5
+     }
+    },
+    "conversion": {
+     "production_html_equals_independent_read": true
+    },
+    "final": {
+     "topology_expected": [
+      5,
+      4,
+      [
+       [
+        0,
+        0,
+        2
+       ],
+       [
+        0,
+        2,
+        2
+       ]
+      ]
+     ],
+     "topology_got": [
+      5,
+      4,
+      [
+       [
+        0,
+        0,
+        2
+       ],
+       [
+        0,
+        2,
+        2
+       ]
+      ]
+     ],
+     "qty_values_found_at_columns": {
+      "2": 3
+     },
+     "header_above_qty_positions": [
+      "数量"
+     ],
+     "expected_qty_header": "数量",
+     "gt_cell_texts_present": 18,
+     "gt_cells_with_text": 18,
+     "qty_cells_at_expected_position": 3,
+     "qty_cells_total": 3
+    },
+    "first_visible_divergence": "none",
+    "cache": {
+     "class": "table",
+     "server_cached_tokens": 5,
+     "server_image_encoded": true,
+     "server_full_hit": false,
+     "reuses_request": null,
+     "ms": 265.0
+    }
+   },
+   {
+    "category": "table_bordered_merged_header",
+    "variant": "pad_left_10pct",
+    "page": "p007",
+    "region": "r2",
+    "crop": {
+     "width": 863,
+     "height": 202,
+     "crop_shape_hwc": [
+      202,
+      863,
+      3
+     ],
+     "png_sha256": "68be032746c1168143946258cd5f5ea280cba0c16b3ab6b79b96162dd5a758e4",
+     "encoded_image_sha256": "1053c3a8cdfae3a9a7cf4ea6282988d9fa9c333907a3c46cedfde80f91fa7071",
+     "box_in_original_coords": [
+      69.0,
+      212.0,
+      932.0,
+      414.0
+     ],
+     "gt_table_bbox": [
+      70,
+      214,
+      930,
+      414
+     ],
+     "text_cells_per_ink_row": {
+      "1": 1
+     },
+     "rule_lines": 0,
+     "any_ink_on_crop_border": true,
+     "gt_text_cells": 18,
+     "gt_cells_with_ink_inside": 18,
+     "gt_cells_text_cut": 0,
+     "gt_cell_boxes_partly_outside": 0,
+     "qty_ink_x_range": null,
+     "stage_ok": true
+    },
+    "request": {
+     "request_id": "q38",
+     "prompt": "Table Recognition:",
+     "completion_tokens": 79,
+     "prompt_tokens": 230,
+     "cached_tokens": 5
+    },
+    "raw_response": {
+     "sha256": "9d501d6f34c0d3dd54592d58c5adfc32d7b6ad15e2d1dc96bd5606c78572e14e",
+     "n_rows": 5,
+     "n_cols": 4,
+     "row_widths": [
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "merged": [
+      [
+       0,
+       0,
+       2,
+       1
+      ],
+      [
+       0,
+       2,
+       2,
+       1
+      ]
+     ],
+     "empty_cells": [],
+     "tags": {
+      "<fcel>": 18,
+      "<lcel>": 2,
+      "<nl>": 5
+     }
+    },
+    "conversion": {
+     "production_html_equals_independent_read": true
+    },
+    "final": {
+     "topology_expected": [
+      5,
+      4,
+      [
+       [
+        0,
+        0,
+        2
+       ],
+       [
+        0,
+        2,
+        2
+       ]
+      ]
+     ],
+     "topology_got": [
+      5,
+      4,
+      [
+       [
+        0,
+        0,
+        2
+       ],
+       [
+        0,
+        2,
+        2
+       ]
+      ]
+     ],
+     "qty_values_found_at_columns": {
+      "2": 3
+     },
+     "header_above_qty_positions": [
+      "数量"
+     ],
+     "expected_qty_header": "数量",
+     "gt_cell_texts_present": 18,
+     "gt_cells_with_text": 18,
+     "qty_cells_at_expected_position": 3,
+     "qty_cells_total": 3
+    },
+    "first_visible_divergence": "none",
+    "cache": {
+     "class": "table",
+     "server_cached_tokens": 5,
+     "server_image_encoded": true,
+     "server_full_hit": false,
+     "reuses_request": null,
+     "ms": 266.0
+    }
+   }
+  ],
+  "time_budget": {
+   "per_page": {
+    "p000": {
+     "load_ms": 0.0,
+     "layout_ms": 2063.0,
+     "select_crop_encode_ms": 625.0,
+     "requests_first_pass_ms": 969.0,
+     "requests_full_hit_ms": 0.0,
+     "between_requests_ms": 15.0,
+     "post_ms": 47.0,
+     "event_window_ms": 3719.0,
+     "page_ms": 3732.0504,
+     "residual_ms": 13.1
+    },
+    "p001": {
+     "load_ms": 16.0,
+     "layout_ms": 1656.0,
+     "select_crop_encode_ms": 453.0,
+     "requests_first_pass_ms": 407.0,
+     "requests_full_hit_ms": 110.0,
+     "between_requests_ms": 62.0,
+     "post_ms": 31.0,
+     "event_window_ms": 2735.0,
+     "page_ms": 2727.8832,
+     "residual_ms": -7.1
+    },
+    "p002": {
+     "load_ms": 0.0,
+     "layout_ms": 1610.0,
+     "select_crop_encode_ms": 469.0,
+     "requests_first_pass_ms": 500.0,
+     "requests_full_hit_ms": 0.0,
+     "between_requests_ms": 0.0,
+     "post_ms": 46.0,
+     "event_window_ms": 2625.0,
+     "page_ms": 2629.1548,
+     "residual_ms": 4.2
+    },
+    "p003": {
+     "load_ms": 0.0,
+     "layout_ms": 1562.0,
+     "select_crop_encode_ms": 516.0,
+     "requests_first_pass_ms": 406.0,
+     "requests_full_hit_ms": 31.0,
+     "between_requests_ms": 0.0,
+     "post_ms": 16.0,
+     "event_window_ms": 2531.0,
+     "page_ms": 2541.1945,
+     "residual_ms": 10.2
+    },
+    "p004": {
+     "load_ms": 0.0,
+     "layout_ms": 1547.0,
+     "select_crop_encode_ms": 516.0,
+     "requests_first_pass_ms": 578.0,
+     "requests_full_hit_ms": 0.0,
+     "between_requests_ms": 15.0,
+     "post_ms": 32.0,
+     "event_window_ms": 2688.0,
+     "page_ms": 2706.6387,
+     "residual_ms": 18.6
+    },
+    "p005": {
+     "load_ms": 0.0,
+     "layout_ms": 1594.0,
+     "select_crop_encode_ms": 468.0,
+     "requests_first_pass_ms": 484.0,
+     "requests_full_hit_ms": 32.0,
+     "between_requests_ms": 16.0,
+     "post_ms": 31.0,
+     "event_window_ms": 2625.0,
+     "page_ms": 2630.5207,
+     "residual_ms": 5.5
+    },
+    "p006": {
+     "load_ms": 0.0,
+     "layout_ms": 1547.0,
+     "select_crop_encode_ms": 531.0,
+     "requests_first_pass_ms": 625.0,
+     "requests_full_hit_ms": 0.0,
+     "between_requests_ms": 0.0,
+     "post_ms": 32.0,
+     "event_window_ms": 2735.0,
+     "page_ms": 2744.8478,
+     "residual_ms": 9.8
+    },
+    "p007": {
+     "load_ms": 0.0,
+     "layout_ms": 1562.0,
+     "select_crop_encode_ms": 516.0,
+     "requests_first_pass_ms": 548.0,
+     "requests_full_hit_ms": 31.0,
+     "between_requests_ms": 15.0,
+     "post_ms": 15.0,
+     "event_window_ms": 2687.0,
+     "page_ms": 2698.1277,
+     "residual_ms": 11.1
+    },
+    "p008": {
+     "load_ms": 0.0,
+     "layout_ms": 1593.0,
+     "select_crop_encode_ms": 516.0,
+     "requests_first_pass_ms": 609.0,
+     "requests_full_hit_ms": 0.0,
+     "between_requests_ms": 63.0,
+     "post_ms": 47.0,
+     "event_window_ms": 2828.0,
+     "page_ms": 2840.477,
+     "residual_ms": 12.5
+    },
+    "p009": {
+     "load_ms": 0.0,
+     "layout_ms": 1578.0,
+     "select_crop_encode_ms": 500.0,
+     "requests_first_pass_ms": 484.0,
+     "requests_full_hit_ms": 62.0,
+     "between_requests_ms": 32.0,
+     "post_ms": 47.0,
+     "event_window_ms": 2703.0,
+     "page_ms": 2711.941,
+     "residual_ms": 8.9
+    },
+    "p010": {
+     "load_ms": 15.0,
+     "layout_ms": 1610.0,
+     "select_crop_encode_ms": 484.0,
+     "requests_first_pass_ms": 767.0,
+     "requests_full_hit_ms": 0.0,
+     "between_requests_ms": 30.0,
+     "post_ms": 47.0,
+     "event_window_ms": 2953.0,
+     "page_ms": 2948.4926,
+     "residual_ms": -4.5
+    },
+    "p011": {
+     "load_ms": 16.0,
+     "layout_ms": 1594.0,
+     "select_crop_encode_ms": 500.0,
+     "requests_first_pass_ms": 687.0,
+     "requests_full_hit_ms": 31.0,
+     "between_requests_ms": 32.0,
+     "post_ms": 31.0,
+     "event_window_ms": 2891.0,
+     "page_ms": 2886.1785,
+     "residual_ms": -4.8
+    }
+   },
+   "sums": {
+    "load_ms": 47.0,
+    "layout_ms": 19516.0,
+    "select_crop_encode_ms": 6094.0,
+    "requests_first_pass_ms": 7064.0,
+    "requests_full_hit_ms": 297.0,
+    "between_requests_ms": 280.0,
+    "post_ms": 422.0,
+    "event_window_ms": 33720.0,
+    "page_ms": 33797.5,
+    "residual_ms": 77.5
+   },
+   "between_pages_ms": [
+    15.0,
+    15.0,
+    32.0,
+    31.0,
+    31.0,
+    31.0,
+    31.0,
+    32.0,
+    31.0,
+    16.0,
+    15.0
+   ],
+   "between_pages_sum_ms": 280.0,
+   "processing_window_first_input_to_last_terminal_ms": 34000.0,
+   "page_time_sum_ms": 33797.5,
+   "non_request_ms": 26436.5,
+   "non_request_decomposed_ms": 26436.5,
+   "batch_wall_clock_s": null,
+   "batch_wall_clock_note": "not recorded by the capture driver; only the per-page sums, the perf_counter milestones and the event-clock window are on record",
+   "milestones": {
+    "origin": "time.perf_counter() taken before the server process starts (capture.py: `start`); all three values are cumulative from this origin",
+    "server_ready_s": 2.1078771999455057,
+    "pipeline_ready_s_cumulative": 6.839029699971434,
+    "cold_first_output_s_cumulative": 10.659478499961551,
+    "segment_server_start_to_ready_s": 2.108,
+    "segment_pipeline_build_s": 4.731,
+    "segment_first_page_incl_ledger_s": 3.82,
+    "first_page_ms_boundary": 3732.0504,
+    "first_page_outside_boundary_ms": 88.4,
+    "outside_boundary_content": "ledger.reserve + ledger.settle + bookkeeping between the pipeline-ready mark and the first-output mark (code reading; not instrumented further)",
+    "sum_of_milestones_wrong_formula_s": 12.68
+   },
+   "clocks": {
+    "event_clock": "time.monotonic_ns() of the R003 recorder = GetTickCount64 on this host, resolution 15.625 ms (time.get_clock_info('monotonic'))",
+    "page_clock": "time.perf_counter_ns() in attempt(): sub-millisecond (pages.jsonl ms)",
+    "quantisation": "every event interval is a multiple of ~15.6 ms (15/16/31/32/62/63 ms); one request window carries ±15.6 ms, a stage boundary ±15.6 ms; the sums over 12 pages / 68 windows average down to a few ms; the residual row is this quantisation, not work"
+   }
+  },
+  "white_border": {
+   "per_source": [
+    {
+     "category": "dialogue",
+     "O_vs_T": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": null
+     },
+     "O_vs_W": {
+      "raw_identical": false,
+      "normalised_identical": false,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": 4
+     },
+     "T_vs_W": {
+      "raw_identical": false,
+      "normalised_identical": false,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": 4
+     }
+    },
+    {
+     "category": "numeric_right_aligned",
+     "O_vs_T": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": false,
+      "first_differing_line": null
+     },
+     "O_vs_W": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": false,
+      "first_differing_line": null
+     },
+     "T_vs_W": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": false,
+      "first_differing_line": null
+     }
+    },
+    {
+     "category": "single_column",
+     "O_vs_T": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": null
+     },
+     "O_vs_W": {
+      "raw_identical": false,
+      "normalised_identical": false,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": 2
+     },
+     "T_vs_W": {
+      "raw_identical": false,
+      "normalised_identical": false,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": 2
+     }
+    },
+    {
+     "category": "table_bordered_merged_header",
+     "O_vs_T": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": null
+     },
+     "O_vs_W": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": null
+     },
+     "T_vs_W": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": null
+     }
+    },
+    {
+     "category": "text_image_formula",
+     "O_vs_T": {
+      "raw_identical": false,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": 4
+     },
+     "O_vs_W": {
+      "raw_identical": false,
+      "normalised_identical": false,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": 4
+     },
+     "T_vs_W": {
+      "raw_identical": false,
+      "normalised_identical": false,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": 4
+     }
+    },
+    {
+     "category": "twocol_span_title",
+     "O_vs_T": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": null
+     },
+     "O_vs_W": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": null
+     },
+     "T_vs_W": {
+      "raw_identical": true,
+      "normalised_identical": true,
+      "semantic_equivalent": true,
+      "both_correct": true,
+      "first_differing_line": null
+     }
+    }
+   ],
+   "summary": {
+    "O_vs_T": {
+     "raw_identical": 5,
+     "normalised_identical": 6,
+     "semantic_equivalent": 6,
+     "both_correct": 5,
+     "pairs": 6
+    },
+    "O_vs_W": {
+     "raw_identical": 3,
+     "normalised_identical": 3,
+     "semantic_equivalent": 6,
+     "both_correct": 5,
+     "pairs": 6
+    },
+    "T_vs_W": {
+     "raw_identical": 3,
+     "normalised_identical": 3,
+     "semantic_equivalent": 6,
+     "both_correct": 5,
+     "pairs": 6
+    }
+   },
+   "O_T_W": "O = original page Markdown; W = real left +10 % white page Markdown (same source); T = the original's record with boxes shifted by the same 100 px and the canvas widened, pixels unchanged, re-sealed and replayed (A)"
+  },
+  "raw_differences": {
+   "rows": [
+    {
+     "page": "p001",
+     "node": "n02",
+     "type": "utterance",
+     "class": "whitespace",
+     "semantic_equal": true
+    },
+    {
+     "page": "p004",
+     "node": "n01",
+     "type": "para",
+     "class": "inline_math_markup",
+     "semantic_equal": true
+    },
+    {
+     "page": "p004",
+     "node": "n02",
+     "type": "para",
+     "class": "fullwidth_or_minus",
+     "semantic_equal": true
+    },
+    {
+     "page": "p004",
+     "node": "n03",
+     "type": "para",
+     "class": "fullwidth_or_minus",
+     "semantic_equal": true
+    },
+    {
+     "page": "p005",
+     "node": "n01",
+     "type": "para",
+     "class": "inline_math_markup",
+     "semantic_equal": true
+    },
+    {
+     "page": "p005",
+     "node": "n02",
+     "type": "para",
+     "class": "fullwidth_or_minus",
+     "semantic_equal": true
+    },
+    {
+     "page": "p005",
+     "node": "n03",
+     "type": "para",
+     "class": "fullwidth_or_minus",
+     "semantic_equal": true
+    },
+    {
+     "page": "p008",
+     "node": "n03",
+     "type": "caption",
+     "class": "whitespace",
+     "semantic_equal": true
+    },
+    {
+     "page": "p008",
+     "node": "n04",
+     "type": "formula",
+     "class": "formula_stand_in",
+     "semantic_equal": true
+    },
+    {
+     "page": "p009",
+     "node": "n03",
+     "type": "caption",
+     "class": "whitespace",
+     "semantic_equal": true
+    },
+    {
+     "page": "p009",
+     "node": "n04",
+     "type": "formula",
+     "class": "formula_stand_in",
+     "semantic_equal": true
+    },
+    {
+     "page": "p010",
+     "node": "n02",
+     "type": "para",
+     "class": "whitespace",
+     "semantic_equal": true
+    },
+    {
+     "page": "p010",
+     "node": "n03",
+     "type": "para",
+     "class": "inline_math_markup",
+     "semantic_equal": true
+    },
+    {
+     "page": "p010",
+     "node": "n04",
+     "type": "subtitle",
+     "class": "fullwidth_or_minus",
+     "semantic_equal": true
+    },
+    {
+     "page": "p010",
+     "node": "n05",
+     "type": "para",
+     "class": "inline_math_markup",
+     "semantic_equal": true
+    },
+    {
+     "page": "p010",
+     "node": "n06",
+     "type": "para",
+     "class": "whitespace",
+     "semantic_equal": true
+    },
+    {
+     "page": "p011",
+     "node": "n02",
+     "type": "para",
+     "class": "whitespace",
+     "semantic_equal": true
+    },
+    {
+     "page": "p011",
+     "node": "n03",
+     "type": "para",
+     "class": "inline_math_markup",
+     "semantic_equal": true
+    },
+    {
+     "page": "p011",
+     "node": "n04",
+     "type": "subtitle",
+     "class": "fullwidth_or_minus",
+     "semantic_equal": true
+    },
+    {
+     "page": "p011",
+     "node": "n05",
+     "type": "para",
+     "class": "inline_math_markup",
+     "semantic_equal": true
+    },
+    {
+     "page": "p011",
+     "node": "n06",
+     "type": "para",
+     "class": "whitespace",
+     "semantic_equal": true
+    }
+   ],
+   "counts": {
+    "formula_stand_in": 2,
+    "fullwidth_or_minus": 6,
+    "inline_math_markup": 6,
+    "whitespace": 7
+   },
+   "total": 21
+  },
+  "text_slice": {
+   "pre_0_9b": {
+    "single_line": {
+     "requests": 20,
+     "confirmed_correct": 20,
+     "wrong": 0,
+     "ms": 1534.0,
+     "full_hits": 3
+    },
+    "multi_line": {
+     "requests": 20,
+     "confirmed_correct": 20,
+     "wrong": 0,
+     "ms": 2953.0,
+     "full_hits": 0
+    },
+    "full_hit": {
+     "requests": 3,
+     "confirmed_correct": 3,
+     "wrong": 0,
+     "ms": 110.0,
+     "full_hits": 3
+    },
+    "first_pass": {
+     "requests": 37,
+     "confirmed_correct": 37,
+     "wrong": 0,
+     "ms": 4377.0,
+     "full_hits": 0
+    }
+   },
+   "post_hoc": {
+    "plain_text": {
+     "requests": 12,
+     "confirmed_correct": 12,
+     "wrong": 0,
+     "ms": 705.0,
+     "full_hits": 3
+    },
+    "digits_or_units": {
+     "requests": 28,
+     "confirmed_correct": 28,
+     "wrong": 0,
+     "ms": 3782.0,
+     "full_hits": 0
+    },
+    "digits": {
+     "requests": 28,
+     "confirmed_correct": 28,
+     "wrong": 0,
+     "ms": 3782.0,
+     "full_hits": 0
+    },
+    "unit_or_symbol": {
+     "requests": 22,
+     "confirmed_correct": 22,
+     "wrong": 0,
+     "ms": 3079.0,
+     "full_hits": 0
+    }
+   },
+   "note": "pre-0.9B features are visible before the call (label, crop shape, ink); the content class needs the recognition result and is a post-hoc slice only"
+  },
+  "traceability": {
+   "capture_commit": "4e753bf923cb8bb4c16c5afe668c6caa08c07a83",
+   "head": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+   "commits_after_capture": [
+    {
+     "sha": "8e903f1f108dc4a9338e488c9564cf2abe01b1b2",
+     "subject": "Fix the E1 judge helper on real traces (free variable in the sort key; moved-block count now compares lists directly): judge code only, found when the sealed capture was first judged; no inference path touched and no new model call",
+     "files": [
+      "scripts/r004/experiments.py"
+     ]
+    },
+    {
+     "sha": "88356b6984ff4682687197a0c3e1c6d6f50ca78a",
+     "subject": "Match E2 on the A bundle and apply the text replacement through the B bundle (parsed blocks are invisible in B by design): judge code only, found while judging the sealed capture; no inference path touched, no new model call",
+     "files": [
+      "scripts/r004/check.py",
+      "scripts/r004/experiments.py"
+     ]
+    },
+    {
+     "sha": "d0f80adc73be0d696654d2d047005a98e4c46fd8",
+     "subject": "Ground truth boxes are the actual render (ink) boxes, with the layout cell kept as cell_bbox: the simulator had given every node its full cell width, so short texts (titles, speaker labels) could never align with a detector's tight box and were counted as missing; tightness added to QC and tests; image pixels byte-identical (120/120 dev, 12/12 locked), self-made buckets unchanged",
+     "files": [
+      "scripts/r004/__main__.py",
+      "scripts/r004/judge.py",
+      "scripts/r004/sim.py",
+      "tests/test_r004_judge.py",
+      "tests/test_r004_rules.py"
+     ]
+    },
+    {
+     "sha": "dbf4e2a9b0e5dd57b90860af695a6758f9c65ca0",
+     "subject": "Judge fixes found on the sealed capture: Unicode minus counts as a sign (a dropped − could have been missed by the key-field check), inline-math and unit-spacing representation normalised with raw byte equality reported separately, vision_footnote ≡ footnote, dev dialogue speaker labels get tight boxes, E1 re-orders only ordered nodes; all locked as tests; pixels unchanged (12/12)",
+     "files": [
+      "scripts/r004/experiments.py",
+      "scripts/r004/judge.py",
+      "scripts/r004/sim.py",
+      "tests/test_r004_judge.py"
+     ]
+    },
+    {
+     "sha": "4cca401285531ff13ae51ce0bb483be1516b53f5",
+     "subject": "Keep counts, buckets, E4, shift and cost in results.json but drop per-page expected/got values and error detail (no per-page prediction or ground-truth text in the published summary)",
+     "files": [
+      "scripts/r004/summarize.py"
+     ]
+    },
+    {
+     "sha": "15a1215124696f7881be0bfb501386319130d36f",
+     "subject": "Record the R004 review and de-identified results: PARTIAL, HOLD; 12 of 12 ledger-gated dev attempts, zero official / reserve / warm-up / smoke; P1 moves 0 blocks on every real check page (synthetic-only gain, retracted); the one real error is borderless numeric-table topology; 0.9B cost by region class",
+     "files": [
+      "reports/r004/REVIEW.md",
+      "reports/r004/results.json"
+     ]
+    },
+    {
+     "sha": "e2b1a9089dce7349ff2789a4f0a4c317c886151f",
+     "subject": "Cite the committed (LF-normalised) results.json digest in the review",
+     "files": [
+      "reports/r004/REVIEW.md"
+     ]
+    },
+    {
+     "sha": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+     "subject": "Second-round offline re-check of the sealed capture (zero new model calls): block verdicts separate matched from correct (70 matched = 68 correct + 2 wrong tables; a matched table with a wrong header is never \"correct\"), per-item key fields from the real annotations (sign 8/8, decimal 26/26, value 72/80, unit 52/60, header binding 40/56, sum 4/4), the first visible table divergence read crop pixels -> raw OTSL -> conversion -> final with an independent OTSL reader (raw response on both borderless pages, none on the bordered; conversion faithful), a per-request cache ledger joined to the server log (9/9 full prompt-cache hits proven by an identical earlier crop digest: text 3, paragraph_title 5, display_formula 1; the first report said 0 per class), the page-time budget on the event clock (GetTickCount64, 15.6 ms; layout 19,516 ms of 33,798), the judge at three commits with its own regenerated GT (candidate lock 0/12 and 36/70 matched, E1 NameError, E2 TypeError; first review = revised 10/12; representation normalisation switched off 6/12), the O/T/W white-border comparison, the five-variant self-made experiment, the amount parser fix (four-digit numbers were split and a leading minus attached to the wrong digits; no verdict depended on it) and the ledger protection matrix incl. the lost -> re-init -> no-reconcile gap; Markdown report tables generated from results.json and locked by a test",
+     "files": [
+      "scripts/r004/__main__.py",
+      "scripts/r004/check.py",
+      "scripts/r004/cost.py",
+      "scripts/r004/experiments.py",
+      "scripts/r004/judge.py",
+      "scripts/r004/report.py",
+      "scripts/r004/revise.py",
+      "scripts/r004/summarize.py",
+      "scripts/r004/testrun.py",
+      "scripts/r004/versions.py",
+      "tests/test_r004_revise.py"
+     ]
+    }
+   ],
+   "count": 8,
+   "capture_paths": [
+    "scripts/r004/capture.py",
+    "scripts/r003",
+    "scripts/r002_baseline.py",
+    "scripts/r002_memory.py",
+    "scripts/r004/rules.py",
+    "scripts/r004/ledger.py",
+    "config/r004/slots.json",
+    "config/r004/prereg.json",
+    "config/r004/candidate.json",
+    "config/r004/assembly_template.json",
+    "prompts"
+   ],
+   "capture_paths_diff_stat": "(empty)",
+   "capture_path_untouched": true
+  },
+  "E1_E2_downstream": {
+   "E1": {
+    "pages_md_bytes_differ_from_live": 0,
+    "moved": 0
+   },
+   "E2": {
+    "pages_md_bytes_differ_from_live": 7,
+    "replaced": 64
+   }
+  },
   "img_normalisation": "pre-declared: img file-name coordinates and width % are geometry-derived and normalised before any byte comparison; tags are never deleted"
  },
  "historical": {
@@ -2999,5 +5132,724 @@
   ],
   "note": "no GT: these are differences and geometric descriptions, not accuracy"
  },
- "disclosure": "Judge and ground-truth bookkeeping were corrected in three commits after the capture (GT boxes were cell-wide instead of ink boxes; Unicode minus not counted as a sign; inline-math/unit spacing treated as text errors; vision_footnote class; E1/E2 helper bugs). The capture itself ran once at 4e753bf on a clean tree; pixels of all 12 locked check pages are byte-identical before and after every correction; the inference path (capture driver, R003 adapters, R002 server/sampler, rules, ledger, prereg, candidate, slots) is unchanged since 4e753bf; no model call was added. The reserve family was generated and quality-checked by the same executing agent (internal self-check, not a blind test). No independent pixel reference was written for the public pages before their predictions had been seen; only differences are reported for them."
+ "versions": {
+  "versions": {
+   "candidate_lock": {
+    "commit": "76a86aacda60d599a3308aab3a90577219605b71",
+    "gt_binding": {
+     "pages": 12,
+     "image_sha_matches_capture": 12
+    },
+    "summary": {
+     "E0": {
+      "pages": 12,
+      "all_correct": 0,
+      "matched": 36,
+      "missing": 34,
+      "extra": 34,
+      "text": 6,
+      "key_field": 10,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 0,
+      "raw_text_compared": 0,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": null,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E1": {
+      "pages": 0,
+      "all_correct": 0,
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 0,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 0,
+      "raw_text_compared": 0,
+      "helper_errors": 12,
+      "helper_error_stages": [
+       "E1"
+      ],
+      "helper_error_kinds": [
+       "NameError"
+      ],
+      "moved": null,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E2": {
+      "pages": 0,
+      "all_correct": 0,
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 0,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 0,
+      "raw_text_compared": 0,
+      "helper_errors": 12,
+      "helper_error_stages": [
+       "E2"
+      ],
+      "helper_error_kinds": [
+       "TypeError"
+      ],
+      "moved": null,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E3": {
+      "pages": 12,
+      "all_correct": 0,
+      "matched": 36,
+      "missing": 34,
+      "extra": 34,
+      "text": 6,
+      "key_field": 10,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 0,
+      "raw_text_compared": 0,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": 0,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E0_flips_vs_revised": [
+      {
+       "page": "dialogue__orig",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "dialogue__pad_left_10pct",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "single_column__orig",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "single_column__pad_left_10pct",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "table_bordered_merged_header__orig",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "table_bordered_merged_header__pad_left_10pct",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "text_image_formula__orig",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "text_image_formula__pad_left_10pct",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "twocol_span_title__orig",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "twocol_span_title__pad_left_10pct",
+       "this": false,
+       "revised": true
+      }
+     ]
+    }
+   },
+   "first_review": {
+    "commit": "4cca401285531ff13ae51ce0bb483be1516b53f5",
+    "gt_binding": {
+     "pages": 12,
+     "image_sha_matches_capture": 12
+    },
+    "summary": {
+     "E0": {
+      "pages": 12,
+      "all_correct": 10,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 43,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": null,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E1": {
+      "pages": 12,
+      "all_correct": 10,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 43,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": 0,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E2": {
+      "pages": 12,
+      "all_correct": 10,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 62,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": null,
+      "replaced": 64,
+      "md_bytes_differ_from_live": 7,
+      "gt_texts_present": 58,
+      "gt_texts": 64
+     },
+     "E3": {
+      "pages": 12,
+      "all_correct": 10,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 43,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": 0,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E0_flips_vs_revised": []
+    }
+   },
+   "revised": {
+    "commit": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+    "gt_binding": {
+     "pages": 12,
+     "image_sha_matches_capture": 12,
+     "matches_check_sim_dir": true
+    },
+    "summary": {
+     "E0": {
+      "pages": 12,
+      "all_correct": 10,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 43,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": null,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E1": {
+      "pages": 12,
+      "all_correct": 10,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 43,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": 0,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E2": {
+      "pages": 12,
+      "all_correct": 10,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 62,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": null,
+      "replaced": 64,
+      "md_bytes_differ_from_live": 7,
+      "gt_texts_present": 58,
+      "gt_texts": 64
+     },
+     "E3": {
+      "pages": 12,
+      "all_correct": 10,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 43,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": 0,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E0_flips_vs_revised": []
+    }
+   },
+   "revised_strict": {
+    "commit": "e6d73682c24012ebe32c013557d2e82398fed6e6",
+    "gt_binding": {
+     "pages": 12,
+     "image_sha_matches_capture": 12,
+     "matches_check_sim_dir": true
+    },
+    "summary": {
+     "E0": {
+      "pages": 12,
+      "all_correct": 6,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 6,
+      "key_field": 6,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 43,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": null,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E1": {
+      "pages": 12,
+      "all_correct": 6,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 6,
+      "key_field": 6,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 43,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": 0,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E2": {
+      "pages": 12,
+      "all_correct": 10,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 0,
+      "key_field": 0,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 62,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": null,
+      "replaced": 64,
+      "md_bytes_differ_from_live": 7,
+      "gt_texts_present": 58,
+      "gt_texts": 64
+     },
+     "E3": {
+      "pages": 12,
+      "all_correct": 6,
+      "matched": 70,
+      "missing": 0,
+      "extra": 0,
+      "text": 6,
+      "key_field": 6,
+      "table": 2,
+      "formula": 0,
+      "image": 0,
+      "order_wrong": 0,
+      "raw_text_identical": 43,
+      "raw_text_compared": 64,
+      "helper_errors": 0,
+      "helper_error_stages": [],
+      "helper_error_kinds": [],
+      "moved": 0,
+      "replaced": null,
+      "md_bytes_differ_from_live": 0,
+      "gt_texts_present": null,
+      "gt_texts": null
+     },
+     "E0_flips_vs_revised": [
+      {
+       "page": "single_column__orig",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "single_column__pad_left_10pct",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "twocol_span_title__orig",
+       "this": false,
+       "revised": true
+      },
+      {
+       "page": "twocol_span_title__pad_left_10pct",
+       "this": false,
+       "revised": true
+      }
+     ]
+    },
+    "note": "same GT and trace as 'revised'; only _canonical_math (inline-math delimiters, ^{} → superscript, space before % / °C / unit) is switched off"
+   }
+  },
+  "inputs": {
+   "pages": 12,
+   "run_dir": "runs\\r004\\b1-check",
+   "scratch": "runs\\r004\\versions-scratch-r2"
+  },
+  "normalisation_added_after_first_results": [
+   "内联数学定界符 `$ … $` 删除、`X^{n}` → `Xⁿ`（dbf4e2a，候选锁定版没有；仅此一项决定 4 页 6 块的判定）",
+   "`%` / `°C` / 单位前的空格删除（dbf4e2a；对判定无影响，预注册的去空白已覆盖）",
+   "`amounts()` 把 Unicode 负号与各种横线计为负号（dbf4e2a；冻结版 `norm()` 已把它们映射为 ASCII，此处只是补齐键字段提取）",
+   "`vision_footnote` 归入 footnote 类（候选锁定版为 aside，GT 的 footnote 块永远无法对齐）",
+   "GT 框改为紧贴渲染框而非布局单元（d0f80ad；候选锁定版用单元宽框，匹配 36/70）"
+  ],
+  "pre_registered": "预注册（prereg.json）只声明了主指标与次级指标名（sign / decimal / unit / header binding / sum），未声明任何表示归一化；冻结版 norm() = NFKC + 全角→ASCII + 去空白，足以等价 21 处字节差异中的 13 处（去空白 7、全角/负号 6），公式替身 2 处不按文字比较，其余 6 处内联数学标记依赖事后新增规则"
+ },
+ "tests": {
+  "schema": "hd.r004.tests.v1",
+  "command": "python -B -X utf8 -m scripts.r004.testrun --out <out>  (unittest discover -s tests -p test_*.py)",
+  "tests_discovered": 184,
+  "passed": 183,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 1,
+  "elapsed_s": 16.1,
+  "per_module": {
+   "test_engine": {
+    "passed": 6,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_fetch_rec": {
+    "passed": 2,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_omni_eval": {
+    "passed": 9,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_publish": {
+    "passed": 6,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r002_assets": {
+    "passed": 6,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r002_baseline": {
+    "passed": 6,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r002_memory": {
+    "passed": 7,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r002_smoke": {
+    "passed": 1,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r003_audit": {
+    "passed": 4,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r003_robust": {
+    "passed": 6,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r003_trace": {
+    "passed": 17,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r004_capture": {
+    "passed": 3,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r004_judge": {
+    "passed": 19,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r004_ledger": {
+    "passed": 23,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_r004_revise": {
+    "passed": 24,
+    "failed": 0,
+    "error": 0,
+    "skipped": 1
+   },
+   "test_r004_rules": {
+    "passed": 16,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_rec_dml": {
+    "passed": 7,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_replay": {
+    "passed": 6,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_review": {
+    "passed": 2,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_scorecard": {
+    "passed": 7,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "test_submit_task": {
+    "passed": 6,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+   }
+  },
+  "not_run": [],
+  "ledger_tests": [
+   "tests.test_r004_capture.CaptureRefusalTests.test_missing_ledger_refused_before_any_device_or_model",
+   "tests.test_r004_ledger.LedgerTests.test_attempt_outside_locked_slots_refused_on_open",
+   "tests.test_r004_ledger.LedgerTests.test_concurrent_race_for_last_slot_exactly_one_wins",
+   "tests.test_r004_ledger.LedgerTests.test_content_drift_refused_and_does_not_swap_sample",
+   "tests.test_r004_ledger.LedgerTests.test_crash_leaves_reservation_consumed_after_restart",
+   "tests.test_r004_ledger.LedgerTests.test_duplicate_refused_across_output_directories_and_commits",
+   "tests.test_r004_ledger.LedgerTests.test_exhausted_when_twelve_distinct_and_a_thirteenth_slot_is_injected",
+   "tests.test_r004_ledger.LedgerTests.test_failed_attempt_consumes_and_rerun_is_refused",
+   "tests.test_r004_ledger.LedgerTests.test_image_missing_refused",
+   "tests.test_r004_ledger.LedgerTests.test_init_refuses_existing_and_open_refuses_missing",
+   "tests.test_r004_ledger.LedgerTests.test_manifest_with_descriptive_extra_fields_still_verifies",
+   "tests.test_r004_ledger.LedgerTests.test_manifest_with_forbidden_role_is_refused_at_init",
+   "tests.test_r004_ledger.LedgerTests.test_r003_history_is_recorded_separately_not_counted",
+   "tests.test_r004_ledger.LedgerTests.test_reconcile_imports_prior_attempts_as_consumed",
+   "tests.test_r004_ledger.LedgerTests.test_reconcile_unknown_spending_disables_new_calls",
+   "tests.test_r004_ledger.LedgerTests.test_reconcile_unmapped_prior_attempt_still_consumes_the_limit",
+   "tests.test_r004_ledger.LedgerTests.test_reserve_persists_before_entry_and_settle_closes",
+   "tests.test_r004_ledger.LedgerTests.test_runner_lock_refuses_second_runner_and_reports_dead_lock",
+   "tests.test_r004_ledger.LedgerTests.test_status_reports_locked_budget",
+   "tests.test_r004_ledger.LedgerTests.test_tampered_manifest_file_refused",
+   "tests.test_r004_ledger.LedgerTests.test_tampered_slots_table_refused",
+   "tests.test_r004_ledger.LedgerTests.test_thirteenth_attempt_refused_and_underlying_calls_equal_12",
+   "tests.test_r004_ledger.LedgerTests.test_unknown_prior_spending_disables_every_new_call",
+   "tests.test_r004_ledger.LedgerTests.test_unknown_slot_refused",
+   "tests.test_r004_revise.SealedTraceTests.test_cache_ledger_join_and_proven_hits"
+  ],
+  "revise_tests": [
+   "tests.test_r004_revise.AmountParserTests.test_four_digit_numbers_are_not_split",
+   "tests.test_r004_revise.AmountParserTests.test_units_after_canonicalisation",
+   "tests.test_r004_revise.BlockVerdictTests.test_dropped_minus_counts_as_wrong_key_field_item",
+   "tests.test_r004_revise.BlockVerdictTests.test_every_oracle_block_is_correct_and_counts_partition",
+   "tests.test_r004_revise.BlockVerdictTests.test_matched_table_with_wrong_topology_is_matched_but_not_correct",
+   "tests.test_r004_revise.E1E2RegressionTests.test_e1_corrects_known_wrong_order_and_changes_no_text",
+   "tests.test_r004_revise.E1E2RegressionTests.test_e2_corrects_known_wrong_char_and_changes_no_order",
+   "tests.test_r004_revise.KeyFieldItemTests.test_oracle_items_all_correct_and_partition",
+   "tests.test_r004_revise.KeyFieldItemTests.test_wrong_header_binding_is_a_wrong_item_not_a_correct_one",
+   "tests.test_r004_revise.LedgerProtectionTests.test_concurrent_contention_never_exceeds_the_limit",
+   "tests.test_r004_revise.LedgerProtectionTests.test_lost_after_first_init_disables_every_new_call",
+   "tests.test_r004_revise.LedgerProtectionTests.test_path_redirect",
+   "tests.test_r004_revise.LedgerProtectionTests.test_reinit_after_loss_with_reconcile_restores_the_count",
+   "tests.test_r004_revise.LedgerProtectionTests.test_reinit_after_loss_without_reconcile_re_enables_the_limit_gap",
+   "tests.test_r004_revise.LedgerProtectionTests.test_repeated_init_is_refused_and_concurrent_init_has_one_winner",
+   "tests.test_r004_revise.NormalisationTests.test_dropped_minus_m2_to_m3_dropped_percent_wrong_header_are_wrong",
+   "tests.test_r004_revise.NormalisationTests.test_safe_superscript_and_whitespace_are_equal",
+   "tests.test_r004_revise.OtslReaderTests.test_independent_reader_matches_the_production_html",
+   "tests.test_r004_revise.OtslReaderTests.test_trailing_newline_ucel_xcel",
+   "tests.test_r004_revise.ReportConsistencyTests.test_every_generated_table_appears_verbatim_in_the_review",
+   "tests.test_r004_revise.SealedTraceTests.test_block_and_item_tables_on_the_sealed_pages",
+   "tests.test_r004_revise.SealedTraceTests.test_cache_ledger_join_and_proven_hits",
+   "tests.test_r004_revise.SealedTraceTests.test_table_divergence_first_visible_stage",
+   "tests.test_r004_revise.SealedTraceTests.test_time_budget_closes",
+   "tests.test_r004_revise.WhiteBorderTests.test_three_way_summary_counts"
+  ],
+  "failed_or_error": [],
+  "skipped_tests": [
+   "tests.test_r004_revise.ReportConsistencyTests.test_every_generated_table_appears_verbatim_in_the_review"
+  ]
+ },
+ "report_tables": [
+  "block_verdicts",
+  "key_fields",
+  "cost_by_class",
+  "cache_ledger",
+  "time_budget",
+  "table_divergence",
+  "judge_versions",
+  "white_border",
+  "text_slice",
+  "raw_differences",
+  "timing_milestones",
+  "traceability"
+ ],
+ "disclosure": null
 }
