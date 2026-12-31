@@ -11,18 +11,21 @@ MODEL_ALIAS = 'PaddleOCR-VL-1.8-0.9B'
 PIPELINE_VERSION = 'v1.8'
 LAYOUT_MODEL = 'PP-DocLayoutV4'
 RECOVERY_POLICY = {
-    'version': 'r006-v4-recovery-1',
+    'version': 'r006-v4-recovery-2',
     'NO_BOX': {'method': 'full_page_ocr', 'use_layout_detection': False, 'prompt_label': 'ocr',
                'max_requests_per_page': 1},
     'EMPTY_RESPONSE': {'method': 'expand_crop_once', 'height_fraction': 0.1, 'rounding': 'ceil',
                        'clamp_to_page': True, 'avoid_neighbor_midlines': True,
                        'use_layout_detection': False, 'prompt_label': 'ocr', 'max_requests_per_page': 1},
     'IGNORED_ONLY': {'method': 'export_header', 'new_model_calls': 0},
-    'PEG_500': {'method': 'compat_resume', 'endpoint': '/completion',
-                'prompt_template_source': '/apply-template', 'automatic_retries': 0,
+    'PEG_500': {'method': 'compat_resume', 'compat_tool': 'llama-mtmd-cli.exe',
+                'prompt_template_source': '/apply-template',
+                'token_count_source': '/v1/chat/completions/input_tokens',
+                'raw_generation_transport': 'single-turn multimodal CLI; same model, mmproj, image, prompt text, template, sampling; raw stdout capture',
+                'automatic_retries': 0,
                 'max_compat_per_failed_region': 1, 'max_resume_per_remaining_region': 1,
-                'require_same_prompt_token_count': True, 'require_stop_eos_or_word': True,
-                'invalid_utf8_transport': 'server_json_safe_replace_U+FFFD'},
+                'require_same_prompt_token_count': True, 'require_eog_before_predict_limit': True,
+                'invalid_utf8_transport': 'client UTF-8 decode replaces invalid bytes with U+FFFD; server JSON parser not used'},
     'identity_for_native_ok': True,
 }
 
@@ -90,7 +93,7 @@ def model_sha256(assets, server, rocm_repo):
     return sha(canonical(desc)), desc
 
 
-def config_sha256(pipeline, server_args, pkgs, port):
+def config_sha256(pipeline, server_args, pkgs, port, compat_cli=None):
     # Absolute paths are represented by their model fingerprints, not their location.
     def norm_args(args):
         out = []
@@ -115,6 +118,7 @@ def config_sha256(pipeline, server_args, pkgs, port):
         'os': platform.platform(),
         'python': platform.python_version(),
         'recovery_policy': RECOVERY_POLICY,
+        'compat_cli_exe_sha256': file_sha(compat_cli) if compat_cli else None,
     }
     return sha(canonical(desc)), desc
 

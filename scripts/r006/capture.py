@@ -157,7 +157,12 @@ def pipeline_full_ocr(pipe, input_obj, rec, page_id, trial, source, pixels, widt
         trace_bytes = (json.dumps({'res': res}, ensure_ascii=False, indent=2, allow_nan=False) + '\n').encode('utf8')
         rec.set_stage('assemble')
         record_result_events(rec, result, body, trace_bytes)
-        rec.terminal('ok', final_md=body, final_json=trace_bytes)
+        if body == b'':
+            rec.terminal('error', reason='natural_empty_candidate: zero-byte model response',
+                         failure_stage='assemble',
+                         objects=[(b'natural_empty_candidate', 'error', 'utf8')])
+        else:
+            rec.terminal('ok', final_md=body, final_json=trace_bytes)
     except Exception as exc:
         error = type(exc).__name__
         error_text = f'{type(exc).__name__}: {exc}'
@@ -363,7 +368,7 @@ def spec_for_region(an, r, enc, has_spotting):
     return spec, enc[entry['crop_sha256']]
 
 
-def recover_peg(port, rec, an, page_dir, run_id, enc):
+def recover_peg(port, rec, an, page_dir, run_id, enc, cli_exe, model_path, mmproj_path, device):
     settings = an['settings'][2]
     has_spotting = bool(settings.get('has_spotting'))
     contents, resolved, details = {}, {}, {}
@@ -380,21 +385,27 @@ def recover_peg(port, rec, an, page_dir, run_id, enc):
         if s == 'peg500':
             body = compat.build_chat_body(spec, crop)
             rk = {k: v for k, v in body.items() if k not in ('model', 'messages')}
-            res = compat.compat_completion(port, body['messages'], crop, rk)
+            res = compat.cli_completion(cli_exe, model_path, mmproj_path, device, port,
+                                        body['messages'], crop, rk, page_dir, r)
             raw = res.pop('raw', b'')
             (page_dir / f'recovery-{r}.response').write_bytes(raw)
             content = res.get('content')
             ok = bool(res.get('ok') and isinstance(content, str) and content != '')
             details[r] = {'state': s, 'method': 'compat', 'ok': ok,
-                          'http_status': res.get('http_status'),
+                          'stage': res.get('stage'), 'reason': res.get('reason'),
                           'template_prompt_sha256': res.get('template_prompt_sha256'),
                           'chat_input_tokens': res.get('chat_input_tokens'),
-                          'completion_tokens_total': res.get('completion_tokens_total'),
+                          'cli_prompt_tokens': res.get('cli_prompt_tokens'),
+                          'cli_generated_tokens': res.get('cli_generated_tokens'),
+                          'n_predict': res.get('n_predict'),
+                          'valid_utf8': res.get('valid_utf8'),
+                          'replacement_chars': res.get('replacement_chars'),
+                          'raw_content_sha256': res.get('raw_content_sha256'),
+                          'elapsed_s': res.get('elapsed_s'),
                           'response_sha256': sha(raw) if raw else None,
-                          'content_sha256': sha(content.encode('utf8')) if isinstance(content, str) else None,
-                          'stops': res.get('stops')}
+                          'content_sha256': sha(content.encode('utf8')) if isinstance(content, str) else None}
             if not ok:
-                raise ValueError(f'compat request failed for {r}: {res.get("stage")}')
+                raise ValueError(f'compat request failed for {r}: {res.get("stage")}/{res.get("reason")}')
             method = 'compat'
         else:
             res = compat.chat_resume(port, spec, crop)
@@ -495,12 +506,17 @@ def capture(a):
         raise ValueError('Specify the PaddleOCR-VL-ROCm checkout')
     if a.server.name.lower() != 'llama-server.exe':
         raise ValueError('Use the checked llama-server.exe')
+    compat_cli = (a.server.parent / 'llama-mtmd-cli.exe').resolve(strict=True)
+    if not compat_cli.is_file():
+        raise ValueError('Use the checked llama-mtmd-cli.exe beside llama-server.exe')
+    model_path = a.assets / 'gguf' / 'PaddleOCR-VL-1.8-GGUF.gguf'
+    mmproj_path = a.assets / 'gguf' / 'PaddleOCR-VL-1.8-GGUF-mmproj.gguf'
     lock = b0.verify(a.assets)
     model_digest, model_desc = model_sha256(a.assets, a.server, a.rocm_repo)
     cfg0 = b0.pipeline_options(a.assets, a.port)
     argv = b0.server_args(a)
     pkgs = packages()
-    config_digest, config_desc = config_sha256(cfg0, argv, pkgs, a.port)
+    config_digest, config_desc = config_sha256(cfg0, argv, pkgs, a.port, compat_cli=compat_cli)
     if model_digest != plan['model_sha256'] or config_digest != plan['config_sha256']:
         raise ValueError('pre-registered model/config fingerprint drift')
     for key in ('run_id',):
@@ -516,7 +532,8 @@ def capture(a):
                              boundary='path-through-md-and-json-close-v1',
                              recovery_policy=RECOVERY_POLICY, stage=a.stage),
                software=pkgs, assets=lock, pipeline=cfg0, command=argv,
-               server_sha256=file_sha(a.server), device=device, dxgi_enumeration=enumeration,
+               server_sha256=file_sha(a.server), compat_cli_sha256=file_sha(compat_cli),
+               device=device, dxgi_enumeration=enumeration,
                runtime_origin='managed' if a.runtime_root else 'explicit',
                license=LICENSE, instrumentation='R003 bypass adapters + R006 per-page evidence',
                started_utc=utc())
@@ -722,7 +739,8 @@ def capture(a):
                         elif case == 'PEG_500':
                             enc = encoded_images(rec, evs)
                             contents, resolved, details = recover_peg(a.port, rec, an, page_dir,
-                                                                       plan['run_id'], enc)
+                                                                       plan['run_id'], enc, compat_cli,
+                                                                       model_path, mmproj_path, a.hip_device)
                             settings_obj = an['settings'][2] if an['settings'] else None
                             transform_obj = an['transform'][2] if an['transform'] else None
                             layout_obj = an['layout'][2]['result'] if an['layout'] else None
@@ -774,7 +792,8 @@ def capture(a):
     if (b0.commit(ROOT) != commit0 or b0.commit(a.rocm_repo) != rocm_commit0):
         raise ValueError('code commit changed during capture')
     model_digest2, _ = model_sha256(a.assets, a.server, a.rocm_repo)
-    config_digest2, _ = config_sha256(b0.pipeline_options(a.assets, a.port), argv, packages(), a.port)
+    config_digest2, _ = config_sha256(b0.pipeline_options(a.assets, a.port), argv, packages(), a.port,
+                                      compat_cli=compat_cli)
     if model_digest2 != model_digest or config_digest2 != config_digest:
         raise ValueError('model/config fingerprint changed during capture')
     run['memory'] = json.loads((a.out / 'vram' / 'summary.json').read_bytes())

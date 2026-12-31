@@ -25,11 +25,15 @@ def fingerprint(args):
     argv = b0.server_args(argparse.Namespace(server=server, assets=assets, port=args.port,
                                               hip_device=args.hip_device))
     pkgs = packages()
+    compat_cli = server.parent / 'llama-mtmd-cli.exe'
+    if not compat_cli.is_file():
+        raise ValueError('llama-mtmd-cli.exe missing next to llama-server.exe')
     model_sha, model_desc = model_sha256(assets, server, rocm)
-    config_sha, config_desc = config_sha256(cfg, argv, pkgs, args.port)
+    config_sha, config_desc = config_sha256(cfg, argv, pkgs, args.port, compat_cli=compat_cli)
     out = {'config_sha256': config_sha, 'model_sha256': model_sha,
            'config_description': config_desc, 'model_description': model_desc,
            'assets_lock': b0.verify(assets), 'rocm_commit': b0.commit(rocm),
+           'compat_cli_sha256': file_sha(compat_cli),
            'code_commit': b0.commit(ROOT)}
     write_json(args.out, out)
     print(json.dumps({k: out[k] for k in ('config_sha256', 'model_sha256')}))
