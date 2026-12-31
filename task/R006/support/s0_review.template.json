@@ -1,0 +1,19 @@
+{
+  "s0_sha256": "",
+  "reviewed_by": "",
+  "checks": {
+    "runtime_ok": false,
+    "actual_formula_render": false,
+    "all_blocks_scored": false,
+    "no_skips_or_exceptions": false,
+    "correct_global_fields_and_units": false,
+    "local_machine": false
+  },
+  "sources": {
+    "text_edit": {"file": "", "pointer": "", "unit": "distance"},
+    "cdm": {"file": "", "pointer": "", "unit": ""},
+    "teds": {"file": "", "pointer": "", "unit": ""},
+    "teds_s": {"file": "", "pointer": "", "unit": ""},
+    "order_edit": {"file": "", "pointer": "", "unit": "distance"}
+  }
+}

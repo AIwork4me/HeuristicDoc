@@ -1,0 +1,7 @@
+本次任务是执行 R006 v4，最终以实验 Draft PR 正文送审。先读用户转交的 START_HERE.md、本仓交接要求和 task/R006 下的 TASK.md、SCORER.md、FIVE.md、BASELINE.md、DATA.md、METRICS.md、ARMS.md、SOURCE_REVIEW.md、support/README.md、PR_BODY.md，保留已开始任务的分支历史和额度。旧版和本轮不重复计费。
+
+先复用本机 AIwork4me/OmniDocBench-ROCm 和实际绑定的上游 checkout、CDM 与评分环境。缺组件主动补齐。用独立 score --cdm，先验真实正负对照和新终端复用，核对上游五项字段、Overall、页数和异常计数。不得以安装、模拟、旧分数或仅预检充当实测。禁止隐式推理和发布榜单。S0 未通过不启动模型。
+
+根据 R003 的阶段证据，在 HeuristicDoc 新建独立恢复入口并测试。先记录原生 P0，再通用恢复无框、识别为空、页眉被过滤和两类 PEG 中断，不按文件名或真值设计路径。S0 通过后仅授权本轮最多三次独立合成预热、五页一次首验，未通过且提交修复后可再验同一五页一次。5/5 通过后，冻结代码与协议，清空试验缓存的影响，在 Windows RX 7900 XTX 上复用 PaddleOCR-VL-1.8 完整跑 v1.6_full 的 1,651 张整页各一次，含那五页。原生重试、恢复和续办以 FIVE.md 为限，全部留痕。不要给 R004 解封，不要读 R005 终评。
+
+首先拿到并验收 P0R 的全量官方六项基线，封存真实分数，记录独立进度，再按 followup.txt 完成规则对照、盲测、限额适应及回归。交付代码、脱敏证据和七节 Markdown。写入实验 Draft PR 首帖，回读并给用户完整可复制正文。不得擅自合并或改默认策略。
