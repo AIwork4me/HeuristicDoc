@@ -1,0 +1,2004 @@
+{
+ "A_binding": {
+  "common_gt_cells": 24486,
+  "matrix": {
+   "证据不足→证据不足": 363,
+   "正确→正确": 18960,
+   "正确→错绑": 175,
+   "正确→未对齐": 53,
+   "错绑→正确": 213,
+   "错绑→错绑": 813,
+   "未对齐→正确": 701,
+   "未对齐→错绑": 250,
+   "未对齐→未对齐": 2958
+  },
+  "matrix_sum_check": 24486,
+  "aligned_both": 20161,
+  "new_coverage": 951,
+  "lost_coverage": 53,
+  "correct_to_wrong": 175,
+  "correct_to_missing": 53,
+  "wrong_to_correct": 914,
+  "extra_pred_cells": {
+   "P0": 3408,
+   "P2": 2621
+  },
+  "by_variant": {
+   "orig": {
+    "证据不足→证据不足": 121,
+    "正确→正确": 6319,
+    "正确→错绑": 59,
+    "正确→未对齐": 18,
+    "错绑→正确": 73,
+    "错绑→错绑": 269,
+    "未对齐→正确": 234,
+    "未对齐→错绑": 83,
+    "未对齐→未对齐": 986
+   },
+   "scale_pad": {
+    "证据不足→证据不足": 121,
+    "正确→正确": 6319,
+    "正确→错绑": 58,
+    "正确→未对齐": 19,
+    "错绑→正确": 75,
+    "错绑→错绑": 267,
+    "未对齐→正确": 237,
+    "未对齐→错绑": 84,
+    "未对齐→未对齐": 982
+   },
+   "skew_noise": {
+    "证据不足→证据不足": 121,
+    "正确→正确": 6322,
+    "正确→错绑": 58,
+    "正确→未对齐": 16,
+    "错绑→正确": 65,
+    "错绑→错绑": 277,
+    "未对齐→正确": 230,
+    "未对齐→错绑": 83,
+    "未对齐→未对齐": 990
+   }
+  },
+  "by_template": {
+   "borderless_right_numeric": {
+    "正确→正确": 1382,
+    "正确→错绑": 28,
+    "正确→未对齐": 33,
+    "错绑→错绑": 84,
+    "未对齐→正确": 123,
+    "未对齐→错绑": 72,
+    "未对齐→未对齐": 312
+   },
+   "irregular_widths": {
+    "证据不足→证据不足": 18,
+    "正确→正确": 1639,
+    "正确→错绑": 50,
+    "错绑→正确": 27,
+    "错绑→错绑": 36,
+    "未对齐→正确": 286,
+    "未对齐→错绑": 56,
+    "未对齐→未对齐": 252
+   },
+   "legit_empty_col": {
+    "正确→正确": 984,
+    "正确→错绑": 15,
+    "错绑→正确": 14,
+    "错绑→错绑": 22,
+    "未对齐→正确": 3,
+    "未对齐→错绑": 15,
+    "未对齐→未对齐": 90
+   },
+   "merged_body": {
+    "证据不足→证据不足": 18,
+    "正确→正确": 1671,
+    "错绑→错绑": 51,
+    "未对齐→未对齐": 300
+   },
+   "merged_header": {
+    "正确→正确": 1737,
+    "错绑→错绑": 30,
+    "未对齐→未对齐": 543
+   },
+   "mixed_lang": {
+    "正确→正确": 1530,
+    "错绑→正确": 75,
+    "错绑→错绑": 36,
+    "未对齐→正确": 81,
+    "未对齐→错绑": 3,
+    "未对齐→未对齐": 228
+   },
+   "multi_level_header": {
+    "正确→正确": 1278,
+    "错绑→错绑": 39,
+    "未对齐→未对齐": 240
+   },
+   "multiline": {
+    "证据不足→证据不足": 6,
+    "正确→正确": 1149,
+    "错绑→错绑": 105,
+    "未对齐→未对齐": 219
+   },
+   "numeric_formats": {
+    "正确→正确": 1701,
+    "错绑→正确": 2,
+    "错绑→错绑": 160,
+    "未对齐→正确": 80,
+    "未对齐→未对齐": 277
+   },
+   "ruled_full": {
+    "证据不足→证据不足": 84,
+    "正确→正确": 1617,
+    "正确→错绑": 46,
+    "正确→未对齐": 8,
+    "错绑→正确": 11,
+    "错绑→错绑": 115,
+    "未对齐→正确": 35,
+    "未对齐→错绑": 38,
+    "未对齐→未对齐": 350
+   },
+   "size_density": {
+    "证据不足→证据不足": 231,
+    "正确→正确": 2934,
+    "错绑→正确": 6,
+    "错绑→错绑": 33,
+    "未对齐→正确": 63,
+    "未对齐→错绑": 18,
+    "未对齐→未对齐": 78
+   },
+   "sparse": {
+    "证据不足→证据不足": 6,
+    "正确→正确": 1338,
+    "正确→错绑": 36,
+    "正确→未对齐": 12,
+    "错绑→正确": 78,
+    "错绑→错绑": 102,
+    "未对齐→正确": 30,
+    "未对齐→错绑": 48,
+    "未对齐→未对齐": 69
+   }
+  },
+  "key_cells": {
+   "numeric": {
+    "matrix": {
+     "正确→正确": 9164,
+     "正确→错绑": 124,
+     "正确→未对齐": 42,
+     "错绑→正确": 159,
+     "错绑→错绑": 450,
+     "未对齐→正确": 438,
+     "未对齐→错绑": 57,
+     "未对齐→未对齐": 1587
+    },
+    "changed_cells": 820,
+    "changed_tables": 103,
+    "changed_sources": 36,
+    "worsened_cells": 166,
+    "worsened_tables": 32,
+    "worsened_sources": 11
+   },
+   "unit": {
+    "matrix": {
+     "正确→正确": 1770,
+     "正确→错绑": 51,
+     "正确→未对齐": 9,
+     "错绑→正确": 2,
+     "错绑→错绑": 115,
+     "未对齐→正确": 37,
+     "未对齐→错绑": 11,
+     "未对齐→未对齐": 228
+    },
+    "changed_cells": 110,
+    "changed_tables": 34,
+    "changed_sources": 12,
+    "worsened_cells": 60,
+    "worsened_tables": 18,
+    "worsened_sources": 6
+   },
+   "signed": {
+    "matrix": {
+     "证据不足→证据不足": 126,
+     "正确→正确": 2463,
+     "正确→错绑": 30,
+     "正确→未对齐": 3,
+     "错绑→正确": 32,
+     "错绑→错绑": 88,
+     "未对齐→正确": 87,
+     "未对齐→错绑": 12,
+     "未对齐→未对齐": 378
+    },
+    "changed_cells": 164,
+    "changed_tables": 60,
+    "changed_sources": 21,
+    "worsened_cells": 33,
+    "worsened_tables": 14,
+    "worsened_sources": 5
+   },
+   "amount": {
+    "matrix": {
+     "正确→正确": 4071,
+     "正确→错绑": 36,
+     "正确→未对齐": 12,
+     "错绑→正确": 113,
+     "错绑→错绑": 181,
+     "未对齐→正确": 171,
+     "未对齐→错绑": 27,
+     "未对齐→未对齐": 714
+    },
+    "changed_cells": 359,
+    "changed_tables": 74,
+    "changed_sources": 25,
+    "worsened_cells": 48,
+    "worsened_tables": 15,
+    "worsened_sources": 5
+   }
+  },
+  "w2o_tables": {
+   "n": 84,
+   "class_counts": {
+    "有得有失": 17,
+    "仅恶化": 20,
+    "仅改善": 22,
+    "无变化": 19,
+    "无法判断": 6
+   },
+   "example_ids": {
+    "有得有失": "final-0001-orig",
+    "仅恶化": "final-0006-orig",
+    "仅改善": "final-0017-orig",
+    "无变化": "final-0065-orig",
+    "无法判断": "final-0097-orig"
+   },
+   "detail": [
+    {
+     "id": "final-0001-orig",
+     "template": "ruled_full",
+     "variant": "orig",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 1,
+     "broken": 1,
+     "ambiguous_key_cells": 2,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0001-scale_pad",
+     "template": "ruled_full",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 1,
+     "broken": 1,
+     "ambiguous_key_cells": 2,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0001-skew_noise",
+     "template": "ruled_full",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 1,
+     "broken": 1,
+     "ambiguous_key_cells": 2,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0006-orig",
+     "template": "irregular_widths",
+     "variant": "orig",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 3,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0006-scale_pad",
+     "template": "irregular_widths",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 3,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0006-skew_noise",
+     "template": "irregular_widths",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 5,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0012-orig",
+     "template": "legit_empty_col",
+     "variant": "orig",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 1,
+     "broken": 5,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0012-scale_pad",
+     "template": "legit_empty_col",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 1,
+     "broken": 5,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0012-skew_noise",
+     "template": "legit_empty_col",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 1,
+     "broken": 5,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0017-orig",
+     "template": "sparse",
+     "variant": "orig",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 3,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0017-scale_pad",
+     "template": "sparse",
+     "variant": "scale_pad",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 3,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0017-skew_noise",
+     "template": "sparse",
+     "variant": "skew_noise",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 3,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0029-orig",
+     "template": "sparse",
+     "variant": "orig",
+     "faults": [
+      "cell_dup",
+      "wrong_header"
+     ],
+     "repaired": 2,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0029-scale_pad",
+     "template": "sparse",
+     "variant": "scale_pad",
+     "faults": [
+      "cell_dup",
+      "wrong_header"
+     ],
+     "repaired": 6,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0029-skew_noise",
+     "template": "sparse",
+     "variant": "skew_noise",
+     "faults": [
+      "cell_dup",
+      "wrong_header"
+     ],
+     "repaired": 4,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0037-orig",
+     "template": "ruled_full",
+     "variant": "orig",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 4,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0037-scale_pad",
+     "template": "ruled_full",
+     "variant": "scale_pad",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 4,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0037-skew_noise",
+     "template": "ruled_full",
+     "variant": "skew_noise",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 4,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0042-orig",
+     "template": "irregular_widths",
+     "variant": "orig",
+     "faults": [
+      "extra_row",
+      "col_swap"
+     ],
+     "repaired": 6,
+     "broken": 0,
+     "ambiguous_key_cells": 2,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0042-scale_pad",
+     "template": "irregular_widths",
+     "variant": "scale_pad",
+     "faults": [
+      "extra_row",
+      "col_swap"
+     ],
+     "repaired": 6,
+     "broken": 0,
+     "ambiguous_key_cells": 2,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0042-skew_noise",
+     "template": "irregular_widths",
+     "variant": "skew_noise",
+     "faults": [
+      "extra_row",
+      "col_swap"
+     ],
+     "repaired": 6,
+     "broken": 0,
+     "ambiguous_key_cells": 2,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0054-orig",
+     "template": "irregular_widths",
+     "variant": "orig",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 5,
+     "broken": 9,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0054-scale_pad",
+     "template": "irregular_widths",
+     "variant": "scale_pad",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 5,
+     "broken": 9,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0054-skew_noise",
+     "template": "irregular_widths",
+     "variant": "skew_noise",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 5,
+     "broken": 9,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0061-orig",
+     "template": "ruled_full",
+     "variant": "orig",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 0,
+     "broken": 5,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0061-scale_pad",
+     "template": "ruled_full",
+     "variant": "scale_pad",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 0,
+     "broken": 5,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0061-skew_noise",
+     "template": "ruled_full",
+     "variant": "skew_noise",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 0,
+     "broken": 3,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0065-orig",
+     "template": "sparse",
+     "variant": "orig",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0065-scale_pad",
+     "template": "sparse",
+     "variant": "scale_pad",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0065-skew_noise",
+     "template": "sparse",
+     "variant": "skew_noise",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0073-orig",
+     "template": "ruled_full",
+     "variant": "orig",
+     "faults": [
+      "cell_dup",
+      "col_swap"
+     ],
+     "repaired": 1,
+     "broken": 1,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0073-scale_pad",
+     "template": "ruled_full",
+     "variant": "scale_pad",
+     "faults": [
+      "cell_dup",
+      "col_swap"
+     ],
+     "repaired": 1,
+     "broken": 1,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0087-orig",
+     "template": "numeric_formats",
+     "variant": "orig",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 2,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0087-scale_pad",
+     "template": "numeric_formats",
+     "variant": "scale_pad",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 2,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0093-orig",
+     "template": "mixed_lang",
+     "variant": "orig",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0093-scale_pad",
+     "template": "mixed_lang",
+     "variant": "scale_pad",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0093-skew_noise",
+     "template": "mixed_lang",
+     "variant": "skew_noise",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0094-orig",
+     "template": "sparse",
+     "variant": "orig",
+     "faults": [
+      "cell_dup",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0094-scale_pad",
+     "template": "sparse",
+     "variant": "scale_pad",
+     "faults": [
+      "cell_dup",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0094-skew_noise",
+     "template": "sparse",
+     "variant": "skew_noise",
+     "faults": [
+      "cell_dup",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0096-orig",
+     "template": "borderless_right_numeric",
+     "variant": "orig",
+     "faults": [
+      "col_swap",
+      "row_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0096-scale_pad",
+     "template": "borderless_right_numeric",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap",
+      "row_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0096-skew_noise",
+     "template": "borderless_right_numeric",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap",
+      "row_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0097-orig",
+     "template": "size_density",
+     "variant": "orig",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 5,
+     "class": "无法判断"
+    },
+    {
+     "id": "final-0097-scale_pad",
+     "template": "size_density",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 5,
+     "class": "无法判断"
+    },
+    {
+     "id": "final-0097-skew_noise",
+     "template": "size_density",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 5,
+     "class": "无法判断"
+    },
+    {
+     "id": "final-0116-orig",
+     "template": "sparse",
+     "variant": "orig",
+     "faults": [
+      "row_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0116-scale_pad",
+     "template": "sparse",
+     "variant": "scale_pad",
+     "faults": [
+      "row_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0116-skew_noise",
+     "template": "sparse",
+     "variant": "skew_noise",
+     "faults": [
+      "row_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0120-orig",
+     "template": "irregular_widths",
+     "variant": "orig",
+     "faults": [
+      "cell_shift",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 2,
+     "class": "无法判断"
+    },
+    {
+     "id": "final-0120-scale_pad",
+     "template": "irregular_widths",
+     "variant": "scale_pad",
+     "faults": [
+      "cell_shift",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 2,
+     "class": "无法判断"
+    },
+    {
+     "id": "final-0120-skew_noise",
+     "template": "irregular_widths",
+     "variant": "skew_noise",
+     "faults": [
+      "cell_shift",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 2,
+     "class": "无法判断"
+    },
+    {
+     "id": "final-0125-orig",
+     "template": "sparse",
+     "variant": "orig",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 2,
+     "broken": 7,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0125-scale_pad",
+     "template": "sparse",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 2,
+     "broken": 7,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0125-skew_noise",
+     "template": "sparse",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 2,
+     "broken": 7,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0130-orig",
+     "template": "size_density",
+     "variant": "orig",
+     "faults": [
+      "split_col",
+      "extra_row"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0130-scale_pad",
+     "template": "size_density",
+     "variant": "scale_pad",
+     "faults": [
+      "split_col",
+      "extra_row"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0130-skew_noise",
+     "template": "size_density",
+     "variant": "skew_noise",
+     "faults": [
+      "split_col",
+      "extra_row"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0132-orig",
+     "template": "borderless_right_numeric",
+     "variant": "orig",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 8,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0132-scale_pad",
+     "template": "borderless_right_numeric",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 8,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0132-skew_noise",
+     "template": "borderless_right_numeric",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 8,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0169-orig",
+     "template": "ruled_full",
+     "variant": "orig",
+     "faults": [
+      "empty_deleted",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 1,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0169-scale_pad",
+     "template": "ruled_full",
+     "variant": "scale_pad",
+     "faults": [
+      "empty_deleted",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 1,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0169-skew_noise",
+     "template": "ruled_full",
+     "variant": "skew_noise",
+     "faults": [
+      "empty_deleted",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 1,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0180-orig",
+     "template": "borderless_right_numeric",
+     "variant": "orig",
+     "faults": [
+      "header_span",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 1,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0180-scale_pad",
+     "template": "borderless_right_numeric",
+     "variant": "scale_pad",
+     "faults": [
+      "header_span",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 2,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0180-skew_noise",
+     "template": "borderless_right_numeric",
+     "variant": "skew_noise",
+     "faults": [
+      "header_span",
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "无变化"
+    },
+    {
+     "id": "final-0181-orig",
+     "template": "ruled_full",
+     "variant": "orig",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 2,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0181-scale_pad",
+     "template": "ruled_full",
+     "variant": "scale_pad",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 2,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0216-orig",
+     "template": "borderless_right_numeric",
+     "variant": "orig",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 2,
+     "broken": 12,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0216-scale_pad",
+     "template": "borderless_right_numeric",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 2,
+     "broken": 10,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0216-skew_noise",
+     "template": "borderless_right_numeric",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 2,
+     "broken": 12,
+     "ambiguous_key_cells": 0,
+     "class": "有得有失"
+    },
+    {
+     "id": "final-0228-orig",
+     "template": "borderless_right_numeric",
+     "variant": "orig",
+     "faults": [
+      "extra_row",
+      "split_col"
+     ],
+     "repaired": 18,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0228-scale_pad",
+     "template": "borderless_right_numeric",
+     "variant": "scale_pad",
+     "faults": [
+      "extra_row",
+      "split_col"
+     ],
+     "repaired": 18,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0228-skew_noise",
+     "template": "borderless_right_numeric",
+     "variant": "skew_noise",
+     "faults": [
+      "extra_row",
+      "split_col"
+     ],
+     "repaired": 18,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0258-orig",
+     "template": "irregular_widths",
+     "variant": "orig",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 4,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0258-scale_pad",
+     "template": "irregular_widths",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 4,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0258-skew_noise",
+     "template": "irregular_widths",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 4,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0273-orig",
+     "template": "mixed_lang",
+     "variant": "orig",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 4,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0273-scale_pad",
+     "template": "mixed_lang",
+     "variant": "scale_pad",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 4,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0273-skew_noise",
+     "template": "mixed_lang",
+     "variant": "skew_noise",
+     "faults": [
+      "wrong_header"
+     ],
+     "repaired": 4,
+     "broken": 0,
+     "ambiguous_key_cells": 0,
+     "class": "仅改善"
+    },
+    {
+     "id": "final-0281-orig",
+     "template": "sparse",
+     "variant": "orig",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 2,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0281-scale_pad",
+     "template": "sparse",
+     "variant": "scale_pad",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 2,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    },
+    {
+     "id": "final-0281-skew_noise",
+     "template": "sparse",
+     "variant": "skew_noise",
+     "faults": [
+      "col_swap"
+     ],
+     "repaired": 0,
+     "broken": 2,
+     "ambiguous_key_cells": 0,
+     "class": "仅恶化"
+    }
+   ]
+  },
+  "counterexamples": [
+   {
+    "id": "final-0006-orig",
+    "template": "irregular_widths",
+    "faults": [
+     "col_swap"
+    ],
+    "class": "仅恶化",
+    "note": "真值/输入/输出均为模拟器生成的合成内容",
+    "gt_header_row": [
+     "增减",
+     "余额",
+     "库存",
+     "项目",
+     "编号",
+     "批次"
+    ],
+    "gt_row1": [
+     "丙酮",
+     "−259.54",
+     "MPa",
+     "2,152.14",
+     "−47,509.09",
+     "套"
+    ],
+    "p0_row1": [
+     "丙酮",
+     "2,152.14",
+     "MPa",
+     "−259.54",
+     "−47,509.09",
+     "套"
+    ],
+    "p2_row1": [
+     "丙酮",
+     "2,152.14",
+     "MPa",
+     "−259.54",
+     "−47,509.09",
+     "套"
+    ],
+    "repaired": 0,
+    "broken": 3
+   },
+   {
+    "id": "final-0006-scale_pad",
+    "template": "irregular_widths",
+    "faults": [
+     "col_swap"
+    ],
+    "class": "仅恶化",
+    "note": "真值/输入/输出均为模拟器生成的合成内容",
+    "gt_header_row": [
+     "增减",
+     "余额",
+     "库存",
+     "项目",
+     "编号",
+     "批次"
+    ],
+    "gt_row1": [
+     "丙酮",
+     "−259.54",
+     "MPa",
+     "2,152.14",
+     "−47,509.09",
+     "套"
+    ],
+    "p0_row1": [
+     "丙酮",
+     "2,152.14",
+     "MPa",
+     "−259.54",
+     "−47,509.09",
+     "套"
+    ],
+    "p2_row1": [
+     "丙酮",
+     "2,152.14",
+     "MPa",
+     "−259.54",
+     "−47,509.09",
+     "套"
+    ],
+    "repaired": 0,
+    "broken": 3
+   },
+   {
+    "id": "final-0006-skew_noise",
+    "template": "irregular_widths",
+    "faults": [
+     "col_swap"
+    ],
+    "class": "仅恶化",
+    "note": "真值/输入/输出均为模拟器生成的合成内容",
+    "gt_header_row": [
+     "增减",
+     "余额",
+     "库存",
+     "项目",
+     "编号",
+     "批次"
+    ],
+    "gt_row1": [
+     "丙酮",
+     "−259.54",
+     "MPa",
+     "2,152.14",
+     "−47,509.09",
+     "套"
+    ],
+    "p0_row1": [
+     "丙酮",
+     "2,152.14",
+     "MPa",
+     "−259.54",
+     "−47,509.09",
+     "套"
+    ],
+    "p2_row1": [
+     "丙酮",
+     "2,152.14",
+     "MPa",
+     "−259.54",
+     "−47,509.09",
+     "套"
+    ],
+    "repaired": 0,
+    "broken": 5
+   },
+   {
+    "id": "final-0061-orig",
+    "template": "ruled_full",
+    "faults": [
+     "wrong_header"
+    ],
+    "class": "仅恶化",
+    "note": "真值/输入/输出均为模拟器生成的合成内容",
+    "gt_header_row": [
+     "金额",
+     "编号",
+     "项目",
+     "增减",
+     "库存",
+     "占比"
+    ],
+    "gt_row1": [
+     "丙酮",
+     "1,031",
+     "4,651",
+     "7.6%",
+     "−401.68",
+     "−465.46"
+    ],
+    "p0_row1": [
+     "7.6%",
+     "1,031",
+     "4,651",
+     "丙酮",
+     "−401.68",
+     "−465.46"
+    ],
+    "p2_row1": [
+     "7.6%",
+     "1,031",
+     "4,651",
+     "丙酮",
+     "−401.68",
+     "−465.46"
+    ],
+    "repaired": 0,
+    "broken": 5
+   }
+  ],
+  "conventions": "身份=(来源id,变体,真值逻辑行,真值叶列,完整表头路径)；同一真值行内重复文本的格两侧均记 证据不足，不参与配对（预测侧承载该歧义文本的格也不计为额外预测格）；其余按冻结裁判的同行单调文本匹配（LCS）配对，预测中未被配对的格计入 额外预测格；配对格按预测列的表头路径是否等于该格自身列的真值路径判 正确/错绑。四类标签的总和等于共同 GT 格数。"
+ },
+ "B_abstain": {
+  "abstained_total": 479,
+  "categories": {
+   "无须修改": 473,
+   "仅序列化变化": 0,
+   "已修改后停止": 6,
+   "最终回退原样": 0,
+   "不可判断": 0
+  },
+  "fallback_byte_identical": {
+   "num": 473,
+   "den": 479
+  },
+  "text_multiset_preserved": true,
+  "actions_but_output_identical": 0,
+  "modified_detail": [
+   {
+    "id": "final-0130-orig",
+    "template": "size_density",
+    "variant": "orig",
+    "faults": [
+     "split_col",
+     "extra_row"
+    ],
+    "abstain": "header_levels: 2",
+    "actions": [
+     "deleted empty row 4 (no text line)"
+    ],
+    "changed_flag": false,
+    "bucket": "wrong_to_other_wrong",
+    "input_rows": 5,
+    "input_cols": 11,
+    "pred_rows": 4,
+    "pred_cols": 11,
+    "binding_input_ok_tot": [
+     30,
+     30
+    ],
+    "binding_output_ok_tot": [
+     30,
+     30
+    ]
+   },
+   {
+    "id": "final-0130-scale_pad",
+    "template": "size_density",
+    "variant": "scale_pad",
+    "faults": [
+     "split_col",
+     "extra_row"
+    ],
+    "abstain": "header_levels: 2",
+    "actions": [
+     "deleted empty row 4 (no text line)"
+    ],
+    "changed_flag": false,
+    "bucket": "wrong_to_other_wrong",
+    "input_rows": 5,
+    "input_cols": 11,
+    "pred_rows": 4,
+    "pred_cols": 11,
+    "binding_input_ok_tot": [
+     30,
+     30
+    ],
+    "binding_output_ok_tot": [
+     30,
+     30
+    ]
+   },
+   {
+    "id": "final-0130-skew_noise",
+    "template": "size_density",
+    "variant": "skew_noise",
+    "faults": [
+     "split_col",
+     "extra_row"
+    ],
+    "abstain": "header_levels: 2",
+    "actions": [
+     "deleted empty row 4 (no text line)"
+    ],
+    "changed_flag": false,
+    "bucket": "wrong_to_other_wrong",
+    "input_rows": 5,
+    "input_cols": 11,
+    "pred_rows": 4,
+    "pred_cols": 11,
+    "binding_input_ok_tot": [
+     30,
+     30
+    ],
+    "binding_output_ok_tot": [
+     30,
+     30
+    ]
+   },
+   {
+    "id": "final-0228-orig",
+    "template": "borderless_right_numeric",
+    "variant": "orig",
+    "faults": [
+     "extra_row",
+     "split_col"
+    ],
+    "abstain": "clusters_mismatch:  8/9 rows",
+    "actions": [
+     "deleted empty row 3 (no text line)",
+     "rows verified 0/8; separators no; re-seated 0; width-permuted 0"
+    ],
+    "changed_flag": false,
+    "bucket": "wrong_to_other_wrong",
+    "input_rows": 10,
+    "input_cols": 6,
+    "pred_rows": 9,
+    "pred_cols": 6,
+    "binding_input_ok_tot": [
+     8,
+     8
+    ],
+    "binding_output_ok_tot": [
+     32,
+     32
+    ]
+   },
+   {
+    "id": "final-0228-scale_pad",
+    "template": "borderless_right_numeric",
+    "variant": "scale_pad",
+    "faults": [
+     "extra_row",
+     "split_col"
+    ],
+    "abstain": "clusters_mismatch:  8/9 rows",
+    "actions": [
+     "deleted empty row 3 (no text line)",
+     "rows verified 0/8; separators no; re-seated 0; width-permuted 0"
+    ],
+    "changed_flag": false,
+    "bucket": "wrong_to_other_wrong",
+    "input_rows": 10,
+    "input_cols": 6,
+    "pred_rows": 9,
+    "pred_cols": 6,
+    "binding_input_ok_tot": [
+     8,
+     8
+    ],
+    "binding_output_ok_tot": [
+     32,
+     32
+    ]
+   },
+   {
+    "id": "final-0228-skew_noise",
+    "template": "borderless_right_numeric",
+    "variant": "skew_noise",
+    "faults": [
+     "extra_row",
+     "split_col"
+    ],
+    "abstain": "clusters_mismatch:  8/9 rows",
+    "actions": [
+     "deleted empty row 3 (no text line)",
+     "rows verified 0/8; separators no; re-seated 0; width-permuted 0"
+    ],
+    "changed_flag": false,
+    "bucket": "wrong_to_other_wrong",
+    "input_rows": 10,
+    "input_cols": 6,
+    "pred_rows": 9,
+    "pred_cols": 6,
+    "binding_input_ok_tot": [
+     8,
+     8
+    ],
+    "binding_output_ok_tot": [
+     32,
+     32
+    ]
+   }
+  ],
+  "serialization_only_ids": [],
+  "multiline": {
+   "n": 87,
+   "abstained": 80,
+   "others": [
+    {
+     "id": "final-0067-skew_noise",
+     "bucket": "stays_wrong",
+     "changed_flag": false,
+     "raw_equal": true,
+     "canon_equal": true
+    },
+    {
+     "id": "final-0079-orig",
+     "bucket": "stays_right",
+     "changed_flag": false,
+     "raw_equal": true,
+     "canon_equal": true
+    },
+    {
+     "id": "final-0103-orig",
+     "bucket": "stays_right",
+     "changed_flag": false,
+     "raw_equal": true,
+     "canon_equal": true
+    },
+    {
+     "id": "final-0103-scale_pad",
+     "bucket": "stays_right",
+     "changed_flag": false,
+     "raw_equal": true,
+     "canon_equal": true
+    },
+    {
+     "id": "final-0103-skew_noise",
+     "bucket": "stays_right",
+     "changed_flag": false,
+     "raw_equal": true,
+     "canon_equal": true
+    },
+    {
+     "id": "final-0138-scale_pad",
+     "bucket": "stays_right",
+     "changed_flag": false,
+     "raw_equal": true,
+     "canon_equal": true
+    },
+    {
+     "id": "final-0210-scale_pad",
+     "bucket": "stays_right",
+     "changed_flag": false,
+     "raw_equal": true,
+     "canon_equal": true
+    }
+   ]
+  },
+  "code_note": "repair.repair_P2 的'删除无文字空行'步骤（放弃前的早期步骤）不受门控且不回滚；此后任何放弃路径返回的 M 都已含该删除（abstain() 返回当前 M），且 changed 标志保持 False——'changed' 的语义是'采纳了一次修复'，不是'输出与输入不同'。裁判按输出与输入比较，故这 6 张同时计入 放弃 与 错→另一错。"
+ },
+ "C_two_evals": {
+  "images_identical": 900,
+  "image_hashes": 900,
+  "manifest_mismatches": 0,
+  "gt_fingerprint_mismatches": 0,
+  "inputs_differing": {
+   "n": 210,
+   "sources": 70,
+   "by_clean_and_template": {
+    "clean|merged_body": 18,
+    "clean|merged_header": 21,
+    "clean|multi_level_header": 18,
+    "faulted|merged_body": 48,
+    "faulted|merged_header": 57,
+    "faulted|multi_level_header": 48
+   },
+   "lcel_count_changed": 138
+  },
+  "p0_migration": {
+   "对→对": 261,
+   "错→对": 93,
+   "错→错": 546
+  },
+  "p0_flips": {
+   "n": 93,
+   "by_group_and_template": {
+    "无故障|merged_body": 18,
+    "无故障|merged_header": 21,
+    "无故障|multi_level_header": 18,
+    "注入未生效|merged_body": 9,
+    "注入未生效|merged_header": 12,
+    "注入未生效|multi_level_header": 15
+   },
+   "fault_types_among_flipped": {
+    "cell_dup": 9,
+    "header_span": 9,
+    "empty_deleted": 12,
+    "row_swap": 3,
+    "cell_shift": 3
+   }
+  },
+  "p2_structure_migration": {
+   "对→对": 345,
+   "错→对": 93,
+   "错→错": 462
+  },
+  "repair_sets": {
+   "eval1_w2r": 84,
+   "eval2_w2r": 84,
+   "intersection": 84,
+   "only_eval1": [],
+   "only_eval2": []
+  },
+  "other_wrong_sets": {
+   "eval1": 90,
+   "eval2": 84,
+   "intersection": 84,
+   "left_eval2": [
+    {
+     "id": "final-0095-scale_pad",
+     "faults": [],
+     "eval2_bucket": "stays_right",
+     "eval2_abstain": "rowspans"
+    },
+    {
+     "id": "final-0131-orig",
+     "faults": [
+      "cell_shift",
+      "extra_row"
+     ],
+     "eval2_bucket": "stays_wrong",
+     "eval2_abstain": "rowspans"
+    },
+    {
+     "id": "final-0131-skew_noise",
+     "faults": [
+      "cell_shift",
+      "extra_row"
+     ],
+     "eval2_bucket": "stays_wrong",
+     "eval2_abstain": "rowspans"
+    },
+    {
+     "id": "final-0267-orig",
+     "faults": [
+      "split_col"
+     ],
+     "eval2_bucket": "stays_wrong",
+     "eval2_abstain": "rowspans"
+    },
+    {
+     "id": "final-0267-scale_pad",
+     "faults": [
+      "split_col"
+     ],
+     "eval2_bucket": "stays_wrong",
+     "eval2_abstain": "rowspans"
+    },
+    {
+     "id": "final-0267-skew_noise",
+     "faults": [
+      "split_col"
+     ],
+     "eval2_bucket": "stays_wrong",
+     "eval2_abstain": "rowspans"
+    }
+   ]
+  },
+  "abstentions": {
+   "eval1": 440,
+   "eval2": 479,
+   "gained": 39,
+   "lost": 0,
+   "gained_reasons": {
+    "rowspans": 39
+   },
+   "reasons": {
+    "eval1": {
+     "header_clusters": 237,
+     "header_levels": 71,
+     "row_bands": 109,
+     "clusters_mismatch": 20,
+     "header_count": 3
+    },
+    "eval2": {
+     "header_clusters": 114,
+     "header_levels": 176,
+     "row_bands": 109,
+     "rowspans": 62,
+     "clusters_mismatch": 15,
+     "header_count": 3
+    }
+   }
+  },
+  "encoding_version_per_set": {
+   "dev": {
+    "clean_spanned_sources_with_spans_in_gt": 23,
+    "clean_spanned_inputs_without_span_marker": 0,
+    "clean_samples_p0_wrong": 0
+   },
+   "challenge": {
+    "clean_spanned_sources_with_spans_in_gt": 6,
+    "clean_spanned_inputs_without_span_marker": 0,
+    "clean_samples_p0_wrong": 0
+   },
+   "final": {
+    "clean_spanned_sources_with_spans_in_gt": 19,
+    "clean_spanned_inputs_without_span_marker": 0,
+    "clean_samples_p0_wrong": 0
+   },
+   "final_eval1_kept_runs": {
+    "clean_spanned_inputs_without_span_marker": 57
+   }
+  },
+  "algorithm_side_inputs": {
+   "dev": {
+    "input_files_with_extra_fields": 0,
+    "inputs_manifest_row_keys": [
+     "id",
+     "image",
+     "input"
+    ],
+    "pixels_enter_via": "run.run_one: Image.open → pixels.analyse(img) → ctx；算法入参只有 M（OTSL）与 ctx"
+   },
+   "challenge": {
+    "input_files_with_extra_fields": 0,
+    "inputs_manifest_row_keys": [
+     "id",
+     "image",
+     "input"
+    ],
+    "pixels_enter_via": "run.run_one: Image.open → pixels.analyse(img) → ctx；算法入参只有 M（OTSL）与 ctx"
+   },
+   "final": {
+    "input_files_with_extra_fields": 0,
+    "inputs_manifest_row_keys": [
+     "id",
+     "image",
+     "input"
+    ],
+    "pixels_enter_via": "run.run_one: Image.open → pixels.analyse(img) → ctx；算法入参只有 M（OTSL）与 ctx"
+   }
+  },
+  "params_equal": true,
+  "versions": {
+   "freeze_commit": "839e17da9db950cc8fc4dc29cc05fad43c23ee10",
+   "eval1_head": "a74d3fa6a1e3c448163000173ed5793e3d293b7a",
+   "eval1_files_changed_vs_freeze": [
+    "config/r005/prereg.json"
+   ],
+   "eval2_measured": "5114c7db4c19a1693d882deeac804f37c8b7f3eb",
+   "eval2_r005_files_changed_vs_freeze": [
+    "scripts/r005/__main__.py",
+    "scripts/r005/faults.py",
+    "scripts/r005/summarize.py"
+   ]
+  },
+  "timing_and_memory": {
+   "boundary": "ms_total = 图像打开 + 像素分析 + 算法；ms_algorithm 仅算法本体；峰值 RAM 为 tracemalloc 跟踪的分配峰值，进程峰值未测",
+   "p0_ms_total_p50": 17.005,
+   "p2_ms_total_p50": 18.75,
+   "p0_ms_total_p95": 56.503,
+   "p2_ms_total_p95": 65.812,
+   "p2_ms_algorithm_p50": 0.748,
+   "p2_ms_algorithm_p95": 14.129,
+   "p2_ms_algorithm_mean": 3.43,
+   "peak_ram_mib_tracemalloc": {
+    "P0": 22.1,
+    "P2": 22.2
+   },
+   "wall_s": {
+    "P0": 21.92,
+    "P2": 24.92
+   },
+   "layout_cv": {
+    "per_page_ms": [
+     2063,
+     1656,
+     1610,
+     1562,
+     1547,
+     1594,
+     1547,
+     1562,
+     1593,
+     1578,
+     1610,
+     1594
+    ],
+    "pages": 12,
+    "warm11_range_pct": 6.87,
+    "warm11_cv_pct": 1.95,
+    "all12_cv_pct": 8.3,
+    "all12_lower_bound_cv_pct_from_sum_and_max": 8.1,
+    "note": "样本=R004 封存 12 页的版面段事件时钟；'波动<7%' 只对 11 页暖机样本的极差/均值（6.87%）成立；全部 12 页的总体变异系数 8.30%，且仅由总数 19,516 ms 与最大值 2,063 ms 决定的下界已达 8.10%。"
+   }
+  },
+  "labels": {
+   "第 1 次": "原始记录（原样保留）",
+   "第 2 次": "修复编码后的探索性复评"
+  },
+  "mechanism": {
+   "templates_identical": true,
+   "fault_types": 12,
+   "policy": {
+    "p_clean": 0.25,
+    "p_two": 0.2,
+    "n_header": 1
+   },
+   "isolation": {
+    "dev": {
+     "duplicate_content_within_split": 0,
+     "content_shared_with_other_splits": {},
+     "sources": 300,
+     "variants_per_source": 3
+    },
+    "challenge": {
+     "duplicate_content_within_split": 0,
+     "content_shared_with_other_splits": {
+      "dev": 0
+     },
+     "sources": 150,
+     "variants_per_source": 3
+    },
+    "final": {
+     "duplicate_content_within_split": 0,
+     "content_shared_with_other_splits": {
+      "dev": 0,
+      "challenge": 0
+     },
+     "sources": 300,
+     "variants_per_source": 3
+    }
+   },
+   "note": "三个集合共用同一模拟器、故障注入器、字体栈与生成策略（12/12 模板族、12/12 故障类型、同一 POLICY、不同种子盐）；内容摘要去重为 0 只说明没有重复内容，不证明模板族或生成机制独立，隔离结论限于'同一生成器的未见参数抽取'。"
+  }
+ },
+ "meta": {
+  "schema": "hd.r005.audit.v1",
+  "parts": "ABC",
+  "inputs": {
+   "runs_dir": "runs\\r005",
+   "digests": {
+    "judged\\P0-final.json": "2154dac230d127738daf1fbfb44f0bddd85f2cb4692fd84a05ac9d186555062a",
+    "judged\\P2-final.json": "aa2c148a0fa4e74fed05bcc5dd965079c1f5f2bdf31e1d568627e86cdccfc507",
+    "runs\\P0-final.json": "c65f48f542f4915ba45301b237c597dccc21815bbf52ecc351b92d2b076c04fc",
+    "runs\\P2-final.json": "358523c488b7bda647479e77e32b2f41229ea0009412897a51811f21998aae1e",
+    "final-eval1\\judged\\P0-final.json": "d22363b97e52e63a67bbaafb9cbdfc79f0afdfd61a124d4b44d9e8ee073b0dfa",
+    "final-eval1\\judged\\P2-final.json": "09e1c7577adf9bb397e1a6c1d755e7268fb669a9e13c2d9c527468ad0dfb95a7",
+    "final-eval1\\manifest-eval1.json": "8f528c49527aabf9d31af099a90ae28f486ff29f1ffcca4975e8032b7c17bd1e",
+    "final\\judge\\manifest.json": "bad57697687584ff64ab1de2a3f0983bcbb0d9a4be67f50901943595706cbeba",
+    "final-eval1\\image-hashes-eval1.txt": "820b49ef0001ae12d3ed632f030c28012b81a9d61d0ee408ff1bb82ab3dfc74c",
+    "final\\image-hashes-eval2.txt": "820b49ef0001ae12d3ed632f030c28012b81a9d61d0ee408ff1bb82ab3dfc74c"
+   }
+  },
+  "head_at_audit": "5471e7aa4805657866fdfebf0ca687ab5f055607",
+  "note": "只读复算：未运行算法、未生成数据、未读取像素、未调用模型；示例内容均为模拟器合成的脱敏片段。"
+ }
+}
