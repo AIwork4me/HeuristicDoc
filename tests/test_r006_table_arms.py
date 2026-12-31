@@ -69,6 +69,60 @@ class Arms(unittest.TestCase):
         self.assertEqual(bad["output_otsl"], "not-an-otsl-table")
         self.assertIsNotNone(bad["exception"])
 
+    def _moved_case(self, seed, c1, c2):
+        spec = tsim.Spec("mixed_lang",
+                         [tsim.Column("name", "Material", lang="en"), tsim.Column("int", "Qty"),
+                          tsim.Column("dec", "Price", width=1.6), tsim.Column("unit", "Unit")],
+                         4, border="none", lang="en")
+        img, gt = tsim.render(spec, random.Random(seed))
+        M_gt = faults.to_dense(gt["grid"])
+        M_in, _ = faults.inject(M_gt, random.Random(seed), forced=[("wrong_header",
+                               {"c1": c1, "c2": c2, "n_header": 1})])
+        return otsl.to_otsl(faults.anchors(M_in)), _png(img), M_in, M_gt
+
+    def test_fv_accept_numeric_text_move_and_negative_proposal(self):
+        from PIL import Image
+        from scripts.r006 import glyph_backend as gb
+        text, png, M_in, M_gt = self._moved_case(50, 1, 2)
+        p2 = table_arms.run_arm("P2", text, png)
+        self.assertTrue(p2["changed"])
+        for arm in ("F", "V", "F+recheck", "V0"):
+            rec = table_arms.run_arm(arm, text, png)
+            self.assertTrue(rec["changed"], (arm, rec["reject_reason"]))
+            self.assertTrue(rec["glyph_checks"]["ok"], arm)
+            self.assertEqual(rec["output_otsl"], p2["output_otsl"], arm)
+        N = J.dense_from_grid(otsl.from_otsl(p2["output_otsl"])["grid"])
+        ctx = pixels.analyse(Image.open(io.BytesIO(png)), target_rows=len(M_in))
+        moves = table_arms._moved_cells(M_in, N)
+        self.assertEqual(len(moves), 1)
+        bad = copy.deepcopy(moves[0])
+        bad["texts"] = list(reversed(bad["texts"]))
+        segs = [table_arms._cell_segment(ctx, bad["row"], k) for k in bad["nonempty_indices"]]
+        bank = gb.get_bank()
+        self.assertFalse(table_arms._verify_free(bad, segs, bank, table_arms.GLYPH_PARAMS)[0])
+        self.assertFalse(table_arms._verify_v(bad, segs, bank, table_arms.GLYPH_PARAMS)[0])
+
+    def test_fv_reject_unsupported_chars(self):
+        text, png, M_in, M_gt = self._moved_case(0, 0, 1)
+        for arm in ("F", "V", "F+recheck", "V0"):
+            rec = table_arms.run_arm(arm, text, png)
+            self.assertFalse(rec["changed"])
+            self.assertEqual(rec["reject_reason"], "glyph:unsupported_chars", arm)
+
+    def test_recheck_branch_executes_at_most_once(self):
+        from PIL import Image
+        from scripts.r006 import glyph_backend as gb
+        text, png, M_in, M_gt = self._moved_case(50, 1, 2)
+        p2 = table_arms.run_arm("P2", text, png)
+        N = J.dense_from_grid(otsl.from_otsl(p2["output_otsl"])["grid"])
+        ctx = pixels.analyse(Image.open(io.BytesIO(png)), target_rows=len(M_in))
+        ok, reasons, recovered, details = table_arms._verify_moves(
+            M_in, N, ctx, gb.get_bank(), "constrained", True, {"min_mean_similarity": 1.1})
+        self.assertFalse(ok)
+        self.assertFalse(recovered)
+        self.assertTrue(details[0]["recheck"]["used"])
+        self.assertIn("low_mean_similarity", details[0]["recheck"]["first_reasons"])
+
 
 if __name__ == "__main__":
     unittest.main()

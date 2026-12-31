@@ -215,5 +215,6 @@ def constrained_decode(seg, text, bank, max_group=3, merge_penalty=0.04, length_
                     parent[key] = (i, k)
     if (n, m) not in dp:
         return None
-    return {"score": float(dp[(n, m)] - length_penalty * m), "text": text,
-            "mean_similarity": float((dp[(n, m)] + merge_penalty * 0) / max(1, m))}
+    raw = float(dp[(n, m)])
+    return {"score": float(raw - length_penalty * m), "raw_score": raw, "text": text,
+            "mean_similarity": float(raw / max(1, m))}
