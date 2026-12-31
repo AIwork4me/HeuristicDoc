@@ -32,6 +32,8 @@ def _sha(path):
 
 
 ALG_ORDER = ["P0", "P1", "A2", "P2", "P3"]
+# R004 sealed 12-page layout-segment event clock (docs/R006_PERF_ANALYSIS.md; page 1 is the cold start)
+EVIDENCE_LAYOUT_MS = [2063, 1656, 1610, 1562, 1547, 1594, 1547, 1562, 1593, 1578, 1610, 1594]
 ALG_DESC = {
     "P0": "不修复（原始识别输出）",
     "P1": "先信网格：像素证明某列表头所在列带有墨迹而该列数据全空 → 虚构空列，删除并重排表头；其余放弃",
@@ -65,8 +67,8 @@ def final_metrics_table(p0, p2):
         ("7 错误修复率", lambda o: "N/A" if o["repair_rate"] is None else f"{o['buckets']['wrong_to_right']} / {o['n'] - o['input_exact']} = {100.0 * o['repair_rate']:.2f}%"),
         ("8 原本正确样本破坏率", lambda o: "N/A" if o["damage_rate"] is None else f"{o['buckets']['right_to_wrong']} / {o['input_exact']} = {100.0 * o['damage_rate']:.2f}%"),
         ("9 主动放弃修改比例", lambda o: "N/A" if o["abstain_rate"] is None else f"{o['abstained']} / {o['n']} = {100.0 * o['abstain_rate']:.2f}%（P0 错 {o['abstained_on_wrong']}，P0 对 {o['abstained_on_right']}）"),
-        ("10 CPU P50 / P95 耗时", lambda o: f"{o['ms_p50']:.1f} / {o['ms_p95']:.1f} ms / 表"),
-        ("11 峰值 RAM", lambda o: f"{o['peak_ram_mib']} MiB"),
+        ("10 每表端到端 P50 / P95 耗时（图像打开 + 像素分析 + 算法；非新增成本、非端到端提速）", lambda o: f"{o['ms_p50']:.1f} / {o['ms_p95']:.1f} ms / 表"),
+        ("11 tracemalloc 分配峰值（进程峰值 RAM 未测）", lambda o: f"{o['peak_ram_mib']} MiB"),
         ("12 新增模型调用", lambda o: str(o["new_model_calls"])),
     ]
     lines = ["| 指标 | P0 | 冻结版本 P2 | 目标 | 达标 |", "|---|---|---|---|---|"]
@@ -154,7 +156,7 @@ def build(a):
         recs = out.pop("records")
         out["records_kept_local"] = len(recs)
         out["counterexamples"] = [ {k: r[k] for k in ("id", "template", "variant", "faults", "bucket", "abstain")} for r in recs
-                                   if r["bucket"] in ("right_to_wrong", "wrong_to_other_wrong")][:60]
+                                   if r["bucket"] in ("right_to_wrong", "wrong_to_other_wrong")][:120]
         out["fixed_examples"] = [{k: r[k] for k in ("id", "template", "variant", "faults")} for r in recs if r["bucket"] == "wrong_to_right"][:40]
         out["abstain_examples"] = [{k: r[k] for k in ("id", "template", "variant", "faults", "abstain")} for r in recs if r["abstained"]][:40]
         return out
@@ -168,28 +170,50 @@ def build(a):
     decision = {"action": "PROPOSE_R006" if (net and damage0 and fid1 and r004_ok) else "HOLD",
                 "module": "layout detection off the CPU (PP-DocLayoutV4 → ONNX Runtime DirectML on the XTX)" if (net and damage0 and fid1 and r004_ok) else None,
                 "basis": {"final_net_improvement": net, "final_damage_zero": damage0, "final_text_fidelity_one": fid1, "r004_regions_all_correct": r004_ok,
-                         "scope": "synthetic injected faults (A) and four exposed real regions (B) only; no claim about real-model accuracy"}}
+                         "scope": "synthetic injected faults (A) and four exposed real regions (B) only; no claim about real-model accuracy",
+                         "proposal_only": "R006 仅为选题建议；执行需另行授权，R004 保持关闭"}}
+    submission = {"number": getattr(a, "submission", 1) or 1,
+                  "kind": ("first submission" if (getattr(a, "submission", 1) or 1) == 1 else "second submission (audit-only REVISE)")}
+    if getattr(a, "replaces_head", None):
+        submission["replaces_head"] = a.replaces_head
+    pg = EVIDENCE_LAYOUT_MS
+    import math as _math
+    mu = sum(pg) / len(pg)
+    cv12 = _math.sqrt(sum((x - mu) ** 2 for x in pg) / len(pg)) / mu
+    warm = pg[1:]
+    muw = sum(warm) / len(warm)
+    cvw = _math.sqrt(sum((x - muw) ** 2 for x in warm) / len(warm)) / muw
+    rest = (sum(pg) - max(pg)) / (len(pg) - 1)
+    mub = sum(pg) / len(pg)
+    cvlb = _math.sqrt(((max(pg) - mub) ** 2 + (len(pg) - 1) * (rest - mub) ** 2) / len(pg)) / mub
     out = {
         "task": "R005", "schema": "hd.r005.results.v1", "base_sha": a.base, "measured_sha": a.measured, "freeze_commit": prereg["frozen"]["commit"] if prereg else None,
-        "status": a.status, "decision": decision, "submission": {"number": 1, "kind": "first submission"},
+        "status": a.status, "decision": decision, "submission": submission,
         "environment": {"os": platform.platform(), "python": platform.python_version(), "pillow": __import__("PIL").__version__, "numpy": __import__("numpy").__version__,
                         "cpu_count": __import__("os").cpu_count(), "gpu": "none used (R005 is CPU-only)", "model_calls": 0, "network": 0},
         "datasets": datasets, "final_evaluation_marker": final_marker,
         "runs": runs_slim,
-        "final_first_evaluation": {alg: {"overall": j["overall"], "note": "first single evaluation, before the span-encoding fix of the dataset (kept, disclosed)"} for alg, j in eval1.items() if j},
+        "final_first_evaluation": {alg: {"overall": j["overall"], "note": "第 1 次评估：原样保留的原始记录（数据集跨列输入编码修复之前）"} for alg, j in eval1.items() if j},
+        "second_evaluation_label": "修复编码后的探索性复评（同批图像 sha256 900/900 相同；算法 / 像素 / 裁判 / 模拟器与冻结提交逐字节相同，仅数据集输入编码修复 96d0721）",
+        "audit": _j(ROOT / "reports" / "r005" / "audit.json"),
         "r004_traces": {alg: ({"summary": t["summary"], "rows": [{k: r[k] for k in ("page", "category", "variant", "input_shape", "pred_shape", "bucket", "binding", "cell_pos", "text_fidelity", "changed", "abstain", "exposure", "structure_exact", "input_exact")} for r in t["rows"]]} if t else None) for alg, t in r004.items()},
         "demo": demo, "tests": ({k: v for k, v in tests.items() if k not in ("ledger_tests", "revise_tests", "seal_tests", "per_module")} if tests else None),
         "prereg": prereg,
         "r006": {"direction": decision["module"] or "layout detection off the CPU (PP-DocLayoutV4 → ONNX Runtime DirectML on the XTX) — recommended, see docs/R006_PERF_ANALYSIS.md",
                  "evidence": {"layout_ms": 19516, "layout_share": 0.5774, "select_crop_encode_ms": 6094, "requests_ms": 7361, "pure_text_ms": 705, "pages": 12,
-                              "layout_per_page_ms": [2063, 1656, 1610, 1562, 1547, 1594, 1547, 1562, 1593, 1578, 1610, 1594],
+                              "layout_per_page_ms": list(pg),
+                              "layout_cv": {"warm11_range_pct": round(100 * (max(warm) - min(warm)) / muw, 2), "warm11_cv_pct": round(100 * cvw, 2),
+                                            "all12_cv_pct": round(100 * cv12, 2), "all12_lower_bound_cv_pct_from_sum_and_max": round(100 * cvlb, 2),
+                                            "note": "样本=R004 封存 12 页的版面段事件时钟；'波动<7%' 只对 11 页暖机样本的极差/均值成立；"
+                                                    "全部 12 页的总体变异系数 8.30%，仅由总数 19,516 ms 与最大值 2,063 ms 决定的下界已达 8.10%"},
                               "layout_model": "PP-DocLayoutV4, arch DETR, input 800×800, run_mode paddle, device cpu"}},
         "iteration_log": a.iteration_log,
         "limits": prereg.get("known_limits_declared_before_the_final_set") if prereg else [],
         "groups": {"A_injected_synthetic": "dev / challenge / final (faults injected by faults.py)", "B_real_model_error_exposed": "4 authorised R004 table regions",
                    "C_independent_synthetic_check": "final set, generated after the freeze, evaluated once", "D_public_exploratory": "none in R005"},
         "report_tables": ["datasets", "versions_dev", "versions_challenge", "final_metrics", "final_by_template", "final_by_fault", "final_by_variant",
-                          "final_abstain_reasons", "r004_regions", "eval1_vs_eval2"],
+                          "final_abstain_reasons", "r004_regions", "eval1_vs_eval2", "audit_binding", "audit_binding_key", "audit_abstain",
+                          "audit_two_evals", "audit_w2o_classes", "final_repair_excerpt"],
     }
     out["report"] = {name: globals()[f"table_{name}"](out) for name in out["report_tables"] if globals().get(f"table_{name}")}
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -241,7 +265,8 @@ def table_final_abstain_reasons(o):
 
 MEANING = {"header_clusters": "表头格数与表头文字簇数不等（合并列 / 拆分列 / 表头丢失 / 多级表头被拆成一行等改了文字单元或层数）",
            "row_bands": "文字行数与网格行数不等（多行单元格、合并体单元格、倾斜未完全校正、多余空行在有线表中）",
-           "header_levels": "2–3 级表头：不支持", "clusters_mismatch": "多数行的文字簇数与格数不符", "header_count": "删列后表头数与列数不符"}
+           "header_levels": "2–3 级表头：不支持", "clusters_mismatch": "多数行的文字簇数与格数不符", "header_count": "删列后表头数与列数不符",
+           "rowspans": "表体含跨行合并单元格或表头跨行伸入表体：不支持（版式边界）"}
 
 
 def table_r004_regions(o):
@@ -257,6 +282,126 @@ def table_eval1_vs_eval2(o):
     return ("| 最终检查集评估 | P0 结构正确 | 冻结 P2 结构正确 | 说明 |\n|---|---|---|---|\n"
             f"| 第 1 次（2026-12-30T17:12Z，head a74d3fa，含数据集跨列编码缺陷） | {b(e1.get('P0'))} | {b(e1.get('P2'))} | 跨列表头到达算法时没有 `<lcel>`，57 张无故障跨列表被 P0 判错；算法在 57 张上全部放弃 |\n"
             f"| 第 2 次（修复编码后；图像 sha256 900 / 900 相同，种子、文字、故障、算法、裁判、模拟器与冻结提交逐字节相同） | {b(f.get('P0'))} | {b(f.get('P2'))} | 本文报告的第 2 次；第 1 次原样保留 |")
+
+
+def table_eval1_vs_eval2(o):
+    e1 = o["final_first_evaluation"]; f = o["runs"]["final"]
+    C = (o.get("audit") or {}).get("C_two_evals") or {}
+    inp = C.get("inputs_differing", {})
+    flips = C.get("p0_flips", {})
+    def b(x):
+        return "null" if not x else f"{x['overall']['structure_exact']}（错→对 {x['overall']['buckets']['wrong_to_right']}，对→错 {x['overall']['buckets']['right_to_wrong']}，错→另一错 {x['overall']['buckets']['wrong_to_other_wrong']}，P0 正确 {x['overall']['input_exact']}）"
+    return ("| 最终检查集评估 | P0 结构正确 | 冻结 P2 结构正确 | 说明 |\n|---|---|---|---|\n"
+            f"| 第 1 次（2026-12-30T17:12Z，head a74d3fa，含数据集跨列编码缺陷；原始记录，原样保留） | {b(e1.get('P0'))} | {b(e1.get('P2'))} | "
+            f"算法实际读到的 OTSL 有 {inp.get('n', '—')} 张不同（{inp.get('sources', '—')} 个来源 × 3 变体，全部集中在 3 个跨列模板族）；其中 {flips.get('n', '—')} 张 P0 由错变对（57 张无故障跨列表 + 36 张注入未生效样本），P2 修复集两次完全相同（见 §2·C） |\n"
+            f"| 第 2 次（{o.get('second_evaluation_label', '修复编码后的探索性复评')}） | {b(f.get('P0'))} | {b(f.get('P2'))} | 本文报告口径；不再以'一次性终评'表述 |")
+
+
+def table_audit_binding(o):
+    A = ((o.get("audit") or {}).get("A_binding") or {})
+    if not A:
+        return "null（audit.json 未生成）"
+    lines = ["| 固定分母表头绑定迁移（共同 GT 格 24,486 中的 P0×P2） | 格数 |", "|---|---:|"]
+    order = ["正确→正确", "正确→错绑", "正确→未对齐", "错绑→正确", "错绑→错绑", "未对齐→正确", "未对齐→错绑", "未对齐→未对齐", "证据不足→证据不足"]
+    for k in order:
+        if k in A["matrix"]:
+            lines.append(f"| {k} | {A['matrix'][k]} |")
+    for k, v in A["matrix"].items():
+        if k not in order:
+            lines.append(f"| {k} | {v} |")
+    lines.append(f"| 合计（必须等于共同 GT 格数） | {A['matrix_sum_check']} |")
+    lines.append(f"| 两边共同对齐格 | {A['aligned_both']} |")
+    lines.append(f"| 新覆盖（P0 未对齐 → P2 对齐） | {A['new_coverage']} |")
+    lines.append(f"| 失去覆盖（P0 对齐 → P2 未对齐） | {A['lost_coverage']} |")
+    lines.append(f"| 正确→错误（新增错绑） | {A['correct_to_wrong']} |")
+    lines.append(f"| 正确→缺失 | {A['correct_to_missing']} |")
+    lines.append(f"| 错误→正确 | {A['wrong_to_correct']} |")
+    lines.append(f"| 额外预测格（未配对，P0 / P2） | {A['extra_pred_cells']['P0']} / {A['extra_pred_cells']['P2']} |")
+    p0_ok = sum(v for k, v in A["matrix"].items() if k.startswith("正确"))
+    p2_ok = sum(v for k, v in A["matrix"].items() if k.endswith("正确"))
+    lines.append(f"| 固定分母绑定正确率（P0 → P2） | {p0_ok} → {p2_ok} / {A['common_gt_cells']}（{100.0 * p0_ok / A['common_gt_cells']:.2f}% → {100.0 * p2_ok / A['common_gt_cells']:.2f}%） |")
+    return "\n".join(lines)
+
+
+def table_audit_binding_key(o):
+    A = ((o.get("audit") or {}).get("A_binding") or {})
+    if not A:
+        return "null"
+    lines = ["| 关键内容类 | 正确→错绑 | 正确→未对齐 | 错误→正确 | 受损格 | 受损表 | 受损来源 |", "|---|---:|---:|---:|---:|---:|---:|"]
+    for cat, cn in (("numeric", "数字"), ("unit", "单位"), ("signed", "正负号"), ("amount", "金额")):
+        k = A["key_cells"].get(cat, {})
+        m = k.get("matrix", {})
+        c2w = m.get("正确→错绑", 0) + m.get("正确→未对齐", 0)
+        w2c = m.get("错绑→正确", 0) + m.get("未对齐→正确", 0)
+        lines.append(f"| {cn} | {m.get('正确→错绑', 0)} | {m.get('正确→未对齐', 0)} | {w2c} | {k.get('worsened_cells', 0)} | {k.get('worsened_tables', 0)} | {k.get('worsened_sources', 0)} |")
+    return "\n".join(lines)
+
+
+def table_audit_abstain(o):
+    B = ((o.get("audit") or {}).get("B_abstain") or {})
+    if not B:
+        return "null"
+    lines = ["| 479 次放弃的实际返回 | 张数 | 说明 |", "|---|---:|---|"]
+    cats = B["categories"]
+    lines.append(f"| 无须修改（输出与输入逐字相同） | {cats.get('无须修改', 0)} | 最终原样回退 {B['fallback_byte_identical']['num']} / {B['fallback_byte_identical']['den']} |")
+    lines.append(f"| 仅序列化变化 | {cats.get('仅序列化变化', 0)} | 规范网格相同 |")
+    lines.append(f"| 已修改后停止（放弃前已有步骤改动网格） | {cats.get('已修改后停止', 0)} | 全部为'先删除无文字空行，后续步骤放弃'（6 张明细见正文） |")
+    lines.append(f"| 最终回退原样（有动作但输出等于输入） | {cats.get('最终回退原样', 0)} | 代码无回滚路径 |")
+    lines.append(f"| 不可判断 | {cats.get('不可判断', 0)} | — |")
+    ml = B.get("multiline", {})
+    lines.append(f"| multiline 模板 | {ml.get('abstained', 0)} / {ml.get('n', 0)} 放弃 | 其余 {ml.get('n', 0) - ml.get('abstained', 0)} 张未触发放弃门，但输出与输入逐字相同（未改任何文字） |")
+    return "\n".join(lines)
+
+
+def table_audit_two_evals(o):
+    C = ((o.get("audit") or {}).get("C_two_evals") or {})
+    if not C:
+        return "null"
+    inp = C.get("inputs_differing", {})
+    return "\n".join([
+        "| 两次最终评估配对（按来源 × 变体） | 实测 |", "|---|---|",
+        f"| 图像 sha256 相同 | {C.get('images_identical')} / {C.get('image_hashes')} |",
+        f"| manifest（故障/模板/变体）不一致 | {C.get('manifest_mismatches')} |",
+        f"| GT 指纹（cell_pos 分母、spans.gt，逐 id）不一致 | {C.get('gt_fingerprint_mismatches')} |",
+        f"| 算法实际读到的 OTSL 不同的张数 | {inp.get('n')}（{inp.get('sources')} 个来源；`<lcel>` 计数变化 {inp.get('lcel_count_changed')}） |",
+        f"| P0 迁移（第1次→第2次） | {json.dumps(C.get('p0_migration'), ensure_ascii=False)} |",
+        f"| P0 错→对 93 张的构成 | 无故障 57（merged_body 18 / merged_header 21 / multi_level_header 18）+ 注入未生效 36（cell_dup 9 / empty_deleted 12 / header_span 9 / row_swap 3 / cell_shift 3）；注入生效 0 |",
+        f"| P2 结构迁移 | {json.dumps(C.get('p2_structure_migration'), ensure_ascii=False)} |",
+        f"| 两次 84 张修复集 | 交集 {C.get('repair_sets', {}).get('intersection')}，仅第 1 次 {len(C.get('repair_sets', {}).get('only_eval1', []))}，仅第 2 次 {len(C.get('repair_sets', {}).get('only_eval2', []))} |",
+        f"| 错→另一错 | 第 1 次 {C.get('other_wrong_sets', {}).get('eval1')}，第 2 次 {C.get('other_wrong_sets', {}).get('eval2')}，交集 {C.get('other_wrong_sets', {}).get('intersection')}；离开的 6 张见 §2·C |",
+        f"| 放弃 | 第 1 次 {C.get('abstentions', {}).get('eval1')} → 第 2 次 {C.get('abstentions', {}).get('eval2')}（新增 {C.get('abstentions', {}).get('gained')} 张全部为 rowspans：编码修复后跨列标记可见，触发 rowspans 门） |",
+    ])
+
+
+def table_audit_w2o_classes(o):
+    A = ((o.get("audit") or {}).get("A_binding") or {})
+    w = (A or {}).get("w2o_tables") or {}
+    if not w:
+        return "null"
+    lines = ["| 84 张错→另一错的关键绑定逐表分类 | 表数 | 含义 |", "|---|---:|---|"]
+    for cls, mean in (("仅改善", "修复的关键绑定 > 0，新增错绑 0"), ("仅恶化", "新增错绑 > 0，修复 0"),
+                      ("有得有失", "两者皆有"), ("无变化", "关键绑定标签未变"),
+                      ("无法判断", "仅含歧义关键格且无修复 / 恶化")):
+        lines.append(f"| {cls} | {w.get('class_counts', {}).get(cls, 0)} | {mean} |")
+    return "\n".join(lines)
+
+
+def table_final_repair_excerpt(o):
+    """The §5 fault-repair excerpt, generated from the same by_fault statistics as the tables."""
+    bf = o["runs"]["final"]["P2"]["by_fault"]
+    single = sorted(((k, v["buckets"]["wrong_to_right"]) for k, v in bf.items() if "+" not in k and v["buckets"]["wrong_to_right"] > 0), key=lambda kv: -kv[1])
+    dual = sorted(((k, v["buckets"]["wrong_to_right"]) for k, v in bf.items() if "+" in k and v["buckets"]["wrong_to_right"] > 0), key=lambda kv: -kv[1])
+    s_sum = sum(v for _, v in single)
+    d_sum = sum(v for _, v in dual)
+    phantom_dual = sum(v for k, v in dual if "phantom_col" in k)
+    sw = {k: bf[k]["buckets"]["stays_wrong"] for k in ("merge_cols", "header_dropped", "split_col", "header_span", "cell_dup")}
+    return "\n".join([
+        "修复按故障（最终集 P2，由 results.json 的 by_fault 直接生成）：" +
+        "、".join(f"{k} {v}" for k, v in single) + f"——单故障合计 {s_sum}；" +
+        "、".join(f"{k} {v}" for k, v in dual) + f"——双故障合计 {d_sum}（其中含 phantom_col 的 {phantom_dual}）；总计 {s_sum + d_sum}。",
+        "改文字单元的单故障'保持错误'（同一统计）：merge_cols " + str(sw["merge_cols"]) + "、header_dropped " + str(sw["header_dropped"]) +
+        "、split_col " + str(sw["split_col"]) + "、header_span " + str(sw["header_span"]) + "、cell_dup " + str(sw["cell_dup"]) + "。",
+    ])
 
 
 def render(results_path, out_path=None):

@@ -32,6 +32,10 @@ def main(argv=None):
     p = sub.add_parser("summarize"); p.add_argument("--out", type=Path, required=True); p.add_argument("--base", required=True); p.add_argument("--measured", required=True)
     p.add_argument("--status", required=True); p.add_argument("--tests", type=Path); p.add_argument("--iteration-log", type=Path)
     p.add_argument("--runs", type=Path, default=Path("runs/r005/judged")); p.add_argument("--runs-r005", type=Path, default=Path("runs/r005"))
+    p.add_argument("--submission", type=int, default=1); p.add_argument("--replaces-head")
+    p = sub.add_parser("audit"); p.add_argument("--runs-r005", type=Path, default=Path("runs/r005"))
+    p.add_argument("--out", type=Path, default=Path("reports/r005/audit.json")); p.add_argument("--parts", default="ABC")
+    p.add_argument("--examples", type=int, default=4)
     a = ap.parse_args(argv)
     try:
         if a.cmd == "gen":
@@ -54,13 +58,16 @@ def main(argv=None):
             return 0
         if a.cmd == "summarize":
             from scripts.r005 import summarize
-            kw = {k: getattr(a, k) for k in ("out", "base", "measured", "status", "tests", "iteration_log") if getattr(a, k) is not None}
+            kw = {k: getattr(a, k) for k in ("out", "base", "measured", "status", "tests", "iteration_log", "submission", "replaces_head") if getattr(a, k) is not None}
             if a.runs:
                 kw["runs"] = a.runs
             if a.runs_r005:
                 kw["runs_r005"] = a.runs_r005
             summarize.build(argparse.Namespace(**kw))
             return 0
+        if a.cmd == "audit":
+            from scripts.r005 import audit
+            return audit.main(["--runs-r005", str(a.runs_r005), "--out", str(a.out), "--parts", a.parts, "--examples", str(a.examples)])
     except dataset.LockedSplit as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2
