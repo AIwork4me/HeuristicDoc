@@ -31,6 +31,16 @@ class Core(unittest.TestCase):
             led.finish('full-0001', {'md_sha256': sha(b'x')})
             self.assertTrue((Path(tmp) / 'results' / 'full-0001.json').is_file())
 
+    def test_five_extra_stage_has_fresh_slot_namespace(self):
+        self.assertEqual(capture.STAGE_PHASE['five-extra'], 'five')
+        slots = {capture.stage_slot(stage, i)
+                 for stage in ('warmup', 'five', 'retry', 'five-extra', 'full')
+                 for i in range(5)}
+        self.assertEqual(len(slots), 25)
+        self.assertIn('five-extra-1', slots)
+        self.assertIn('five-extra-5', slots)
+        self.assertIn('full-0001', slots)
+
     def test_compat_body_reconstructs_exact_messages(self):
         spec = {'model': 'm', 'messages': [{'role': 'user', 'content': [
             {'type': 'image_url', 'image_url': {'url': 'sha256:abc'}},

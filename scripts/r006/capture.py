@@ -28,6 +28,16 @@ import repair_contract as rc
 LICENSE = ('R006 engineering capture of the authorized OmniDocBench v1.6_full baseline. '
            'All raw outputs, crops, responses and traces stay in this private directory.')
 
+STAGE_PHASE = {'warmup': 'warmup', 'five': 'five', 'retry': 'five',
+               'five-extra': 'five', 'full': 'full'}
+
+
+def stage_slot(stage, index):
+    """Ledger slots never reuse an earlier stage's namespace."""
+    if stage == 'full':
+        return f'full-{index + 1:04d}'
+    return f'{stage}-{index + 1}'
+
 
 def utc():
     from datetime import datetime, timezone
@@ -483,7 +493,7 @@ def capture(a):
     plan_path = a.plan.resolve(strict=True)
     plan = rc.load(plan_path, a.lock)
     phase = plan.get('phase')
-    expected_phase = {'warmup': 'warmup', 'five': 'five', 'retry': 'five', 'full': 'full'}[a.stage]
+    expected_phase = STAGE_PHASE[a.stage]
     if phase != expected_phase:
         raise ValueError('plan phase does not match stage')
     pages = plan.get('pages')
@@ -492,7 +502,7 @@ def capture(a):
     order = plan.get('order') or sorted(pages)
     if set(order) != set(pages) or len(order) != len(pages):
         raise ValueError('plan order mismatch')
-    if a.stage in ('five', 'retry') and (len(pages) != 5 or Counter(p.get('issue') for p in pages.values()) != rc.HISTORICAL):
+    if a.stage in ('five', 'retry', 'five-extra') and (len(pages) != 5 or Counter(p.get('issue') for p in pages.values()) != rc.HISTORICAL):
         raise ValueError('five plan requires the five historical cases')
     if a.stage == 'full' and len(pages) != 1651:
         raise ValueError('full plan requires 1651 pages')
@@ -579,8 +589,7 @@ def capture(a):
                 run['pipeline_ready_s'] = time.perf_counter() - start
                 for index, uid in enumerate(order):
                     ref = pages[uid]
-                    slot = ({'warmup': f'warmup-{index + 1}', 'five': f'five-{index + 1}',
-                             'retry': f'retry-{index + 1}', 'full': f'full-{index + 1:04d}'}[a.stage])
+                    slot = stage_slot(a.stage, index)
                     page_dir = a.out / uid
                     if ledger.claimed(slot):
                         if (page_dir / 'trace.json').is_file():
@@ -860,7 +869,7 @@ def capture(a):
 
 
 def add_arguments(ap):
-    ap.add_argument('--stage', choices=('warmup', 'five', 'retry', 'full'), required=True)
+    ap.add_argument('--stage', choices=('warmup', 'five', 'retry', 'five-extra', 'full'), required=True)
     ap.add_argument('--plan', type=Path, required=True)
     ap.add_argument('--lock', required=True)
     ap.add_argument('--images', type=Path, required=True)
