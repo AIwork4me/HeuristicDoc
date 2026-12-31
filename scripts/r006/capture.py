@@ -82,6 +82,89 @@ def is_recorder_schema_failure(row):
     return any("Event violates schema" in t or "RecorderError" in t for t in texts)
 
 
+def file_prefix_sha(path, size):
+    with Path(path).open('rb') as stream:
+        return sha(stream.read(size))
+
+
+def next_continuation_dir(out):
+    out = Path(out)
+    numbers = []
+    for entry in out.iterdir():
+        if entry.is_dir() and entry.name.startswith('continuation-'):
+            suffix = entry.name.split('-', 1)[1]
+            if suffix.isdigit():
+                numbers.append(int(suffix))
+    index = max(numbers, default=0) + 1
+    path = out / f'continuation-{index:02d}'
+    if path.exists():
+        raise ValueError('continuation directory already exists')
+    return index, path
+
+
+def inspect_existing_slots(out, plan, stage, ledger):
+    """Return (claimed, unclaimed) after strict continuity checks. Never repairs or reruns."""
+    claimed, unclaimed = [], []
+    out = Path(out)
+    for index, uid in enumerate(plan['order']):
+        slot = stage_slot(stage, index)
+        page_dir = out / uid
+        trace_path = page_dir / 'trace.json'
+        result_path = Path(ledger.root) / 'results' / (slot + '.json')
+        has_claim = ledger.claimed(slot)
+        has_trace = trace_path.is_file() and not trace_path.is_symlink()
+        has_result = result_path.is_file() and not result_path.is_symlink()
+        if has_claim:
+            if not has_trace or not has_result:
+                raise ValueError(f'slot {slot} is claimed without both trace.json and ledger result; apply an authorized repair first')
+            row = json.loads(trace_path.read_text(encoding='utf8'))
+            result = json.loads(result_path.read_text(encoding='utf8')).get('result') or {}
+            if row.get('uid') != uid or result.get('uid') != uid:
+                raise ValueError(f'slot {slot} uid mismatch')
+            if (result.get('capture_sha256') != row.get('capture_sha256') or
+                    result.get('md_sha256') != row.get('md_sha256')):
+                raise ValueError(f'slot {slot} ledger result differs from trace')
+            claimed.append(uid)
+        else:
+            if has_trace or has_result or page_dir.exists():
+                raise ValueError(f'slot {slot} has unclaimed page evidence')
+            unclaimed.append((index, uid))
+    return claimed, unclaimed
+
+
+def validate_resume_run(run, plan, stage, plan_sha, model_sha, config_sha, assets_lock,
+                        server_sha, compat_sha, rocm_commit, out):
+    if run.get('schema') != 'hd.r006.capture.v1' or run.get('stage') != stage:
+        raise ValueError('run metadata stage/schema mismatch')
+    if run.get('status') != 'incomplete':
+        raise ValueError('only an incomplete run can be resumed')
+    checks = (('run_id', plan['run_id'], 'run_id'), ('plan_sha256', plan_sha, 'plan hash'),
+              ('config_sha256', config_sha, 'config hash'), ('model_sha256', model_sha, 'model hash'),
+              ('assets', assets_lock, 'assets lock'), ('server_sha256', server_sha, 'server hash'),
+              ('compat_cli_sha256', compat_sha, 'compat hash'), ('rocm_commit', rocm_commit, 'rocm commit'))
+    for key, expected, label in checks:
+        if run.get(key) != expected:
+            raise ValueError('resume metadata mismatch: ' + label)
+    protocol = run.get('protocol')
+    if not isinstance(protocol, dict) or protocol.get('pages') != len(plan['pages']):
+        raise ValueError('resume protocol page count mismatch')
+    if not isinstance(run.get('started_utc'), str) or not run.get('commit'):
+        raise ValueError('resume run lacks start metadata')
+    for name in ('manifest.json', 'seal.json', 'index.json', '_run_stats.json', 'pages.jsonl'):
+        if (Path(out) / name).exists():
+            raise ValueError('resume run already has final artifact ' + name)
+
+
+def validate_terminal_coverage(rec, claimed, unclaimed):
+    terminal_uids = {entry['page_id'] for entry in rec.terminals}
+    missing = [uid for uid in claimed if uid not in terminal_uids]
+    if missing:
+        raise ValueError('claimed page has no terminal event in the existing log')
+    stray = [uid for _, uid in unclaimed if uid in terminal_uids]
+    if stray:
+        raise ValueError('unclaimed page already has a terminal event in the existing log')
+
+
 def obj_bytes(rec, ref):
     return (rec.dir / 'objects' / ref['sha256']).read_bytes()
 
@@ -558,9 +641,14 @@ def capture(a):
         verified[uid] = path
     if len({Path(r['name']).stem.casefold() for r in pages.values()}) != len(pages):
         raise ValueError('duplicate image stem')
-    if a.out.exists():
-        raise ValueError('use a fresh output directory')
-    a.out.mkdir(parents=True)
+    resume = bool(getattr(a, 'resume', False))
+    if resume:
+        if not a.out.is_dir() or a.out.is_symlink():
+            raise ValueError('resume requires the existing output directory')
+    else:
+        if a.out.exists():
+            raise ValueError('use a fresh output directory')
+        a.out.mkdir(parents=True)
     from scripts.r002_memory import target, dxgi_adapters
     enumeration = json.loads(json.dumps(dxgi_adapters(), default=str))
     device = target(enumeration, a.luid)
@@ -590,42 +678,83 @@ def capture(a):
             raise ValueError('run_id must be 64 lowercase hex')
     commit0 = b0.commit(ROOT)
     rocm_commit0 = b0.commit(a.rocm_repo)
-    run = dict(schema='hd.r006.capture.v1', stage=a.stage, status='incomplete', commit=commit0,
-               rocm_commit=rocm_commit0, run_id=plan['run_id'], plan_sha256=a.lock,
-               phase=phase, config_sha256=config_digest, model_sha256=model_digest,
-               config_description=config_desc, model_description=model_desc,
-               protocol=dict(pages=len(pages), order='plan.order', batch=1, concurrency=1,
-                             boundary='path-through-md-and-json-close-v1',
-                             recovery_policy=RECOVERY_POLICY, stage=a.stage),
-               software=pkgs, assets=lock, pipeline=cfg0, command=argv,
-               server_sha256=file_sha(a.server), compat_cli_sha256=file_sha(compat_cli),
-               device=device, dxgi_enumeration=enumeration,
-               runtime_origin='managed' if a.runtime_root else 'explicit',
-               license=LICENSE, instrumentation='R003 bypass adapters + R006 per-page evidence',
-               started_utc=utc())
-    write_json(a.out / 'run.json', run)
+    if resume:
+        run_path = a.out / 'run.json'
+        if not run_path.is_file() or run_path.is_symlink():
+            raise ValueError('resume requires run.json')
+        run = json.loads(run_path.read_text(encoding='utf8'))
+        validate_resume_run(run, plan, a.stage, a.lock, model_digest, config_digest, lock,
+                            file_sha(a.server), file_sha(compat_cli), rocm_commit0, a.out)
+        cont_index, cont_dir = next_continuation_dir(a.out)
+        cont_dir.mkdir(parents=True)
+        initial_run_sha = file_sha(run_path)
+        (cont_dir / 'run-pre-continuation.json').write_bytes(run_path.read_bytes())
+        initial_events_size = (a.out / 'events.jsonl').stat().st_size
+        initial_events_sha = file_prefix_sha(a.out / 'events.jsonl', initial_events_size)
+        cont_meta = {'schema': 'hd.r006.continuation.v1', 'index': cont_index,
+                     'status': 'incomplete', 'stage': a.stage, 'run_id': plan['run_id'],
+                     'plan_sha256': a.lock, 'code_commit': commit0, 'rocm_commit': rocm_commit0,
+                     'config_sha256': config_digest, 'model_sha256': model_digest,
+                     'started_utc': utc(), 'initial_run_sha256': initial_run_sha,
+                     'initial_events_sha256': initial_events_sha,
+                     'initial_events_bytes': initial_events_size}
+        write_json(cont_dir / 'continuation.json', cont_meta)
+    else:
+        run = dict(schema='hd.r006.capture.v1', stage=a.stage, status='incomplete', commit=commit0,
+                   rocm_commit=rocm_commit0, run_id=plan['run_id'], plan_sha256=a.lock,
+                   phase=phase, config_sha256=config_digest, model_sha256=model_digest,
+                   config_description=config_desc, model_description=model_desc,
+                   protocol=dict(pages=len(pages), order='plan.order', batch=1, concurrency=1,
+                                 boundary='path-through-md-and-json-close-v1',
+                                 recovery_policy=RECOVERY_POLICY, stage=a.stage),
+                   software=pkgs, assets=lock, pipeline=cfg0, command=argv,
+                   server_sha256=file_sha(a.server), compat_cli_sha256=file_sha(compat_cli),
+                   device=device, dxgi_enumeration=enumeration,
+                   runtime_origin='managed' if a.runtime_root else 'explicit',
+                   license=LICENSE, instrumentation='R003 bypass adapters + R006 per-page evidence',
+                   started_utc=utc())
+        write_json(a.out / 'run.json', run)
+        cont_index = cont_dir = cont_meta = initial_run_sha = None
+        initial_events_size = initial_events_sha = None
     for key in ('NO_PROXY', 'no_proxy'):
         os.environ[key] = 'localhost,127.0.0.1,' + os.environ.get(key, '')
     os.environ['PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK'] = 'True'
     ledger = Ledger(a.ledger)
-    rec = Recorder(a.out, load_schema())
-    guard_recorder_objects(rec)
-    rec.run_meta = run
+    claimed_count = 0
+    if resume:
+        claimed, unclaimed = inspect_existing_slots(a.out, plan, a.stage, ledger)
+        claimed_count = len(claimed)
+        rec = Recorder(a.out, load_schema(), resume=True, expected_run_id=plan['run_id'])
+        guard_recorder_objects(rec)
+        rec.run_meta = run
+        validate_terminal_coverage(rec, claimed, unclaimed)
+    else:
+        claimed, unclaimed = [], []
+        rec = Recorder(a.out, load_schema())
+        guard_recorder_objects(rec)
+        rec.run_meta = run
     uninstall = None
     ad_state = {}
     results = []
     failures = 0
     begin = time.perf_counter()
     try:
-        with b0.sampler(a):
+        log_args = a
+        if resume:
+            log_args = argparse.Namespace(**vars(a))
+            log_args.out = cont_dir
+        with b0.sampler(log_args):
             start = time.perf_counter()
-            with b0.server(a, argv) as proc:
-                run['server_ready_s'] = time.perf_counter() - start
+            with b0.server(log_args, argv) as proc:
+                server_ready_s = time.perf_counter() - start
                 from paddleocr import PaddleOCRVL
                 pipe = PaddleOCRVL(**cfg0)
                 px = getattr(pipe.paddlex_pipeline, '_pipeline', None) or pipe.paddlex_pipeline
                 uninstall, ad_state = install(pipe, rec)
-                run['pipeline_ready_s'] = time.perf_counter() - start
+                pipeline_ready_s = time.perf_counter() - start
+                if not resume:
+                    run['server_ready_s'] = server_ready_s
+                    run['pipeline_ready_s'] = pipeline_ready_s
                 for index, uid in enumerate(order):
                     ref = pages[uid]
                     slot = stage_slot(a.stage, index)
@@ -857,6 +986,14 @@ def capture(a):
                         raise RuntimeError('Recorder schema failure; stopping further page launches')
                     if proc.poll() is not None:
                         raise RuntimeError('Server died')
+    except BaseException as exc:
+        if resume and cont_meta is not None:
+            cont_meta['status'] = 'interrupted'
+            cont_meta['finished_utc'] = utc()
+            cont_meta['error_type'] = type(exc).__name__
+            cont_meta['error'] = str(exc)[:300]
+            write_json(cont_dir / 'continuation.json', cont_meta)
+        raise
     finally:
         if uninstall is not None:
             uninstall()
@@ -869,17 +1006,56 @@ def capture(a):
                                       compat_cli=compat_cli)
     if model_digest2 != model_digest or config_digest2 != config_digest:
         raise ValueError('model/config fingerprint changed during capture')
-    run['memory'] = json.loads((a.out / 'vram' / 'summary.json').read_bytes())
-    run['elapsed_s'] = elapsed
-    run['failures'] = failures
-    run['pages'] = len(results)
-    run['status'] = 'failed_pages' if failures else 'recorded'
-    run['finished_utc'] = utc()
-    run['server_log_sha256'] = file_sha(a.out / 'server.log')
-    run['events'] = {'count': rec.count, 'bytes': rec.bytes}
-    run['recorder_notes'] = {'late_request_hooks': ad_state.get('late_hooks', 0)}
+    if resume:
+        if file_prefix_sha(a.out / 'events.jsonl', initial_events_size) != initial_events_sha:
+            raise ValueError('existing events prefix changed during continuation')
+        missing = [uid for uid in order if not (a.out / uid / 'trace.json').is_file()]
+        if missing:
+            raise ValueError(f'cannot finalize: {len(missing)} pages lack trace.json')
+        total_rows = [json.loads((a.out / uid / 'trace.json').read_text(encoding='utf8')) for uid in order]
+        total_failures = sum(1 for row in total_rows if row.get('terminal') not in ('ok', 'natural_empty'))
+        cont_meta.update({
+            'status': 'failed_pages' if total_failures else 'recorded',
+            'finished_utc': utc(), 'elapsed_s': elapsed,
+            'pages_this_continuation': len(unclaimed), 'pages_reused': claimed_count,
+            'pages_total': len(total_rows), 'failures_this_continuation': failures,
+            'failures_total': total_failures,
+            'server_ready_s': server_ready_s, 'pipeline_ready_s': pipeline_ready_s,
+            'memory': json.loads((cont_dir / 'vram' / 'summary.json').read_bytes()),
+            'server_log_sha256': file_sha(cont_dir / 'server.log'),
+            'sampler_log_sha256': file_sha(cont_dir / 'sampler.log'),
+            'events_after': {'count': rec.count, 'bytes': rec.bytes},
+            'late_request_hooks': ad_state.get('late_hooks', 0),
+            'final_code_commit': commit0,
+            'run_pre_continuation': 'run-pre-continuation.json'})
+        write_json(cont_dir / 'continuation.json', cont_meta)
+        run['continuations'] = list(run.get('continuations') or []) + [cont_meta]
+        run['final_code_commit'] = commit0
+        run['finished_utc'] = utc()
+        run['failures'] = total_failures
+        run['pages'] = len(total_rows)
+        run['status'] = 'failed_pages' if total_failures else 'recorded'
+        if (a.out / 'server.log').is_file():
+            run['server_log_sha256'] = file_sha(a.out / 'server.log')
+        run['events'] = {'count': rec.count, 'bytes': rec.bytes}
+        run['recorder_notes'] = {'late_request_hooks': ad_state.get('late_hooks', 0)}
+        seal_extra = {'timing': {'elapsed_s': elapsed, 'pages': len(total_rows),
+                                 'failures': total_failures},
+                      'continuation_index': cont_index, 'initial_run_sha256': initial_run_sha}
+    else:
+        run['memory'] = json.loads((a.out / 'vram' / 'summary.json').read_bytes())
+        run['elapsed_s'] = elapsed
+        run['failures'] = failures
+        run['pages'] = len(results)
+        run['status'] = 'failed_pages' if failures else 'recorded'
+        run['finished_utc'] = utc()
+        run['server_log_sha256'] = file_sha(a.out / 'server.log')
+        run['events'] = {'count': rec.count, 'bytes': rec.bytes}
+        run['recorder_notes'] = {'late_request_hooks': ad_state.get('late_hooks', 0)}
+        total_failures = failures
+        seal_extra = {'timing': {'elapsed_s': elapsed, 'pages': len(results), 'failures': failures}}
     write_json(a.out / 'run.json', run)
-    rec.seal({'timing': {'elapsed_s': elapsed, 'pages': len(results), 'failures': failures}})
+    rec.seal(seal_extra)
     index = {}
     stats = []
     for uid in order:
@@ -892,7 +1068,7 @@ def capture(a):
     write_json(a.out / 'index.json', index)
     run_stats = {'schema_version': 1, 'count': len(stats),
                  'ok': sum(1 for s in stats if s['status'] == 'ok'),
-                 'fail': failures, 'fallback': sum(1 for s in stats if s['status'] != 'ok'),
+                 'fail': total_failures, 'fallback': sum(1 for s in stats if s['status'] != 'ok'),
                  'limit_pages': None if a.stage in ('full', 'full2') else len(stats),
                  'engine': 'windows-hip', 'stats': stats}
     write_json(a.out / '_run_stats.json', run_stats)
@@ -904,9 +1080,9 @@ def capture(a):
                                 'action': row['action'], 'md_sha256': row['md_sha256'],
                                 'capture_sha256': row['capture_sha256'], 'ms': row['ms'],
                                 'recovery_ms': row['recovery_ms']}, ensure_ascii=False) + '\n')
-    print(run['status'], a.out, 'pages', len(results), 'failures', failures,
+    print(run['status'], a.out, 'pages', len(results), 'failures', total_failures,
           'elapsed_s', round(elapsed, 2), 'index_sha256', file_sha(a.out / 'index.json'), flush=True)
-    return 0 if failures == 0 else 2
+    return 0 if total_failures == 0 else 2
 
 
 def add_arguments(ap):
@@ -924,6 +1100,8 @@ def add_arguments(ap):
     for arg in ('luid', 'hip-device', 'driver', 'bench-id'):
         ap.add_argument('--' + arg, required=True)
     ap.add_argument('--port', type=int, default=8118)
+    ap.add_argument('--resume', action='store_true',
+                    help='Continue an incomplete existing out directory; only unclaimed slots run')
     return ap
 
 
