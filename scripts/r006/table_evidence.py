@@ -98,6 +98,7 @@ def table_instances(root, uid, trace, an, page_evs):
         record = {"uid": uid, "region": region, "entry_index": index,
                   "crop_sha256": entry.get("crop_sha256"),
                   "crop_available": entry.get("crop_sha256") in crops}
+        record["crop_png"] = crops.get(entry.get("crop_sha256"))
         try:
             content, method, evidence_sha, source = _content_for_region(root, uid, an, trace, region)
             record.update({"content": content, "method": method,
