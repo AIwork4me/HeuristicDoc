@@ -4,14 +4,15 @@
   "round": 1,
   "status": "PARTIAL",
   "base_sha": "8609dc19ffd8616f084c127857990f4d0de7efc3",
-  "measured_sha": "874145d2ea2444c74a45be03d32bc88eb3b2a3ad",
+  "measured_sha": "8163387bd2eefc690bad4447ca537205ed1cff30",
   "live_capture_sha": {
     "warmup_and_first_five": "ff7b88200b7ab69940210e0a33744ac9c77fb169",
     "five_retry": "cae48c71857082ed1bd56f24cec976d079d7030c",
-    "five_extra_and_full_start": "f4e78a0f1efe7c8fc9dc82a980ce340f397fd75e"
+    "five_extra_and_full_start": "f4e78a0f1efe7c8fc9dc82a980ce340f397fd75e",
+    "full2_start": "cbda5ebeca511df85d87d03d95657c3ea49901e3"
   },
-  "measured_scope": "final offline-tested code revision with the recorder fix; the authorized five-extra round and the full capture started at code commit f4e78a0 and were not re-run; only reports/r006 files were added after measured_sha",
-  "conclusion": "S0 passed; after explicit user authorization a third five-page round passed 5/5 with independent natural-empty proof. The authorized 1,651-page full capture was started but stopped after 179 trace files (178 ok, 1 recorder-schema error, 1 interrupted page without trace; 180 full slots claimed, 1,471 unstarted) per the recorder-failure rule. The recorder duplicate-object bug is fixed offline (874145d), but no resume/new full was performed. Official P0R six metrics, baseline gate, table arms and research metrics are not measured.",
+  "measured_scope": "final offline-tested code revision with the recorder fix and the duplicate-request attribution fix; the five-extra round, full-01 and full-02 were live at earlier commits and were not re-run; only reports/r006 files were added after measured_sha",
+  "conclusion": "S0 passed; after explicit user authorization a third five-page round passed 5/5 with independent natural-empty proof. The first authorized 1,651-page full capture (full-01, code f4e78a0) stopped after 180 claimed slots/179 traces (178 ok, 1 recorder-schema error with no model request, 1 interrupted page without trace; 1,471 unstarted). The user then explicitly selected option 2 (a fresh 1,651-page full run). That fresh full2 capture (code cbda5eb) stopped after 138 claimed slots/137 ok traces because of a duplicate-request attribution error in the R003 adapter; the 138th page completed all 21 model requests and wrote P0.md/result.json, but its trace was not written because analysis reported missing raw response for r12. The recorder fix 874145d and the adapter fix 8163387 are committed and tested offline but were not used live. No model calls, resume or scoring occurred after the stops. Official P0R six metrics, baseline_gate, table arms and research metrics are not measured.",
   "s0": {
     "status": "PASS",
     "scope": "S0-only synthetic one-page fixtures; no real page or model call",
@@ -84,7 +85,8 @@
     "config_sha256_recovery_v2": "3517112cad908748b1e6f2115bb86262af42c542c1291013df8cba171ca079d6",
     "model_sha256": "5d57c9d28ca4ae761e07ca09a3e42c92f7fb65393b584aef5469226f90ad4ff9",
     "five_retry_plan_sha256": "cac620b9693a09044800252a40f190d2098515d0fa40d6124b90f1146deb1dee",
-    "full_plan_sha256_unrun": "51da6dda493593e0143230d8041987a166f34ddfde0b7431f134f623fd92e8c1"
+    "full_plan_sha256_unrun": "51da6dda493593e0143230d8041987a166f34ddfde0b7431f134f623fd92e8c1",
+    "full_plan_sha256_full2": "b9d540df63f49266a7a251f631df15297f3c8e8ee97d4aa95d2155bfaeda6cb5"
   },
   "s2": {
     "status": "PASS",
@@ -286,11 +288,37 @@
     "five_first_cap": 5,
     "five_retry_used": 5,
     "five_retry_cap": 5,
-    "full_used": 180,
+    "five_extra_authorized": 5,
+    "five_extra_used": 5,
+    "five_extra_ok": 5,
+    "full_used": 318,
+    "full_used_by_round": {
+      "full1": 180,
+      "full2": 138
+    },
     "full_authorized": 1651,
+    "full_authorized_pages_per_round": 1651,
+    "full_rounds_authorized": 2,
+    "full_authorized_pages_total": 3302,
     "full_available_now": false,
-    "total_page_attempts_used": 198,
-    "total_page_attempt_cap": 1664,
+    "full_claimed_slots_total": 318,
+    "full1_claimed_slots": 180,
+    "full1_completed_traces": 179,
+    "full1_ok_pages": 178,
+    "full1_error_pages": 1,
+    "full1_interrupted_without_trace": 1,
+    "full1_unclaimed_slots": 1471,
+    "full2_claimed_slots": 138,
+    "full2_completed_traces": 137,
+    "full2_ok_pages": 137,
+    "full2_error_pages": 0,
+    "full2_partial_pages_without_trace": 1,
+    "full2_unclaimed_slots": 1513,
+    "total_page_attempts_used": 336,
+    "total_page_attempts_cap": 1664,
+    "total_page_attempts_cap_original": 1664,
+    "total_page_attempts_cap_with_explicit_extra_authorization": 1669,
+    "total_page_attempts_cap_with_explicit_fresh_full_authorization": 3320,
     "historical_r003_attempts": 25,
     "historical_r003_excess": 20,
     "historical_counted": false,
@@ -300,18 +328,7 @@
       "five_retry": 4,
       "five_extra": 17
     },
-    "five_extra_authorized": 5,
-    "five_extra_used": 5,
-    "five_extra_ok": 5,
-    "full_claimed_slots": 180,
-    "full_completed_traces": 179,
-    "full_ok_pages": 178,
-    "full_error_pages": 1,
-    "full_interrupted_without_trace": 1,
-    "full_unclaimed_slots": 1471,
-    "total_page_attempts_cap_original": 1664,
-    "total_page_attempts_cap_with_explicit_extra_authorization": 1669,
-    "full_usable_now_reason": "stopped after recorder failure; continuation/new full requires reviewer authorization"
+    "full_usable_now_reason": "both full runs stopped on instrumentation failures; same-run continuation of full2, another fresh full budget, or PARTIAL stop requires reviewer authorization"
   },
   "performance_observed_descriptive": {
     "warmup_01": {
@@ -368,9 +385,10 @@
   },
   "official_full": {
     "status": "INCOMPLETE_STOPPED",
-    "reason": "Full capture stopped after recorder schema failure; no complete 1,651-page prediction set exists.",
+    "reason": "Fresh full2 capture stopped after 138 claimed slots and 137 traces because of an R003 adapter duplicate-request attribution error; the 138th page completed all 21 model responses and wrote P0.md/result.json but got no trace. No complete 1,651-page prediction set exists.",
     "pages": 1651,
-    "traces_written": 179,
+    "traces_written": 137,
+    "full1_traces_written": 179,
     "predicted_files": 0,
     "six_metrics": null,
     "p0r_card": null,
@@ -381,13 +399,13 @@
     "adaptation_cost": null,
     "regression_rate": null,
     "status": "NOT_MEASURED",
-    "reason": "S4 baseline not available; S5-S7 not evaluated; no table-arm output is claimed as a research result."
+    "reason": "No complete S4 P0R baseline; S5-S7 not evaluated; offline table-arm prototypes are not research results."
   },
   "tests_at_measured_sha": {
     "tree_clean": true,
     "full_suite": {
       "command": "python -B -X utf8 -m unittest discover -s tests -p 'test_*.py'",
-      "tests": 261,
+      "tests": 267,
       "skipped": 5,
       "result": "OK",
       "exit_code": 0
@@ -395,6 +413,12 @@
     "r006_subset": {
       "command": "python -B -X utf8 -m unittest tests.test_r006",
       "tests": 15,
+      "result": "OK",
+      "exit_code": 0
+    },
+    "adapter_subset": {
+      "command": "python -B -X utf8 -m unittest tests.test_r006_adapters",
+      "tests": 6,
       "result": "OK",
       "exit_code": 0
     },
@@ -417,7 +441,9 @@
     "crlf_parser_fix_unrun_live": "a38b1b1e17cd170dc21ead3b43093be23dc228fc",
     "peg_all_obligation_fix_unrun_live": "c700333c86a03c6acc498c516b508485b61f7ebf",
     "authorized_five_extra_stage": "f4e78a0f1efe7c8fc9dc82a980ce340f397fd75e",
-    "recorder_duplicate_object_fix_unrun_live": "874145d2ea2444c74a45be03d32bc88eb3b2a3ad"
+    "recorder_duplicate_object_fix_unrun_live": "874145d2ea2444c74a45be03d32bc88eb3b2a3ad",
+    "authorized_fresh_full_stage": "cbda5ebeca511df85d87d03d95657c3ea49901e3",
+    "duplicate_request_attribution_fix_unrun_live": "8163387bd2eefc690bad4447ca537205ed1cff30"
   },
   "reviewer_authorizations": [
     {
@@ -425,7 +451,12 @@
       "executed": "third five-page round (five-extra)"
     },
     {
-      "authorization": "not yet answered: continuation of stopped full run versus a new full run versus PARTIAL stop",
+      "authorization": "2.全新全量",
+      "interpreted_as": "fresh 1,651-page full budget after the recorder-failure stop; old full-01 evidence preserved and excluded from the new baseline",
+      "executed": "fresh full2 pre-registration (plan b9d540df63f49266a7a251f631df15297f3c8e8ee97d4aa95d2155bfaeda6cb5; full lock 03d0ee0acc81392a83b24ff8c63a2ab6b1405942b873127bda027a49ba9f9e25; run_id 3d6f6a0a36776c1224914cec352f86e53e726936c8d9b96dda51196216e77c38) and capture at cbda5eb; stopped at 138 claimed slots/137 ok traces after the adapter attribution failure; no resume or new full"
+    },
+    {
+      "authorization": "not yet answered: same-run continuation of full2, another fresh 1,651-page full run, or PARTIAL stop",
       "executed": "none"
     }
   ],
@@ -469,7 +500,52 @@
   },
   "s4_baseline": {
     "status": "NOT_RUN",
-    "reason": "full evidence incomplete and stopped; no official P0R scorecard or baseline_gate receipt"
+    "reason": "full evidence incomplete and stopped; no complete 1,651-page prediction set, official P0R scorecard or baseline_gate receipt"
   },
-  "no_model_calls_after_full_stop": true
+  "no_model_calls_after_full_stop": true,
+  "s3_full2": {
+    "status": "INCOMPLETE_STOPPED",
+    "plan": "full-02-plan.json",
+    "plan_sha256": "b9d540df63f49266a7a251f631df15297f3c8e8ee97d4aa95d2155bfaeda6cb5",
+    "full_lock_sha256": "03d0ee0acc81392a83b24ff8c63a2ab6b1405942b873127bda027a49ba9f9e25",
+    "run_id": "3d6f6a0a36776c1224914cec352f86e53e726936c8d9b96dda51196216e77c38",
+    "code_commit": "cbda5ebeca511df85d87d03d95657c3ea49901e3",
+    "started_utc": "2026-12-31T04:56:28.939871+00:00",
+    "stopped_utc": "2026-12-31T05:05:26.498000+00:00",
+    "wall_s_observed": 537.558129,
+    "pages_per_s_observed": 0.2548,
+    "full_slots_claimed": 138,
+    "traces_written": 137,
+    "ledger_results": 137,
+    "terminal_ok": 137,
+    "terminal_error": 0,
+    "natural_empty": 0,
+    "all_cases": {
+      "OK": 137
+    },
+    "partial_pages_without_trace": 1,
+    "unclaimed_slots": 1513,
+    "failed_page": {
+      "slot": "full2-0138",
+      "terminal_event_state": "ok",
+      "requests_begun": 21,
+      "distinct_request_ids_begun": 20,
+      "requests_skipped": 1,
+      "responses_ok": 21,
+      "responses_error": 0,
+      "parse_raw_results_regions": 21,
+      "P0_md_bytes": 1625,
+      "result_json_bytes": 42156,
+      "requests_begun_for_one_request_id": 2,
+      "missing_raw_response_region": "r12",
+      "duplicate_regions": 2,
+      "identical_crop_and_prompt": true,
+      "requests_skipped_for_missing_request_id": 1
+    },
+    "error": "ValueError: missing raw response for r12",
+    "incident_record_sha256": "238e8cecd74705b7eda9f011bea9f453606907746a337b400f0c1de0417c4cc9",
+    "resume_performed": false,
+    "note": "full2 ran code cbda5eb (recorder fix included); adapter fix 8163387 is post-stop and was not used for any full2 page. Capture exited 1 before writing the 138th trace and before launching the remaining 1,513 slots."
+  },
+  "no_model_calls_after_full2_stop": true
 }
