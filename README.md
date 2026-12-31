@@ -2,11 +2,11 @@
 
 **Can a set of small document specialists and testable rules reach PaddleOCR-VL-1.8 quality?** This repository makes the question measurable. Its runtime accepts page images. A coding agent works offline, replays errors, and proposes changes for review.
 
-**[Current Windows task](task/CURRENT)** · [Task index](task/README.md) · [R002 instructions](task/R002.md) · [MIT license](LICENSE)
+**[Current Windows task](task/CURRENT)** · [Task index](task/README.md) · [R002 instructions](task/R002.md) · [R006 task](task/R006.md) · [MIT license](LICENSE)
 
 On Windows, point Codex at this repository and say “Execute the task named by task/CURRENT and return the draft PR URL and measured commit.” The runner submits code and redacted evidence for review. A new task follows the review.
 
-**Status** — Early research prototype. We have run a CPU baseline and a failed rule promotion on synthetic pages. Windows RX 7900 XTX inference and official benchmarks are pending. No claim of parity.
+**Status** — Early research prototype. R002 recorded Windows RX 7900 XTX PaddleOCR-VL-1.8 inference with five failed pages and no official quality score. R006 is now executing the OmniDocBench-ROCm official scoring chain, five-page repair acceptance, and one frozen full 1,651-page baseline. No claim of parity.
 
 [中文研究方案](docs/PLAN.md) · [方法与源码核对](docs/PRIOR_ART.md) · [Windows Codex 首轮任务](prompts/WINDOWS.md) · [审阅记录](reports/REVIEW.md) · [评测协议](docs/OMNI_EVAL.md)
 

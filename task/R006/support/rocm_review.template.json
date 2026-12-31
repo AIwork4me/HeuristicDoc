@@ -1,0 +1,16 @@
+{
+  "run_sha256": "",
+  "reviewed_by": "",
+  "artifacts": {"metric_result": "", "stage_execution": "", "run_summary": ""},
+  "checks": {
+    "fresh_outputs": false,
+    "correct_checkout": false,
+    "actual_gt_and_pred": false,
+    "official_config": false,
+    "real_cdm": false,
+    "no_skips": false,
+    "counts_reconciled": false,
+    "logs_reviewed": false,
+    "empty_outputs_traced": false
+  }
+}
