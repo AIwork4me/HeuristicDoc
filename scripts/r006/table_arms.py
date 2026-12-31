@@ -13,12 +13,13 @@ from PIL import Image
 from scripts.r005 import faults, judge, otsl, pixels, repair
 from scripts.r006 import glyph_backend as gb
 
-ARMS = ("P0", "P2", "A", "B", "F", "V", "F+recheck", "V0")
+ARMS = ("P0", "P2", "A", "B", "F", "V", "F+recheck", "V0", "D")
 P2_PARAMS = {"skip_ruled": False, "clean_tol": 0.25, "min_gain": 0.4, "bad_tol": 0.4}
 B_PARAMS = {"clean_tol": 0.25}
 GLYPH_PARAMS = {"min_mean_similarity": 0.60, "max_free_gap": 0.35,
                 "min_perm_margin": 0.10, "max_moved_cells": 6,
                 "max_group": 3, "merge_penalty": 0.04, "length_penalty": 0.02}
+D_PARAMS = {"max_cols": 6, "max_candidates": 120, "min_score_margin": 0.05}
 
 
 def sha(data):
@@ -245,6 +246,110 @@ def _verify_moves(M, N, ctx, bank, mode, allow_recheck, p=None):
             return False, reasons, recovered, details
     return True, [], False, details
 
+def _swap_columns(M, i, j, rows):
+    N = copy.deepcopy(M)
+    for r in rows:
+        N[r][i], N[r][j] = N[r][j], N[r][i]
+    return N
+
+
+def _d_candidates(M, p):
+    if not M or any(len(row) != len(M[0]) for row in M) or _span_sig(M):
+        return None, None
+    R, C = len(M), len(M[0])
+    if C == 0 or C > p["max_cols"]:
+        return None, None
+    H = repair.infer_header_rows2(M)
+    uniq, base = {}, _roundtrip(M)
+
+    def add(N, desc):
+        out = _roundtrip(N)
+        if out != base and out not in uniq:
+            uniq[out] = (N, desc)
+        return len(uniq)
+
+    for i in range(C):
+        for j in range(i + 1, C):
+            for mode, rows in (("header", list(range(H))),
+                               ("data", list(range(H, R))),
+                               ("both", list(range(R)))):
+                if not rows:
+                    continue
+                if add(_swap_columns(M, i, j, rows), f"col:{mode}:{i}:{j}") > p["max_candidates"]:
+                    return uniq, H
+    for r in range(R):
+        cols = [c for c in range(C) if repair._txt(M[r][c])]
+        for ai in range(len(cols)):
+            for bi in range(ai + 1, len(cols)):
+                i, j = cols[ai], cols[bi]
+                if repair._txt(M[r][i]) == repair._txt(M[r][j]):
+                    continue
+                N = copy.deepcopy(M)
+                N[r][i], N[r][j] = N[r][j], N[r][i]
+                kind = "header" if r < H else "data"
+                if add(N, f"row:{kind}:{r}:{i}:{j}") > p["max_candidates"]:
+                    return uniq, H
+    return uniq, H
+
+
+def _run_d(M, ctx, bank, params=None):
+    p = dict(D_PARAMS, **(params or {}))
+    dec = {"method": "D", "changed": False, "candidates_generated": 0,
+           "reject_counts": {}, "accepted": []}
+
+    def reject(reason):
+        key = ";".join(reason) if isinstance(reason, list) else str(reason)
+        dec["reject_counts"][key] = dec["reject_counts"].get(key, 0) + 1
+
+    uniq, _H = _d_candidates(M, p)
+    if uniq is None:
+        dec["reason"] = "unsupported_shape_or_merged"
+        return None, dec
+    dec["candidates_generated"] = len(uniq)
+    if not uniq:
+        dec["reason"] = "no_candidates"
+        return None, dec
+    if len(uniq) > p["max_candidates"]:
+        dec["reason"] = "too_many_candidates"
+        return None, dec
+    accepted = []
+    for out, (N, desc) in uniq.items():
+        try:
+            M_out, _ = _grid(out)
+            integrity = (len(M_out) == len(N) and
+                         faults.text_units(M_out) == faults.text_units(N) and
+                         repair.rebuild(M_out) == repair.rebuild(N))
+        except Exception as exc:
+            reject(f"roundtrip_exception:{type(exc).__name__}"); continue
+        if not integrity:
+            reject("roundtrip_mismatch"); continue
+        ok, reasons = b_checks(M, N, ctx, **B_PARAMS)
+        if not ok:
+            reject(reasons); continue
+        moves = _moved_cells(M, N)
+        if not moves:
+            reject("no_moved_text"); continue
+        if any(not _supported_text(t) for move in moves for t in move["texts"]):
+            reject("unsupported_chars"); continue
+        ok, reasons, _recovered, details = _verify_moves(
+            M, N, ctx, bank, "constrained", True)
+        if not ok:
+            reject(reasons); continue
+        score = sum(float(d.get("proposed_score", 0.0)) for d in details)
+        accepted.append({"out": out, "desc": desc, "score": score, "details": details})
+    dec["accepted"] = [{"desc": a["desc"], "score": a["score"]} for a in accepted]
+    if not accepted:
+        dec["reason"] = "no_candidate_verified"
+        return None, dec
+    accepted.sort(key=lambda a: (-a["score"], a["desc"]))
+    top = accepted[0]
+    if len(accepted) > 1 and top["score"] - accepted[1]["score"] < p["min_score_margin"]:
+        dec["reason"] = "no_unique_best"
+        return None, dec
+    dec.update({"changed": True, "chosen": top["desc"], "chosen_score": top["score"],
+                "details": top["details"]})
+    return top["out"], dec
+
 def run_arm(arm, otsl_text, crop_png, params=None):
     """Run one offline arm on one table; unchanged paths return the exact input string."""
     if arm not in ARMS:
@@ -260,6 +365,17 @@ def run_arm(arm, otsl_text, crop_png, params=None):
         M, _parsed = _grid(otsl_text)
         img = Image.open(io.BytesIO(crop_png))
         ctx = pixels.analyse(img, target_rows=len(M))
+        if arm == "D":
+            out, ddec = _run_d(M, ctx, gb.get_bank(), params)
+            record["decision"] = ddec
+            record["abstain"] = ddec.get("abstain")
+            if not out or out == otsl_text:
+                record["reject_reason"] = ddec.get("reason")
+                return record
+            record["output_otsl"] = out
+            record["output_sha256"] = sha(out.encode("utf8"))
+            record["changed"] = True
+            return record
         if arm in ("P2", "A", "B", "F", "V", "F+recheck", "V0"):
             N, dec = repair.repair_P2(copy.deepcopy(M), ctx, params=P2_PARAMS)
         else:

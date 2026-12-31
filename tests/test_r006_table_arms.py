@@ -123,6 +123,18 @@ class Arms(unittest.TestCase):
         self.assertTrue(details[0]["recheck"]["used"])
         self.assertIn("low_mean_similarity", details[0]["recheck"]["first_reasons"])
 
+    def test_d_unique_proposal_and_clean_unsupported_rejection(self):
+        text, png, M_in, M_gt = self._moved_case(50, 1, 2)
+        d = table_arms.run_arm("D", text, png)
+        p2 = table_arms.run_arm("P2", text, png)
+        self.assertTrue(d["changed"])
+        self.assertEqual(len(d["decision"]["accepted"]), 1)
+        self.assertEqual(d["output_otsl"], p2["output_otsl"])
+        clean_text, clean_png, _min, _mgt = _case(fault=False)
+        self.assertFalse(table_arms.run_arm("D", clean_text, clean_png)["changed"])
+        unsupported_text, unsupported_png, _min, _mgt = self._moved_case(0, 0, 1)
+        self.assertFalse(table_arms.run_arm("D", unsupported_text, unsupported_png)["changed"])
+
 
 if __name__ == "__main__":
     unittest.main()
