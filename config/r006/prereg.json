@@ -1,0 +1,80 @@
+{
+  "task": "R006",
+  "version": "v4",
+  "platform": {
+    "inference": "windows-hip",
+    "scoring_backend": "linux-rocm (same-host WSL2)",
+    "scoring_platform_recorded_as": "linux-rocm"
+  },
+  "data": {
+    "revision": "d386947f7fc3bafdcd756c8485845a2f43a19875",
+    "gt_sha256": "a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496",
+    "pages": 1651
+  },
+  "model": {
+    "alias": "PaddleOCR-VL-1.8-0.9B",
+    "pipeline_version": "v1.8",
+    "layout": "PP-DocLayoutV4",
+    "model_sha256": "5d57c9d28ca4ae761e07ca09a3e42c92f7fb65393b584aef5469226f90ad4ff9",
+    "config_sha256": "a3117590c020dee4b2a7945f5b0eff80108106f6dfd3c3e80a2e04f10f57e94d"
+  },
+  "budgets": {
+    "warmup_pages": 3,
+    "five_first_pages": 5,
+    "five_retry_pages": 5,
+    "full_pages": 1651,
+    "max_page_attempts": 1664,
+    "historical_r003_attempts": 25,
+    "historical_r003_overage": 20
+  },
+  "recovery_policy": {
+    "version": "r006-v4-recovery-1",
+    "NO_BOX": {
+      "method": "full_page_ocr",
+      "use_layout_detection": false,
+      "prompt_label": "ocr",
+      "max_requests_per_page": 1
+    },
+    "EMPTY_RESPONSE": {
+      "method": "expand_crop_once",
+      "height_fraction": 0.1,
+      "rounding": "ceil",
+      "clamp_to_page": true,
+      "avoid_neighbor_midlines": true,
+      "use_layout_detection": false,
+      "prompt_label": "ocr",
+      "max_requests_per_page": 1
+    },
+    "IGNORED_ONLY": {
+      "method": "export_header",
+      "new_model_calls": 0
+    },
+    "PEG_500": {
+      "method": "compat_resume",
+      "endpoint": "/completion",
+      "prompt_template_source": "/apply-template",
+      "automatic_retries": 0,
+      "max_compat_per_failed_region": 1,
+      "max_resume_per_remaining_region": 1,
+      "require_same_prompt_token_count": true,
+      "require_stop_eos_or_word": true,
+      "invalid_utf8_transport": "server_json_safe_replace_U+FFFD"
+    },
+    "identity_for_native_ok": true
+  },
+  "grouping": {
+    "method": "source-family closure + conservative near-duplicate dHash closure",
+    "near_hamming_threshold": 3,
+    "same_aspect_and_size_within_2pct": true,
+    "exposed_groups": 4,
+    "exposed_pages": 64,
+    "clean_groups": 929,
+    "clean_pages": 1587,
+    "groups_with_seed": "HeuristicDoc-R006-v3-OmniDocBench-20261231"
+  },
+  "scoring": {
+    "central_commit": "1abd8bee5f09e59eb659028649287d2a78a8b9ab",
+    "upstream_commit": "2b161d010d2e3aff77a0edef359ea3a6411d23cd",
+    "s0_pass_required": true
+  }
+}
