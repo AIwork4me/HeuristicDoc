@@ -4,7 +4,7 @@
   "round": 1,
   "status": "BLOCKED",
   "base_sha": "8609dc19ffd8616f084c127857990f4d0de7efc3",
-  "measured_sha": "a38b1b1e17cd170dc21ead3b43093be23dc228fc",
+  "measured_sha": "c700333c86a03c6acc498c516b508485b61f7ebf",
   "live_capture_sha": {
     "warmup_and_first_five": "ff7b88200b7ab69940210e0a33744ac9c77fb169",
     "five_retry": "cae48c71857082ed1bd56f24cec976d079d7030c"
@@ -220,6 +220,35 @@
         }
       ],
       "limitation": "The full /apply-template response string was not saved; equality is verified for the crop, user prompt text and prompt token count, not for every template byte."
+    },
+    "offline_salvage_diagnostic": {
+      "calls_added": 0,
+      "evidence_modified": false,
+      "diagnostic_only": true,
+      "description": "read-only reassembly of five-02 saved primary responses plus fixed-parser CLI stdout, using same-run pipeline model settings only; not a contract-valid replacement for the sealed failed round",
+      "pages": [
+        {
+          "label": "16_boxes_15_obligations",
+          "audit_file_sha256": "cbb2fd0664c873b309a050156855930ebd754f0b06a88d3983786cf5e18e210d",
+          "parsed_region_ok": true,
+          "replacement_chars": 1,
+          "contents_present": 2,
+          "missing_obligations": 13,
+          "partial_md_bytes": 144,
+          "partial_md_sha256": "8209ec14906e41b62a2ba0193ab06553959bb0198dba4ee41bdb7f4efd2103fc"
+        },
+        {
+          "label": "86_boxes_22_obligations",
+          "audit_file_sha256": "c24cb75f115fe4491994381444d482cf6fcd1dedd3c639d04398077abeb0bd0a",
+          "parsed_region_ok": true,
+          "replacement_chars": 2,
+          "contents_present": 22,
+          "missing_obligations": 0,
+          "assembled_md_bytes": 3811,
+          "assembled_md_sha256": "bd9852324a8fe37c49134bad059853ccb621485e32651214ad7d7e772481d234",
+          "replacement_preserved_in_md": true
+        }
+      ]
     }
   },
   "budget": {
@@ -306,14 +335,14 @@
     "tree_clean": true,
     "full_suite": {
       "command": "python -B -X utf8 -m unittest discover -s tests -p 'test_*.py'",
-      "tests": 256,
+      "tests": 258,
       "skipped": 5,
       "result": "OK",
       "exit_code": 0
     },
     "r006_subset": {
       "command": "python -B -X utf8 -m unittest tests.test_r006",
-      "tests": 10,
+      "tests": 12,
       "result": "OK",
       "exit_code": 0
     },
@@ -333,7 +362,8 @@
     "s0_fixture": "ff7b88200b7ab69940210e0a33744ac9c77fb169",
     "recovery_v2": "7bb394d",
     "prereg_recovery_v2": "cae48c71857082ed1bd56f24cec976d079d7030c",
-    "crlf_parser_fix_unrun_live": "a38b1b1e17cd170dc21ead3b43093be23dc228fc"
+    "crlf_parser_fix_unrun_live": "a38b1b1e17cd170dc21ead3b43093be23dc228fc",
+    "peg_all_obligation_fix_unrun_live": "c700333c86a03c6acc498c516b508485b61f7ebf"
   },
   "no_model_calls_after_budget_exhausted": true
 }
