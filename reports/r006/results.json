@@ -1,0 +1,339 @@
+{
+  "schema": "hd.r006.results.v1",
+  "task": "R006",
+  "round": 1,
+  "status": "BLOCKED",
+  "base_sha": "8609dc19ffd8616f084c127857990f4d0de7efc3",
+  "measured_sha": "a38b1b1e17cd170dc21ead3b43093be23dc228fc",
+  "live_capture_sha": {
+    "warmup_and_first_five": "ff7b88200b7ab69940210e0a33744ac9c77fb169",
+    "five_retry": "cae48c71857082ed1bd56f24cec976d079d7030c"
+  },
+  "measured_scope": "final offline-tested code revision; live page capture was performed at the two live_capture_sha commits and was not re-run; only reports/r006 files were added after measured_sha",
+  "conclusion": "S0 official synthetic scoring passed; S2 failed (round 1 1/5, round 2 3/5 usable with 2 unresolved PEG_500 pages); S3 full capture was not started and official six-metric baseline remains unmeasured.",
+  "s0": {
+    "status": "PASS",
+    "scope": "S0-only synthetic one-page fixtures; no real page or model call",
+    "gate_sha256": "dbd5380a82d0f8af5aee59dd0d606741cce2ec8cce819219a32da34b14b68992",
+    "gate_recheck_identical_sha256": true,
+    "protocol": {
+      "platform": "linux-rocm",
+      "upstream_commit": "2b161d010d2e3aff77a0edef359ea3a6411d23cd",
+      "central_commit": "1abd8bee5f09e59eb659028649287d2a78a8b9ab",
+      "upstream_file_sha256": "7603a81d473f723d6b520773e0742ecd9259cdfffcd81d720c6a772acc8dfe68",
+      "central_file_sha256": "1c9f9fa5164d4e0f5f3960448d59975ca1240c9ee8bb576daa5456ff2f888f98",
+      "bridge_sha256": "fe81ad756c046d13771662902ae080e91b306a18c96b83512d1c74276c772374",
+      "metrics_sha256": "4d220b00c26f02f9dbe45cbec767f8aab9b71ddf0b050e7a8eebbe6075355ba7",
+      "doctor_sha256": "a6a60d243ef980243308b288138eed1272b970f31102ce71349ec68de132dd07",
+      "cli_sha256": "2231dd467f6558565bde7c15036fa4373b68e3a407df3bbe2aacb80062eabd57",
+      "help_sha256": "8354b1946308930274edc09b47bb3fedd3be99ae43bcf49bba16e7288896dc22"
+    },
+    "cards": {
+      "A1": "2b10572db314946c425bcd9a1388841f1d5d378dce7d4a507ace69d2185a0f14",
+      "A2": "707c7bcc5bb9436272b95641b0fe2545778abfee69519343962b36d0e8b261ba",
+      "B": "29f866a57f19f219a836f378c982ca18d37ad7ad6e41258809d26cd617bb3665"
+    },
+    "metrics": {
+      "A1": {
+        "overall": 100,
+        "text_edit": 0,
+        "order_edit": 0,
+        "cdm": 100,
+        "teds": 100,
+        "teds_s": 100
+      },
+      "A2": {
+        "overall": 100,
+        "text_edit": 0,
+        "order_edit": 0,
+        "cdm": 100,
+        "teds": 100,
+        "teds_s": 100
+      },
+      "B": {
+        "overall": 41.841536577900214,
+        "text_edit": 0.256198347107438,
+        "order_edit": 0.5,
+        "cdm": 26.700000000000003,
+        "teds": 24.444444444444446,
+        "teds_s": 44.44444444444444
+      }
+    },
+    "initial_negative_findings": "Initial fixture exposed documented upstream first-table pred_position bug (issue #273 / PR #260); three failed originals retained. Only synthetic S0 fixture adapted: table block order removed. No official algorithm, threshold, GT or full-run input changed."
+  },
+  "s1": {
+    "status": "COMPLETE",
+    "pages": 1651,
+    "groups": 933,
+    "exposed": {
+      "pages": 64,
+      "groups": 4
+    },
+    "adaptation_feedback_allowed": {
+      "pages": 47,
+      "groups": 34
+    },
+    "z": 382,
+    "h": 739,
+    "l": 419,
+    "manifest_sha256": "fe18c355d11ef52c5b209dc5fc66b1290cdf07ddb13ce8e66340062de0b60610",
+    "groups_report_sha256": "9a8c813310af39497d80525eb34eeb69771bf8465a8ee5c0bbf38d3aa7bd90da",
+    "fingerprint_file_sha256": "d54c1848fe7ae02e8e3a6f61de35bd7de79f9f941fd0e8d21978f3a90989d5aa",
+    "config_sha256_recovery_v1": "a3117590c020dee4b2a7945f5b0eff80108106f6dfd3c3e80a2e04f10f57e94d",
+    "config_sha256_recovery_v2": "3517112cad908748b1e6f2115bb86262af42c542c1291013df8cba171ca079d6",
+    "model_sha256": "5d57c9d28ca4ae761e07ca09a3e42c92f7fb65393b584aef5469226f90ad4ff9",
+    "five_retry_plan_sha256": "cac620b9693a09044800252a40f190d2098515d0fa40d6124b90f1146deb1dee",
+    "full_plan_sha256_unrun": "51da6dda493593e0143230d8041987a166f34ddfde0b7431f134f623fd92e8c1"
+  },
+  "s2": {
+    "status": "FAIL",
+    "acceptance_required": "single round 5/5 with region closure and independent empty proof",
+    "rounds": [
+      {
+        "stage": "first_five",
+        "plan_sha256": "754e1a01ea22800df6e0f1edfd9618343afc2cc25c1e4589273c9f3bb140e70b",
+        "run_id": "02ea8911119e5f05aca14cd980363518b19f6fedc24eb811f56cc103bb8cb40e",
+        "index_sha256": "2d757642addf799fd7268655214ffe774273a68c4fdfff2d481b5d905f9b1188",
+        "exit_code": 2,
+        "pages": 5,
+        "ok_recovered": 1,
+        "natural_empty": 0,
+        "error": 4,
+        "elapsed_s": 39.13551300007384
+      },
+      {
+        "stage": "retry_five",
+        "plan_sha256": "cac620b9693a09044800252a40f190d2098515d0fa40d6124b90f1146deb1dee",
+        "run_id": "ce614f8308ec954ab09a94368e6f749f5ca879d9087a113a629347d64ebdebb9",
+        "index_sha256": "5ee620e1584749624c7542a521b31b544c1730ea57ce7dcea37f5e452325c430",
+        "exit_code": 2,
+        "pages": 5,
+        "ok_recovered": 1,
+        "natural_empty": 2,
+        "error": 2,
+        "elapsed_s": 44.02886259998195
+      }
+    ],
+    "repair_contract_check": {
+      "exit_code": 1,
+      "receipt_created": false,
+      "message": "Rejected five-case evidence: ValueError"
+    },
+    "retry_case_closure": {
+      "no_box": {
+        "pages": 1,
+        "terminal": "natural_empty",
+        "primary_boxes": 0,
+        "primary_obligations": 0,
+        "recovery_requests": 1,
+        "finish_reason": "stop",
+        "content_bytes": 0,
+        "independent_empty_proof": "not_issued"
+      },
+      "empty_response": {
+        "pages": 1,
+        "terminal": "natural_empty",
+        "primary_obligations": 1,
+        "recovery_requests": 1,
+        "finish_reason": "stop",
+        "content_bytes": 0,
+        "independent_empty_proof": "not_issued"
+      },
+      "ignored_only": {
+        "pages": 1,
+        "terminal": "ok",
+        "action": "export_header",
+        "new_model_calls": 0,
+        "content_in_output_verified": true,
+        "md_bytes": 14,
+        "content_and_output_sha256": "14807d0a0b66452bcd463bef671bb71246ee458c4a19c485e8e9fd639c44dbca"
+      },
+      "peg500": [
+        {
+          "pages": 1,
+          "primary_boxes": 16,
+          "primary_obligations": 15,
+          "primary_states": {
+            "ok": 1,
+            "peg500": 1,
+            "aborted": 1,
+            "skipped": 12
+          },
+          "retry_compat_calls": 1,
+          "cli_generated_tokens": 1,
+          "raw_content_bytes": 1,
+          "invalid_utf8_replacements": 1,
+          "remaining_obligations_without_response_after_retry": 13,
+          "terminal": "error"
+        },
+        {
+          "pages": 1,
+          "primary_boxes": 86,
+          "primary_obligations": 22,
+          "primary_states": {
+            "ok": 21,
+            "peg500": 1
+          },
+          "retry_compat_calls": 1,
+          "cli_generated_tokens": 261,
+          "raw_content_bytes": 757,
+          "invalid_utf8_replacements": 2,
+          "remaining_obligations_without_response_after_retry": 0,
+          "terminal": "error",
+          "note": "parser rejected saved raw stdout; original run remains error and was not rewritten"
+        }
+      ],
+      "first_round_causes": {
+        "natural_empty_recorder_schema": 2,
+        "peg_compat_completion_rejected": 2,
+        "ignored_only_ok": 1
+      }
+    },
+    "offline_retry_audit": {
+      "sha256": "434771986c4030433f80cab293958eaaabac6928db7ff7cca952d17dd36aa264",
+      "calls_added": 0,
+      "evidence_modified": false,
+      "items": [
+        {
+          "region": "r1",
+          "crop_sha256_matches_entry": true,
+          "prompt_matches_entry": true,
+          "cli_prompt_tokens": 187,
+          "server_task_prompt_tokens": 187,
+          "cli_eval_runs": 1,
+          "n_predict": 4096,
+          "framing_ok": true,
+          "content_bytes": 1,
+          "invalid_utf8_replacements": 1
+        },
+        {
+          "region": "r21",
+          "crop_sha256_matches_entry": true,
+          "prompt_matches_entry": true,
+          "cli_prompt_tokens": 473,
+          "server_task_prompt_tokens": 473,
+          "cli_eval_runs": 261,
+          "n_predict": 4096,
+          "framing_ok": true,
+          "content_bytes": 757,
+          "invalid_utf8_replacements": 2
+        }
+      ],
+      "limitation": "The full /apply-template response string was not saved; equality is verified for the crop, user prompt text and prompt token count, not for every template byte."
+    }
+  },
+  "budget": {
+    "warmup_used": 3,
+    "warmup_cap": 3,
+    "warmup_ok": 3,
+    "five_first_used": 5,
+    "five_first_cap": 5,
+    "five_retry_used": 5,
+    "five_retry_cap": 5,
+    "full_used": 0,
+    "full_authorized": 1651,
+    "full_available_now": false,
+    "total_page_attempts_used": 13,
+    "total_page_attempt_cap": 1664,
+    "historical_r003_attempts": 25,
+    "historical_r003_excess": 20,
+    "historical_counted": false,
+    "extra_generation_requests_beyond_primary": {
+      "warmup": 0,
+      "five_first": 4,
+      "five_retry": 4
+    }
+  },
+  "performance_observed_descriptive": {
+    "warmup_01": {
+      "pages": 3,
+      "exit_code": 0,
+      "elapsed_s": 20.04253159998916,
+      "page_p50_s": 2.579313,
+      "page_p95_s": 3.162106,
+      "pages_per_s_including_load": 0.1497,
+      "peak_dedicated_mib": 4147.1,
+      "peak_delta_mib": 2756.6,
+      "max_sample_gap_ms": 101.6655
+    },
+    "five_01": {
+      "pages": 5,
+      "exit_code": 2,
+      "elapsed_s": 39.13551300007384,
+      "page_p50_s": 4.659521,
+      "page_p95_s": 11.70086,
+      "pages_per_s_including_load": 0.1278,
+      "peak_dedicated_mib": 4309.4,
+      "peak_delta_mib": 2918.8,
+      "max_sample_gap_ms": 105.3469
+    },
+    "five_02": {
+      "pages": 5,
+      "exit_code": 2,
+      "elapsed_s": 44.02886259998195,
+      "page_p50_s": 5.420234,
+      "page_p95_s": 13.773499,
+      "pages_per_s_including_load": 0.1136,
+      "peak_dedicated_mib": 7030.6,
+      "peak_delta_mib": 5640.1,
+      "max_sample_gap_ms": 105.9681
+    },
+    "capacity_mib": 24536.2,
+    "idle_median_mib": 1390.5,
+    "sample_interval_ms": 100,
+    "warnings": [
+      "All runs exceeded the 100 ms target sample interval; every maximum gap stayed below the 250 ms unreliable-window threshold.",
+      "These are failed acceptance runs, not official-full performance measurements."
+    ]
+  },
+  "official_full": {
+    "status": "NOT_RUN",
+    "reason": "S2 did not pass 5/5; task forbids starting the 1,651-page full capture.",
+    "pages": 1651,
+    "predicted_files": 0,
+    "six_metrics": null,
+    "p0r_card": null,
+    "baseline_gate": null
+  },
+  "research_metrics": {
+    "zero_shot_generalization": null,
+    "adaptation_cost": null,
+    "regression_rate": null,
+    "status": "NOT_MEASURED",
+    "reason": "S4 baseline not available; S5-S7 not started; R005 historical results not reused."
+  },
+  "tests_at_measured_sha": {
+    "tree_clean": true,
+    "full_suite": {
+      "command": "python -B -X utf8 -m unittest discover -s tests -p 'test_*.py'",
+      "tests": 256,
+      "skipped": 5,
+      "result": "OK",
+      "exit_code": 0
+    },
+    "r006_subset": {
+      "command": "python -B -X utf8 -m unittest tests.test_r006",
+      "tests": 10,
+      "result": "OK",
+      "exit_code": 0
+    },
+    "support": {
+      "command": "python -B -X utf8 -m unittest discover -s task/R006/support -p 'test_*.py'",
+      "tests": 47,
+      "result": "OK",
+      "exit_code": 0
+    },
+    "paired_metrics_self_test": {
+      "command": "python -B -X utf8 task/R006/support/paired_metrics.py --test",
+      "result": "PASS",
+      "exit_code": 0
+    }
+  },
+  "code_changes": {
+    "s0_fixture": "ff7b88200b7ab69940210e0a33744ac9c77fb169",
+    "recovery_v2": "7bb394d",
+    "prereg_recovery_v2": "cae48c71857082ed1bd56f24cec976d079d7030c",
+    "crlf_parser_fix_unrun_live": "a38b1b1e17cd170dc21ead3b43093be23dc228fc"
+  },
+  "no_model_calls_after_budget_exhausted": true
+}
