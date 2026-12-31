@@ -16,7 +16,8 @@
     "pipeline_version": "v1.8",
     "layout": "PP-DocLayoutV4",
     "model_sha256": "5d57c9d28ca4ae761e07ca09a3e42c92f7fb65393b584aef5469226f90ad4ff9",
-    "config_sha256": "a3117590c020dee4b2a7945f5b0eff80108106f6dfd3c3e80a2e04f10f57e94d"
+    "config_sha256": "3517112cad908748b1e6f2115bb86262af42c542c1291013df8cba171ca079d6",
+    "compat_cli_sha256": "5f861aeb8ad41fb238c1c0501aa2ce0422c879ab1a60a3cf4a6ad0e9808f96b6"
   },
   "budgets": {
     "warmup_pages": 3,
@@ -28,7 +29,7 @@
     "historical_r003_overage": 20
   },
   "recovery_policy": {
-    "version": "r006-v4-recovery-1",
+    "version": "r006-v4-recovery-2",
     "NO_BOX": {
       "method": "full_page_ocr",
       "use_layout_detection": false,
@@ -51,14 +52,16 @@
     },
     "PEG_500": {
       "method": "compat_resume",
-      "endpoint": "/completion",
+      "compat_tool": "llama-mtmd-cli.exe",
       "prompt_template_source": "/apply-template",
+      "token_count_source": "/v1/chat/completions/input_tokens",
+      "raw_generation_transport": "single-turn multimodal CLI; same model, mmproj, image, prompt text, template, sampling; raw stdout capture",
       "automatic_retries": 0,
       "max_compat_per_failed_region": 1,
       "max_resume_per_remaining_region": 1,
       "require_same_prompt_token_count": true,
-      "require_stop_eos_or_word": true,
-      "invalid_utf8_transport": "server_json_safe_replace_U+FFFD"
+      "require_eog_before_predict_limit": true,
+      "invalid_utf8_transport": "client UTF-8 decode replaces invalid bytes with U+FFFD; server JSON parser not used"
     },
     "identity_for_native_ok": true
   },
@@ -76,5 +79,19 @@
     "central_commit": "1abd8bee5f09e59eb659028649287d2a78a8b9ab",
     "upstream_commit": "2b161d010d2e3aff77a0edef359ea3a6411d23cd",
     "s0_pass_required": true
+  },
+  "recovery_fix_note": {
+    "attempt": 1,
+    "failed_five_page_evidence": "private attempt1-failed and five-01 (kept)",
+    "findings": [
+      "NO_BOX and EMPTY_RESPONSE model responses were strictly empty with finish_reason stop; recorder schema required a nonempty terminal object; handled as natural_empty_candidate pending isolated judge proof.",
+      "llama.cpp b9884 /completion also runs the PEG parser and rejects invalid UTF-8; compat transport moved to one-shot llama-mtmd-cli with same model/mmproj/image/prompt/sampling and raw stdout capture, matching prompt token count."
+    ],
+    "changed": [
+      "scripts/r006/capture.py",
+      "scripts/r006/compat.py",
+      "scripts/r006/core.py",
+      "scripts/r006/plan.py"
+    ]
   }
 }
