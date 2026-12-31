@@ -29,13 +29,13 @@ LICENSE = ('R006 engineering capture of the authorized OmniDocBench v1.6_full ba
            'All raw outputs, crops, responses and traces stay in this private directory.')
 
 STAGE_PHASE = {'warmup': 'warmup', 'five': 'five', 'retry': 'five',
-               'five-extra': 'five', 'full': 'full'}
+               'five-extra': 'five', 'full': 'full', 'full2': 'full'}
 
 
 def stage_slot(stage, index):
     """Ledger slots never reuse an earlier stage's namespace."""
-    if stage == 'full':
-        return f'full-{index + 1:04d}'
+    if stage in ('full', 'full2'):
+        return f'{stage}-{index + 1:04d}'
     return f'{stage}-{index + 1}'
 
 
@@ -542,7 +542,7 @@ def capture(a):
         raise ValueError('plan order mismatch')
     if a.stage in ('five', 'retry', 'five-extra') and (len(pages) != 5 or Counter(p.get('issue') for p in pages.values()) != rc.HISTORICAL):
         raise ValueError('five plan requires the five historical cases')
-    if a.stage == 'full' and len(pages) != 1651:
+    if a.stage in ('full', 'full2') and len(pages) != 1651:
         raise ValueError('full plan requires 1651 pages')
     if a.stage == 'warmup' and len(pages) > 3:
         raise ValueError('at most three synthetic warmup pages')
@@ -893,7 +893,7 @@ def capture(a):
     run_stats = {'schema_version': 1, 'count': len(stats),
                  'ok': sum(1 for s in stats if s['status'] == 'ok'),
                  'fail': failures, 'fallback': sum(1 for s in stats if s['status'] != 'ok'),
-                 'limit_pages': None if a.stage == 'full' else len(stats),
+                 'limit_pages': None if a.stage in ('full', 'full2') else len(stats),
                  'engine': 'windows-hip', 'stats': stats}
     write_json(a.out / '_run_stats.json', run_stats)
     with (a.out / 'pages.jsonl').open('x', encoding='utf8') as f:
@@ -910,7 +910,7 @@ def capture(a):
 
 
 def add_arguments(ap):
-    ap.add_argument('--stage', choices=('warmup', 'five', 'retry', 'five-extra', 'full'), required=True)
+    ap.add_argument('--stage', choices=('warmup', 'five', 'retry', 'five-extra', 'full', 'full2'), required=True)
     ap.add_argument('--plan', type=Path, required=True)
     ap.add_argument('--lock', required=True)
     ap.add_argument('--images', type=Path, required=True)
