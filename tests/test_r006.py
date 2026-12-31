@@ -31,6 +31,29 @@ class Core(unittest.TestCase):
             led.finish('full-0001', {'md_sha256': sha(b'x')})
             self.assertTrue((Path(tmp) / 'results' / 'full-0001.json').is_file())
 
+    def test_recorder_object_guard_dedupes_identical_references(self):
+        calls = []
+
+        class FakeRecorder:
+            def event(self, *args, **kwargs):
+                calls.append((args, kwargs))
+
+        rec = FakeRecorder()
+        capture.guard_recorder_objects(rec)
+        rec.event('crop', 'ok', regions=['r0'], objects=[
+            (b'x', 'crop', 'png'), (b'x', 'crop', 'png'),
+            (b'x', 'crop', 'json'), (b'y', 'crop', 'png')])
+        self.assertEqual(len(calls[-1][1]['objects']), 3)
+        rec.event('crop', 'ok', ['r0'], None, None, None, None,
+                  [(b'x', 'crop', 'png'), (b'x', 'crop', 'png')])
+        self.assertEqual(len(calls[-1][0][7]), 1)
+
+    def test_recorder_schema_failure_recognized_for_stop_guard(self):
+        self.assertTrue(capture.is_recorder_schema_failure(
+            {'primary': {'reason': 'RuntimeError: Event violates schema: $/objects: items not unique'}}))
+        self.assertTrue(capture.is_recorder_schema_failure({'errors': ['RecorderError: object store']}))
+        self.assertFalse(capture.is_recorder_schema_failure({'primary': {'reason': 'http 500'}}))
+
     def test_five_extra_stage_has_fresh_slot_namespace(self):
         self.assertEqual(capture.STAGE_PHASE['five-extra'], 'five')
         slots = {capture.stage_slot(stage, i)

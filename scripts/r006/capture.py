@@ -44,6 +44,44 @@ def utc():
     return datetime.now(timezone.utc).isoformat()
 
 
+def dedupe_objects(objects):
+    """Keep one content-addressed reference per (sha256, role, format)."""
+    if not objects:
+        return objects
+    out, seen = [], set()
+    for obj in objects:
+        data, role, fmt = obj[0], obj[1], obj[2]
+        key = (sha(data), role, fmt)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(obj)
+    return out
+
+
+def guard_recorder_objects(rec):
+    """Make repeated references to identical objects schema-valid for all R006 events."""
+    original = rec.event
+
+    def event(*args, **kwargs):
+        if "objects" in kwargs:
+            kwargs["objects"] = dedupe_objects(kwargs["objects"])
+        elif len(args) >= 8:
+            args = list(args)
+            args[7] = dedupe_objects(args[7])
+            args = tuple(args)
+        return original(*args, **kwargs)
+
+    rec.event = event
+
+
+def is_recorder_schema_failure(row):
+    texts = [((row.get("primary") or {}).get("reason") or "")]
+    texts += [str(x) for x in (row.get("errors") or [])]
+    texts += [str(x) for x in ((row.get("extra") or {}).get("recovery_error") or [])]
+    return any("Event violates schema" in t or "RecorderError" in t for t in texts)
+
+
 def obj_bytes(rec, ref):
     return (rec.dir / 'objects' / ref['sha256']).read_bytes()
 
@@ -571,6 +609,7 @@ def capture(a):
     os.environ['PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK'] = 'True'
     ledger = Ledger(a.ledger)
     rec = Recorder(a.out, load_schema())
+    guard_recorder_objects(rec)
     rec.run_meta = run
     uninstall = None
     ad_state = {}
@@ -814,6 +853,8 @@ def capture(a):
                                          'md_sha256': row['md_sha256'], 'capture_sha256': an['capture_sha256'],
                                          'attempts': 1})
                     results.append(row)
+                    if is_recorder_schema_failure(row):
+                        raise RuntimeError('Recorder schema failure; stopping further page launches')
                     if proc.poll() is not None:
                         raise RuntimeError('Server died')
     finally:
