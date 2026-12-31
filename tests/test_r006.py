@@ -71,6 +71,21 @@ class Core(unittest.TestCase):
                                   'error', None, None)[0]
         self.assertEqual(s, {'r0': 'ok', 'r1': 'peg500', 'r2': 'aborted'})
 
+    def test_s0_fixture_omits_table_reading_order_index_for_known_upstream_bug(self):
+        import sys
+        root = Path(__file__).resolve().parents[1]
+        sys.path.insert(0, str(root / 'task' / 'R006' / 'support'))
+        import official_doctor
+        gt, md = official_doctor.fixture()
+        blocks = gt[0]['layout_dets']
+        self.assertEqual(len(blocks), 5)
+        table = [b for b in blocks if b['category_type'] == 'table']
+        self.assertEqual(len(table), 1)
+        self.assertNotIn('order', table[0])
+        self.assertEqual([b.get('order') for b in blocks if b['category_type'] != 'table'],
+                         [1, 2, 3, 5])
+        self.assertEqual(md['A1'], md['A2'])
+
     def test_source_key_is_document_family(self):
         self.assertEqual(groups.source_key('book_page_001.png'), 'book')
         self.assertEqual(groups.source_key('book_page_002.png'), 'book')
