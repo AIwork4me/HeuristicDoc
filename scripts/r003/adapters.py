@@ -109,13 +109,111 @@ def _key_of(body):
     return base64.b64decode(url.split(",", 1)[1]), text
 
 
+
+
+def _scope_key(rec):
+    ctx = getattr(rec, "ctx", None)
+    if not ctx:
+        return ("none", 0)
+    return (ctx.get("page_id"), ctx.get("trial"))
+
+
+def _reset_region_queue(state, scope):
+    if state.get("queue_scope") == scope:
+        return
+    state["queue_scope"] = scope
+    state["region_queues"] = {}
+    state["region_cursors"] = {}
+    state["crop_to_region"] = {}
+
+
+def _region_queue_add(state, key, region):
+    state.setdefault("region_queues", {}).setdefault(key, []).append(region)
+
+
+def _region_queue_take(state, key):
+    queues = state.get("region_queues") or {}
+    q = queues.get(key)
+    if not q:
+        return None
+    cursors = state.setdefault("region_cursors", {})
+    pos = cursors.get(key, 0)
+    if pos >= len(q):
+        return None
+    cursors[key] = pos + 1
+    return q[pos]
+
+
+def _pending_add(pending, key, rid):
+    pending.setdefault(key, []).append([rid, 1, "registered"])
+
+
+def _pending_claim_request(pending, key, request_parent):
+    history = pending.get(key)
+    if not history:
+        return None, False
+    for entry in history:
+        if entry[2] == "registered":
+            entry[2] = "open"
+            return entry, False
+    for entry in reversed(history):
+        if entry[2] == "error" or (entry[2] == "open" and request_parent(entry[0], entry[1]) is not None):
+            retry = [entry[0], entry[1] + 1, "open"]
+            history.append(retry)
+            return retry, True
+    return None, False
+
+
+def _pending_claim_response(pending, key, rid=None, attempt=None):
+    history = pending.get(key) or []
+    if rid is not None:
+        for entry in history:
+            if entry[0] == rid and entry[1] == attempt and entry[2] == "open":
+                return entry
+    for entry in reversed(history):
+        if entry[2] == "open":
+            return entry
+    return None
+
+
+def _set_request_token(request, token):
+    try:
+        request.extensions["r006_request"] = token
+    except Exception:
+        pass
+    try:
+        setattr(request, "_r006_request", token)
+    except Exception:
+        pass
+
+
+def _get_request_token(request):
+    token = getattr(request, "_r006_request", None)
+    if token is None:
+        try:
+            token = (request.extensions or {}).get("r006_request")
+        except Exception:
+            token = None
+    return token
+
+
+def _entry_for_token(token, scope):
+    if not isinstance(token, dict):
+        return None
+    if token.get("scope") != scope:
+        return None
+    entry = token.get("entry")
+    return entry if isinstance(entry, list) and len(entry) == 3 else None
+
+
 def install(pipe, recorder):
     """Wrap the live pipeline. Returns (uninstall, state); wrappers never alter inputs or outputs."""
     outer = pipe.paddlex_pipeline
     px = getattr(outer, "_pipeline", None) or outer
     rec = recorder
-    state = {"raw_layout_count": 0, "crop_to_region": {}, "specs": {}, "q": 0, "recorder_errors": [],
-             "late_hooks": 0, "transport_errors": 0}
+    state = {"raw_layout_count": 0, "crop_to_region": {}, "region_queues": {},
+             "region_cursors": {}, "queue_scope": None, "specs": {}, "q": 0,
+             "recorder_errors": [], "late_hooks": 0, "transport_errors": 0}
     undo = []
     tl = threading.local()
     pending = {}      # (image bytes, query) → [[request_id, attempt, last_state], …]
@@ -221,6 +319,7 @@ def install(pipe, recorder):
 
     def collect_call(original):
         def wrapped(i, blocks_for_img, imgs_in_doc, cfg):
+            _reset_region_queue(state, _scope_key(rec))
             entries, has_spotting, drop_figures = original(i, blocks_for_img, imgs_in_doc, cfg)
             sent = {e[1] for e in entries}
             entry_crops = []
@@ -229,6 +328,7 @@ def install(pipe, recorder):
                 png = encoded_png(e[2])
                 sha = hashlib.sha256(png).hexdigest()
                 state["crop_to_region"][sha] = f"r{e[1]}"          # exact request bytes → region
+                _region_queue_add(state, (sha, e[3]), f"r{e[1]}")
                 entry_crops.append({"j": e[1], "crop_sha256": sha, "prompt": e[3], "pixel_key": list(e[4]),
                                     "figure_token_map": jsonable(e[5])})
                 objects.append((png, "encoded_image", "png"))
@@ -299,6 +399,8 @@ def install(pipe, recorder):
 
     def specs_call(client, data, image_format, max_new_tokens, skip_special_tokens,
                    repetition_penalty, temperature, top_p, min_pixels, max_pixels):
+        scope = _scope_key(rec)
+        _reset_region_queue(state, scope)
         specs = pred.__dict__["_hd_original_specs"](client, data, image_format, max_new_tokens, skip_special_tokens,
                                                     repetition_penalty, temperature, top_p, min_pixels, max_pixels)
         for item, (messages, request_kwargs) in zip(data, specs):
@@ -307,9 +409,11 @@ def install(pipe, recorder):
             sha = hashlib.sha256(encoded).hexdigest()
             state["q"] += 1
             rid = f"q{state['q']}"
-            region = state["crop_to_region"].get(sha)
+            region = _region_queue_take(state, (sha, item["query"]))
+            if region is None:
+                region = state["crop_to_region"].get(sha)
             req_region[rid] = region
-            pending.setdefault((encoded, item["query"]), []).append([rid, 1, "open"])
+            _pending_add(pending, (scope, encoded, item["query"]), rid)
             state["specs"][(rid, 1)] = {
                 "model": client._model_name, "messages": [
                     {"role": messages[0]["role"], "content": [
@@ -324,31 +428,43 @@ def install(pipe, recorder):
             state["late_hooks"] += 1
             return
         encoded, text = _key_of(request.content)
-        history = pending.get((encoded, text))
-        if not history:
+        scope = _scope_key(rec)
+        entry, retry = _pending_claim_request(pending, (scope, encoded, text), rec.request_parent)
+        if entry is None:
             raise RecorderError("HTTP request without a registered spec")
-        last = history[-1]
-        if last[2] == "error" or (last[2] == "open" and rec.request_parent(last[0], last[1]) is not None):
+        rid, attempt = entry[0], entry[1]
+        if retry:
             # SDK retry of the same body: after an error response, or after a transport failure
             # that produced no response at all. A new attempt of the same request.
-            history.append([last[0], last[1] + 1, "open"])
-            spec = dict(state["specs"][(last[0], 1)])
-            spec["attempt"] = last[1] + 1
-            state["specs"][(last[0], last[1] + 1)] = spec
-        rid, attempt, _ = history[-1]
+            spec = dict(state["specs"][(rid, 1)])
+            spec["attempt"] = attempt
+            state["specs"][(rid, attempt)] = spec
         region = req_region.get(rid)
         rec.set_stage("request")
         rec.event("request", "begin", regions=[region] if region else [], request_id=rid, attempt=attempt,
                   objects=[(canonical(state["specs"][(rid, attempt)]), "request", "json"),
                            (encoded, "encoded_image", "png")])
+        _set_request_token(request, {"scope": scope, "entry": entry})
 
     async def on_response(response):
         if rec.closed:
             state["late_hooks"] += 1
             return
         await response.aread()
-        encoded, text = _key_of(response.request.content)
-        rid, attempt, _ = pending[(encoded, text)][-1]
+        request = response.request
+        scope = _scope_key(rec)
+        token = _get_request_token(request)
+        if token is not None:
+            entry = _entry_for_token(token, scope)
+            if entry is None:
+                state["late_hooks"] += 1
+                return
+        else:
+            encoded, text = _key_of(request.content)
+            entry = _pending_claim_response(pending, (scope, encoded, text))
+        if entry is None:
+            raise RecorderError("HTTP response without an open request")
+        rid, attempt = entry[0], entry[1]
         region = req_region.get(rid)
         regions = [region] if region else []
         rec.set_stage("response")
@@ -356,12 +472,12 @@ def install(pipe, recorder):
         if response.status_code == 200:
             payload = json.loads(response.content)
             content = payload["choices"][0]["message"]["content"]
-            pending[(encoded, text)][-1][2] = "ok"
+            entry[2] = "ok"
             rec.event("response", "ok", regions=regions, request_id=rid, attempt=attempt, parents=parents,
                       objects=[(canonical(payload), "raw_response", "json"),
                                ((content or "").encode("utf8"), "raw_response", "utf8")])
         else:
-            pending[(encoded, text)][-1][2] = "error"
+            entry[2] = "error"
             rec.event("response", "error", regions=regions, request_id=rid, attempt=attempt, parents=parents,
                       reason=f"http {response.status_code}: {response.content[:100].decode('utf8', 'replace')}",
                       failure_stage="response", objects=[(response.content, "error", "utf8")])
@@ -386,11 +502,17 @@ def install(pipe, recorder):
                 return await real_transport.handle_async_request(request)
             except Exception as exc:
                 if not rec.closed:
-                    encoded, text = _key_of(request.content)
-                    history = pending.get((encoded, text))
-                    if history and history[-1][2] == "open":
-                        rid, attempt, _ = history[-1]
-                        history[-1][2] = "error"
+                    scope = _scope_key(rec)
+                    token = _get_request_token(request)
+                    entry = None
+                    if token is not None:
+                        entry = _entry_for_token(token, scope)
+                    else:
+                        encoded, text = _key_of(request.content)
+                        entry = _pending_claim_response(pending, (scope, encoded, text))
+                    if entry is not None and entry[2] == "open":
+                        entry[2] = "error"
+                        rid, attempt = entry[0], entry[1]
                         region = req_region.get(rid)
                         parent = rec.request_parent(rid, attempt)
                         guarded(lambda: rec.event(
@@ -412,25 +534,26 @@ def install(pipe, recorder):
         """
         rec.set_stage("response")
         error_type = error_text.split(":", 1)[0] if error_text else "page attempt ended"
-        for history in pending.values():
-            for entry in history:
-                if entry[2] != "open":
+        payload = ((error_text or "page attempt ended").encode("utf8"), "error", "utf8")
+        for history in list(pending.values()):
+            for entry in list(history):
+                if entry[2] not in ("registered", "open"):
                     continue
-                entry[2] = "error"
                 rid, attempt = entry[0], entry[1]
                 parent = rec.request_parent(rid, attempt)
                 region = req_region.get(rid)
                 regions = [region] if region else []
-                payload = ((error_text or "page attempt ended").encode("utf8"), "error", "utf8")
-                if parent is not None:                     # dispatched, no answer before the terminal
+                state_before = entry[2]
+                entry[2] = "skipped" if state_before == "registered" else "error"
+                if state_before == "registered" or parent is None:  # never dispatched
+                    guarded(lambda: rec.event(
+                        "request", "skipped", regions=regions, request_id=rid, attempt=attempt,
+                        reason="aborted_before_send: " + error_type, objects=[payload]))
+                else:                                       # dispatched, no answer before the terminal
                     guarded(lambda: rec.event(
                         "response", "error", regions=regions, request_id=rid, attempt=attempt,
                         parents=[parent], reason="aborted_in_flight: " + error_type,
                         failure_stage="response", objects=[payload]))
-                else:                                       # registered but never dispatched
-                    guarded(lambda: rec.event(
-                        "request", "skipped", regions=regions, request_id=rid, attempt=attempt,
-                        reason="aborted_before_send: " + error_type, objects=[payload]))
 
     pred.__dict__["_hd_original_process"] = pred.process
     pred.__dict__["_hd_original_specs"] = pred._doc_vlm_genai_build_request_specs
