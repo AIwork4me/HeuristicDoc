@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts.r006 import assemble, capture, compat, groups
 from scripts.r006.core import sha, write_json
@@ -142,6 +143,82 @@ class Core(unittest.TestCase):
             self.assertEqual(md, b'SYNTHETIC HEADER')
             md2, _ = assemble.assemble_from_parsed_blocks(parsed, layout, header)
             self.assertEqual(md2, b'')
+
+
+class PegRecovery(unittest.TestCase):
+    def _an(self):
+        entries, enc = [], {}
+        for j in range(4):
+            crop = f'{j + 1:064x}'
+            entries.append({'j': j, 'crop_sha256': crop, 'prompt': 'OCR:', 'pixel_key': []})
+            enc[crop] = f'PNG-{j}'.encode()
+        an = {
+            'entries': entries, 'req_specs': {},
+            'settings': (None, None, {'has_spotting': False}),
+            'state': {'r0': 'ok', 'r1': 'peg500', 'r2': 'aborted', 'r3': 'skipped'},
+            'obligations': ['r0', 'r1', 'r2', 'r3'],
+            'resp_ok': {'r0': {'content': 'KEEP'}}, 'responses': {'r0': 'b' * 64},
+        }
+        return an, enc
+
+    def test_peg_failure_does_not_abort_remaining_obligations(self):
+        an, enc = self._an()
+        calls = []
+
+        def cli(*args, **kwargs):
+            calls.append(('compat', args[9]))
+            return {'ok': False, 'stage': 'mtmd_cli', 'reason': 'missing_marker',
+                    'raw': b'raw-r1', 'content': None}
+
+        def resume(port, spec, crop):
+            calls.append(('resume', spec['region']))
+            return {'http_status': 200, 'raw': b'not-a-real-response',
+                    'response': {'choices': [{'finish_reason': 'stop',
+                                              'message': {'content': 'RECOVERED-' + spec['region']}}]}}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(capture.compat, 'cli_completion', side_effect=cli), \
+                    mock.patch.object(capture.compat, 'chat_resume', side_effect=resume):
+                contents, resolved, details, unresolved = capture.recover_peg(
+                    'port', None, an, Path(tmp), 'r' * 64, enc, 'cli', 'model', 'mmproj', 'dev')
+            self.assertEqual(calls, [('compat', 'r1'), ('resume', 'r2'), ('resume', 'r3')])
+            self.assertEqual(contents, {'r0': 'KEEP', 'r2': 'RECOVERED-r2', 'r3': 'RECOVERED-r3'})
+            self.assertEqual(set(resolved), {'r0', 'r2', 'r3'})
+            self.assertEqual(resolved['r0']['method'], 'reuse')
+            self.assertEqual(resolved['r2']['method'], 'resume')
+            self.assertEqual(resolved['r3']['method'], 'resume')
+            self.assertEqual(set(unresolved), {'r1'})
+            self.assertIn('compat request failed for r1', unresolved['r1'])
+            self.assertIs(details['r1']['ok'], False)
+            self.assertEqual((Path(tmp) / 'recovery-r1.response').read_bytes(), b'raw-r1')
+
+    def test_peg_transport_exception_does_not_abort_remaining_obligations(self):
+        an, enc = self._an()
+        calls = []
+
+        def cli(*args, **kwargs):
+            calls.append(('compat', args[9]))
+            raise RuntimeError('transport down')
+
+        def resume(port, spec, crop):
+            calls.append(('resume', spec['region']))
+            return {'http_status': 200, 'raw': b'raw',
+                    'response': {'choices': [{'finish_reason': 'stop',
+                                              'message': {'content': 'RECOVERED-' + spec['region']}}]}}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(capture.compat, 'cli_completion', side_effect=cli), \
+                    mock.patch.object(capture.compat, 'chat_resume', side_effect=resume):
+                contents, resolved, details, unresolved = capture.recover_peg(
+                    'port', None, an, Path(tmp), 'r' * 64, enc, 'cli', 'model', 'mmproj', 'dev')
+            self.assertEqual(calls, [('compat', 'r1'), ('resume', 'r2'), ('resume', 'r3')])
+            self.assertEqual(set(contents), {'r0', 'r2', 'r3'})
+            self.assertEqual(set(resolved), {'r0', 'r2', 'r3'})
+            self.assertEqual(set(unresolved), {'r1'})
+            self.assertIn('RuntimeError: transport down', unresolved['r1'])
+            self.assertEqual(details['r2']['method'], 'resume')
+            self.assertIs(details['r2']['ok'], True)
+            self.assertIs(details['r1']['ok'], False)
 
 
 if __name__ == '__main__':

@@ -371,7 +371,7 @@ def spec_for_region(an, r, enc, has_spotting):
 def recover_peg(port, rec, an, page_dir, run_id, enc, cli_exe, model_path, mmproj_path, device):
     settings = an['settings'][2]
     has_spotting = bool(settings.get('has_spotting'))
-    contents, resolved, details = {}, {}, {}
+    contents, resolved, details, unresolved = {}, {}, {}, {}
     for r in an['obligations']:
         s = an['state'][r]
         if s == 'ok':
@@ -383,10 +383,16 @@ def recover_peg(port, rec, an, page_dir, run_id, enc, cli_exe, model_path, mmpro
             raise ValueError(f'unexpected region state {r}={s}')
         spec, crop = spec_for_region(an, r, enc, has_spotting)
         if s == 'peg500':
-            body = compat.build_chat_body(spec, crop)
-            rk = {k: v for k, v in body.items() if k not in ('model', 'messages')}
-            res = compat.cli_completion(cli_exe, model_path, mmproj_path, device, port,
-                                        body['messages'], crop, rk, page_dir, r)
+            try:
+                body = compat.build_chat_body(spec, crop)
+                rk = {k: v for k, v in body.items() if k not in ('model', 'messages')}
+                res = compat.cli_completion(cli_exe, model_path, mmproj_path, device, port,
+                                            body['messages'], crop, rk, page_dir, r)
+            except Exception as exc:
+                unresolved[r] = f'{type(exc).__name__}: {exc}'
+                details[r] = {'state': s, 'method': 'compat', 'ok': False,
+                              'error': unresolved[r]}
+                continue
             raw = res.pop('raw', b'')
             (page_dir / f'recovery-{r}.response').write_bytes(raw)
             content = res.get('content')
@@ -405,10 +411,19 @@ def recover_peg(port, rec, an, page_dir, run_id, enc, cli_exe, model_path, mmpro
                           'response_sha256': sha(raw) if raw else None,
                           'content_sha256': sha(content.encode('utf8')) if isinstance(content, str) else None}
             if not ok:
-                raise ValueError(f'compat request failed for {r}: {res.get("stage")}/{res.get("reason")}')
+                unresolved[r] = (f'ValueError: compat request failed for {r}: '
+                                 f'{res.get("stage")}/{res.get("reason")}')
+                details[r]['error'] = unresolved[r]
+                continue
             method = 'compat'
         else:
-            res = compat.chat_resume(port, spec, crop)
+            try:
+                res = compat.chat_resume(port, spec, crop)
+            except Exception as exc:
+                unresolved[r] = f'{type(exc).__name__}: {exc}'
+                details[r] = {'state': s, 'method': 'resume', 'ok': False,
+                              'error': unresolved[r]}
+                continue
             raw = res.get('raw', b'')
             (page_dir / f'recovery-{r}.response').write_bytes(raw)
             obj = res.get('response')
@@ -428,7 +443,9 @@ def recover_peg(port, rec, an, page_dir, run_id, enc, cli_exe, model_path, mmpro
                           'response_sha256': sha(raw) if raw else None,
                           'content_sha256': sha(content.encode('utf8')) if isinstance(content, str) else None}
             if not valid:
-                raise ValueError(f'resume request failed for {r}')
+                unresolved[r] = f'ValueError: resume request failed for {r}'
+                details[r]['error'] = unresolved[r]
+                continue
             method = 'resume'
         contents[r] = content
         resolved[r] = {'method': method, 'run_id': run_id, 'response_sha256': sha(raw),
@@ -436,7 +453,8 @@ def recover_peg(port, rec, an, page_dir, run_id, enc, cli_exe, model_path, mmpro
                        'text_sha256': sha(content.encode('utf8'))}
         (page_dir / f'recovery-{r}.request.json').write_text(
             json.dumps({'spec': spec, 'http_status': 200}, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
-    return contents, resolved, details
+    return contents, resolved, details, unresolved
+
 
 
 def route_case(primary):
@@ -738,9 +756,16 @@ def capture(a):
                                                'response_sha256': an['responses'][r], 'nonempty': True}
                         elif case == 'PEG_500':
                             enc = encoded_images(rec, evs)
-                            contents, resolved, details = recover_peg(a.port, rec, an, page_dir,
-                                                                       plan['run_id'], enc, compat_cli,
-                                                                       model_path, mmproj_path, a.hip_device)
+                            contents, resolved, details, unresolved = recover_peg(
+                                a.port, rec, an, page_dir, plan['run_id'], enc, compat_cli,
+                                model_path, mmproj_path, a.hip_device)
+                            extra_meta['recovery'] = {
+                                'case': case, 'method': 'compat_resume',
+                                'region_details': details,
+                                'unresolved_regions': sorted(unresolved)}
+                            if unresolved:
+                                raise ValueError(f'PEG recovery left {len(unresolved)} '
+                                                 f'unresolved region(s): {sorted(unresolved)}')
                             settings_obj = an['settings'][2] if an['settings'] else None
                             transform_obj = an['transform'][2] if an['transform'] else None
                             layout_obj = an['layout'][2]['result'] if an['layout'] else None
@@ -755,8 +780,6 @@ def capture(a):
                             md_bytes = md2
                             row_terminal = 'ok'
                             (page_dir / 'P0R.md').write_bytes(md_bytes)
-                            extra_meta['recovery'] = {'case': case, 'method': 'compat_resume',
-                                                      'region_details': details}
                         else:
                             raise ValueError(f'unresolved route {case}')
                     except Exception as exc:
