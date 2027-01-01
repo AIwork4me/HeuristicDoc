@@ -1,0 +1,625 @@
+{
+  "E_raw_hist_ms": {
+    "ALL": 11176723.3607,
+    "Adapt": 289087.9752,
+    "DISC": 3043736.3437,
+    "H": 4878515.1525,
+    "HL": 7816276.948,
+    "L": 2937761.7955,
+    "MAIN": 10860013.2917,
+    "X": 316710.069,
+    "Z": 2754648.3685
+  },
+  "adapter_sha": "40d0132f3541ccc810ff73a64bc1c504279774fabbd36e1fa28b3b864fe0e1e2",
+  "audit": {
+    "A": {
+      "association_raw": {
+        "1:0": 1,
+        "1:1": 30572,
+        "N:M": 4
+      },
+      "association_repaired": {
+        "1:1": 30574,
+        "N:M": 3
+      },
+      "block_crops_total": 32785,
+      "crop_entries": {
+        "cont": 29453,
+        "first": 1124,
+        "total": 30577
+      },
+      "fallback_obligations": 2,
+      "groups": {
+        "Adapt": {
+          "crops": 764,
+          "pages": 47,
+          "sources": 34
+        },
+        "H": {
+          "crops": 12719,
+          "pages": 739,
+          "sources": 397
+        },
+        "L": {
+          "crops": 8594,
+          "pages": 419,
+          "sources": 200
+        },
+        "X": {
+          "crops": 1092,
+          "pages": 64,
+          "sources": 4
+        },
+        "Z": {
+          "crops": 7408,
+          "pages": 382,
+          "sources": 298
+        }
+      },
+      "initial_obligations": 30577,
+      "logical_obligations": 30579,
+      "page138": {
+        "found": true,
+        "http_begins": 21,
+        "raw_duplicate_owners": 1,
+        "raw_missing_owners": 1,
+        "raw_unique_regions": 19,
+        "regions": 21,
+        "repair_model_calls": 0,
+        "repair_written_files": 25,
+        "repaired_owner_multiplicity": 1,
+        "repaired_unique_bindings": 21
+      },
+      "page_anomaly_flags": {
+        "non_identity_or_non_ok": 5,
+        "offline_attribution_repair": 1,
+        "recovery_trial": 2,
+        "retry_attempt": 2,
+        "skipped_events": 2,
+        "unrecorded_recovery_attempts": 2
+      },
+      "pages": 1651,
+      "pages_with_zero_entries": 1,
+      "parts": {
+        "cont": {
+          "crops": 29453,
+          "pages": 1513
+        },
+        "first": {
+          "crops": 1124,
+          "pages": 138
+        }
+      },
+      "physical_starts": {
+        "compat_cli": 2,
+        "http_events": 30571,
+        "resume_http": 13,
+        "total": 30586
+      },
+      "post_merge_blocks": {
+        "cont": 33159,
+        "first": 1163,
+        "total": 34322
+      },
+      "raw_boxes": {
+        "cont": 45104,
+        "first": 1907,
+        "total": 47011
+      },
+      "recovery": {
+        "compat_cli": 2,
+        "missing_attempts": 15,
+        "pages_with_unrecorded_attempts": 2,
+        "resume_http": 13
+      },
+      "requests": {
+        "begin": 30571,
+        "response_error": 7,
+        "response_ok": 30564,
+        "sdk_retry_attempts": 4,
+        "skipped_events": 13,
+        "trial2_begins": 2
+      },
+      "sources": 933
+    },
+    "B": {
+      "bucket_counts": {
+        "C1": 2080,
+        "C2": 3732,
+        "C3": 3873,
+        "C4": 2635,
+        "C5": 4887,
+        "C6": 1120,
+        "OTHER": 12250
+      },
+      "classification_mismatches": 0,
+      "clean_blockers": {
+        "attempt_count_0": 12,
+        "attempt_count_3": 2,
+        "attempt_not_normal_ok": 1,
+        "clock_incomplete": 37,
+        "consumption_binding": 2,
+        "empty_response_content": 28,
+        "missing_p0_p0r": 39,
+        "page_not_ordinary_identity_ok": 39,
+        "primary_response_coverage": 37,
+        "recovery_region": 15,
+        "response_digest_binding": 1,
+        "response_not_plain_stop": 10,
+        "skipped": 12
+      },
+      "clean_by_code": {
+        "C1": 2078,
+        "C2": 3724,
+        "C3": 3867,
+        "C4": 2629,
+        "C5": 4874,
+        "C6": 1114,
+        "OTHER": 12215
+      },
+      "clean_by_group": {
+        "Adapt": 762,
+        "H": 12703,
+        "L": 8582,
+        "X": 1053,
+        "Z": 7401
+      },
+      "clean_total": 30501,
+      "clock": {
+        "events": 82634,
+        "gap_15ms": 7152,
+        "gap_16ms": 12010,
+        "gap_distribution_checked": true,
+        "max_positive_gap_ns": 11109000000,
+        "min_positive_gap_ns": 15000000,
+        "negative_gaps": 0,
+        "non_ms_values": 0,
+        "positive_gaps": 60509,
+        "q_ns": 16000000,
+        "reason": "integer-ms values with 15/16 ms tick increments",
+        "tick_multipliers": {
+          "1": 19162,
+          "10": 1379,
+          "11": 1203,
+          "12": 1030,
+          "13": 984,
+          "14": 879,
+          "15": 778,
+          "16": 718,
+          "17": 626,
+          "18": 570,
+          "19": 476,
+          "2": 2543,
+          "20": 464,
+          "3": 1571,
+          "4": 2764,
+          "5": 5836,
+          "6": 4871,
+          "7": 3039,
+          "8": 2138,
+          "9": 1601
+        },
+        "zero_gaps": 20474
+      },
+      "clock_incomplete_pages": 2,
+      "clock_ok_pages": 1649,
+      "cross_page_overlap_pairs": 0,
+      "decode_errors": 0,
+      "digest_errors": 0,
+      "dimensions": {
+        "max_h": 6443,
+        "max_w": 9214,
+        "min_h": 8,
+        "min_w": 3,
+        "total_pixels": 4088910099
+      },
+      "entries": 30577,
+      "item_scan_ms_stats": {
+        "max": 187.7561,
+        "min": 0.007,
+        "n": 30577,
+        "p50": 0.5689,
+        "p95": 6.20167999999999
+      },
+      "max_active_pages": 1,
+      "merged_zero_pages": 1,
+      "missing_images": 0,
+      "mode_errors": 0,
+      "orientation_errors": 0,
+      "page_scan_ms_stats": {
+        "max": 498.8425,
+        "min": 0.0005,
+        "n": 1651,
+        "p50": 17.3943,
+        "p95": 115.3928
+      },
+      "pages_with_clean": 1646,
+      "pass_scan_totals_ms": [
+        51709.5663,
+        51322.1905,
+        51329.6992
+      ],
+      "passes": [
+        {
+          "cpu_ms": 87500.0,
+          "decode_io_ms": 36190.3356,
+          "first_page_decode_ms": 6.1755,
+          "first_page_scan_ms": 21.015,
+          "mismatches": 0,
+          "order": "plan",
+          "pages": 1651,
+          "pass": 1,
+          "scan_ms": 51709.5663,
+          "wall_ms": 88690.0858,
+          "working_set": {
+            "peak_working_set_bytes": null,
+            "reason": "GetProcessMemoryInfo failed",
+            "working_set_bytes": null
+          }
+        },
+        {
+          "cpu_ms": 85156.25,
+          "decode_io_ms": 34267.4955,
+          "first_page_decode_ms": 4.8909,
+          "first_page_scan_ms": 18.9021,
+          "mismatches": 0,
+          "order": "plan",
+          "pages": 1651,
+          "pass": 2,
+          "scan_ms": 51322.1905,
+          "wall_ms": 86147.0822,
+          "working_set": {
+            "peak_working_set_bytes": null,
+            "reason": "GetProcessMemoryInfo failed",
+            "working_set_bytes": null
+          }
+        },
+        {
+          "cpu_ms": 84671.875,
+          "decode_io_ms": 33998.8492,
+          "first_page_decode_ms": 9.3859,
+          "first_page_scan_ms": 9.1517,
+          "mismatches": 0,
+          "order": "anonymous_sha256_permutation",
+          "pages": 1651,
+          "pass": 3,
+          "scan_ms": 51329.6992,
+          "wall_ms": 85795.5906,
+          "working_set": {
+            "peak_working_set_bytes": null,
+            "reason": "GetProcessMemoryInfo failed",
+            "working_set_bytes": null
+          }
+        }
+      ],
+      "png_bytes": 2263568878,
+      "raw_box_pages": 1,
+      "raw_hist_e_ms": 11176723.3607,
+      "reason_counts": {
+        "band_shape": 6988,
+        "body_few": 4887,
+        "body_one": 5812,
+        "contrast": 41,
+        "geometry": 631,
+        "heading_caption": 3873,
+        "ink": 895,
+        "math_one": 1120,
+        "not_target": 1182,
+        "out_of_scope": 2513,
+        "page_furniture": 2635
+      },
+      "screen_rejected_or_unknown": 30577,
+      "screen_verified": true,
+      "unique_crop_sha256": 30511,
+      "unknown_total": 0,
+      "wall_guarded_ms": 11204981.1621
+    },
+    "adapter_sha": "40d0132f3541ccc810ff73a64bc1c504279774fabbd36e1fa28b3b864fe0e1e2",
+    "checks": {
+      "controls_passed": true,
+      "reconciled": true,
+      "screen_verified": true
+    },
+    "coarse_counts": {
+      "body": 17976,
+      "caption": 810,
+      "display_math": 1709,
+      "folio": 1242,
+      "footer": 671,
+      "header": 1418,
+      "heading": 4238,
+      "other": 2513
+    },
+    "commands": {
+      "module": "scripts.r008.adapter build",
+      "numpy": "2.3.5",
+      "pillow": "12.1.0",
+      "platform": "Windows-10-10.0.26300-SP0",
+      "python": "3.11.18",
+      "rounds": 3
+    },
+    "evidence_sha": "3e9523b4c232167e7ab06bc46f427eb7e914036676e4981e09557edfb564ecf9",
+    "finished_utc": "2027-01-01T09:06:28Z",
+    "forbidden_modules_before": [],
+    "identity": {
+      "config_sha256": "3517112cad908748b1e6f2115bb86262af42c542c1291013df8cba171ca079d6",
+      "gt_sha256": "a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496",
+      "identity_issues": [],
+      "keys_sha256": "4e8a890f3ce02d07fcf9f5d47eaff7b92f7a068a588b658a0d892995e0d41039",
+      "model_sha256": "5d57c9d28ca4ae761e07ca09a3e42c92f7fb65393b584aef5469226f90ad4ff9",
+      "plan_sha256": "b9d540df63f49266a7a251f631df15297f3c8e8ee97d4aa95d2155bfaeda6cb5",
+      "run_id": "3d6f6a0a36776c1224914cec352f86e53e726936c8d9b96dda51196216e77c38",
+      "trace_index_mismatches": 0
+    },
+    "inputs_sha256": "38a4deb1806ad6fbe2bf10dfbbe7599bf581f519a2fa631d72c73a5d3cd86fe4",
+    "network_guard_attempts": 0,
+    "prompt_counts": {
+      "Formula Recognition:": 1738,
+      "OCR:": 28068,
+      "Table Recognition:": 771
+    },
+    "prompt_mismatch_entries": 0,
+    "raw_label_counts": {
+      "abstract": 24,
+      "algorithm": 31,
+      "aside_text": 154,
+      "content": 17,
+      "display_formula": 1709,
+      "doc_title": 998,
+      "figure_title": 810,
+      "footer": 671,
+      "footnote": 91,
+      "formula_number": 297,
+      "header": 1418,
+      "inline_formula": 29,
+      "number": 1242,
+      "paragraph_title": 3240,
+      "reference_content": 261,
+      "table": 771,
+      "text": 17976,
+      "vertical_text": 153,
+      "vision_footnote": 685
+    },
+    "schema": "hd.r008.audit.v1",
+    "screen_mismatch": 0,
+    "started_utc": "2027-01-01T09:01:36Z",
+    "synthetic_controls": {
+      "passed": true,
+      "passed_count": 21,
+      "receipts": [
+        {
+          "actual": "C1",
+          "expected": "C1",
+          "name": "positive_C1",
+          "passed": true
+        },
+        {
+          "actual": "C2",
+          "expected": "C2",
+          "name": "positive_C2",
+          "passed": true
+        },
+        {
+          "actual": "C3",
+          "expected": "C3",
+          "name": "positive_C3",
+          "passed": true
+        },
+        {
+          "actual": "C4",
+          "expected": "C4",
+          "name": "positive_C4",
+          "passed": true
+        },
+        {
+          "actual": "C5",
+          "expected": "C5",
+          "name": "positive_C5",
+          "passed": true
+        },
+        {
+          "actual": "C6",
+          "expected": "C6",
+          "name": "positive_C6",
+          "passed": true
+        },
+        {
+          "actual": "OTHER",
+          "expected": "OTHER",
+          "name": "negative_zero_ink",
+          "passed": true
+        },
+        {
+          "actual": "OTHER",
+          "expected": "OTHER",
+          "name": "negative_low_contrast",
+          "passed": true
+        },
+        {
+          "actual": "UNKNOWN",
+          "expected": "UNKNOWN",
+          "name": "unknown_missing_label",
+          "passed": true
+        },
+        {
+          "actual": "UNKNOWN",
+          "expected": "UNKNOWN",
+          "name": "unknown_schedule_none",
+          "passed": true
+        },
+        {
+          "actual": "OTHER",
+          "expected": "OTHER",
+          "name": "negative_not_scheduled",
+          "passed": true
+        },
+        {
+          "actual": "UNKNOWN",
+          "expected": "UNKNOWN",
+          "name": "unknown_bad_pixels",
+          "passed": true
+        },
+        {
+          "actual": "C1",
+          "expected": "C1",
+          "name": "threshold_aspect_8_body",
+          "passed": true
+        },
+        {
+          "actual": "C2",
+          "expected": "C2",
+          "name": "threshold_aspect_above_8_body",
+          "passed": true
+        },
+        {
+          "actual": "C1",
+          "expected": "C1",
+          "name": "touching_bands_not_split",
+          "passed": true
+        },
+        {
+          "actual": "rejected",
+          "expected": "rejected",
+          "name": "side_channel_rejected",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "anonymous_permutation_invariance",
+          "passed": true
+        },
+        {
+          "actual": [
+            "C1",
+            "C4"
+          ],
+          "expected": [
+            "C1",
+            "C4"
+          ],
+          "name": "same_image_two_tasks_kept_apart",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "unknown_color_mode_rejected",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "expected": true,
+          "name": "gray_formula_matches_reference",
+          "passed": true
+        },
+        {
+          "actual": [
+            {
+              "a": 3,
+              "b": 3
+            },
+            15
+          ],
+          "expected": [
+            {
+              "a": 3,
+              "b": 3
+            },
+            15
+          ],
+          "name": "synthetic_overlap_counterexample",
+          "passed": true
+        }
+      ],
+      "tests": 21
+    }
+  },
+  "base_sha": "b380300818cbc4510aa82aea187ae60d78fa517d",
+  "checks": {
+    "controls_passed": true,
+    "reconciled": true,
+    "screen_verified": true
+  },
+  "confirmation_decision": null,
+  "confirmation_sha256": null,
+  "decision": "NOT_EVALUATED",
+  "discovery_sha256": null,
+  "environment": {
+    "module": "scripts.r008.adapter build",
+    "numpy": "2.3.5",
+    "pillow": "12.1.0",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.18",
+    "rounds": 3
+  },
+  "evidence_sha": "3e9523b4c232167e7ab06bc46f427eb7e914036676e4981e09557edfb564ecf9",
+  "generated_utc": "2027-01-01T09:06:35.910718+00:00",
+  "independent_check": {
+    "all_pages_union": {
+      "credit_mismatches": 0,
+      "known_union_ms": 6904319.0,
+      "method": "endpoint sweep versus frozen interval subtraction",
+      "pages": 1651,
+      "raw_credit_ms_all_attempts_clock_ok": 6897570.0,
+      "robust_credit_ms_all_attempts_clock_ok": 5920244.0,
+      "union_mismatches": 0,
+      "windows_checked": 30571
+    },
+    "scope": "no candidate credit before C lock"
+  },
+  "inputs_sha256": "38a4deb1806ad6fbe2bf10dfbbe7599bf581f519a2fa631d72c73a5d3cd86fe4",
+  "lock": null,
+  "measured_sha": "3ec11c21babf4fc5f5034c02ec985baf52e1c410",
+  "notes": "Planning arithmetic only; no predicted OCR accuracy, observed speedup or VRAM claim.",
+  "paired_ci": null,
+  "pick": null,
+  "posthoc": null,
+  "schema": "hd.r008.report.v1",
+  "sensitivity": null,
+  "stage": "A",
+  "status": "PARTIAL",
+  "task": "R008",
+  "tests_receipt": {
+    "adapter": {
+      "exit": 0,
+      "failed": 0,
+      "passed": 16,
+      "ran": 16,
+      "skipped": 0
+    },
+    "package_verify_offline": {
+      "exit": 0,
+      "failed": 0,
+      "passed": 62,
+      "ran": 63,
+      "skipped": 1
+    },
+    "support_assess": {
+      "exit": 0,
+      "failed": 0,
+      "passed": 8,
+      "ran": 8,
+      "skipped": 0
+    },
+    "support_opportunity": {
+      "exit": 0,
+      "failed": 0,
+      "passed": 28,
+      "ran": 28,
+      "skipped": 0
+    }
+  },
+  "views": {},
+  "zero_model_ledger": {
+    "cloud_samples": 0,
+    "cpu_screen_seconds": 154.361456,
+    "gpu_npu": 0,
+    "new_v4_calls": 0,
+    "official_score": 0,
+    "other_ocr": 0,
+    "small_specialist_infer": 0,
+    "small_specialist_train": 0,
+    "v09b_calls": 0
+  }
+}
