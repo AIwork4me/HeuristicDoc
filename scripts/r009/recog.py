@@ -35,7 +35,7 @@ class Ledger:
 
     def finish(self, kind, token, result, receipt):
         self.L.finish(self.path, self.identity, kind, token, self.binding,
-                      result, sha(receipt))
+                      result, sha(receipt.encode("utf-8")))
 
 
 class Recognizer:

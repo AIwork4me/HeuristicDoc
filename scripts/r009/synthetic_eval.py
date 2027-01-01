@@ -23,7 +23,8 @@ def arm_m(text, conf):
     return "abstain", None
 
 
-def run(cases_path, model_dir, out, ledger_path=None, identity=None, binding=None, limit=None):
+def run(cases_path, model_dir, out, ledger_path=None, identity=None, binding=None,
+        limit=None, run_tag="r1"):
     cases = read_jsonl(cases_path)
     if limit:
         cases = cases[:limit]
@@ -56,7 +57,8 @@ def run(cases_path, model_dir, out, ledger_path=None, identity=None, binding=Non
                 crop.save(buf, format="PNG")
                 try:
                     out_i = rec.recognize(buf.getvalue(), kind="synthetic",
-                                          ledger_key="synthetic|%04d|line|%d" % (c["index"], bi),
+                                          ledger_key="synthetic|%s|%04d|line|%d"
+                                                     % (run_tag, c["index"], bi),
                                           tag="line")
                     dec.append((out_i["text"], out_i["confidence"]))
                 except Exception as exc:
@@ -74,7 +76,8 @@ def run(cases_path, model_dir, out, ledger_path=None, identity=None, binding=Non
         # M direct: one forward on the whole region.
         try:
             m = rec.recognize(path.read_bytes(), kind="synthetic",
-                              ledger_key="synthetic|%04d|whole" % c["index"], tag="whole")
+                              ledger_key="synthetic|%s|%04d|whole"
+                                         % (run_tag, c["index"]), tag="whole")
             m_state, m_text = arm_m(m["text"], m["confidence"])
         except Exception:
             m_state, m_text = "error", None
@@ -132,10 +135,12 @@ def main(argv=None):
     p.add_argument("--identity")
     p.add_argument("--binding")
     p.add_argument("--limit", type=int)
+    p.add_argument("--run-tag", default="r1")
     a = p.parse_args(argv)
     try:
         print("R009_SYNTHETIC_EVAL", json.dumps(
-            run(a.cases, a.model_dir, a.out, a.ledger, a.identity, a.binding, a.limit),
+            run(a.cases, a.model_dir, a.out, a.ledger, a.identity, a.binding,
+                a.limit, a.run_tag),
             ensure_ascii=False)[:1200])
         return 0
     except Exception as exc:

@@ -22,10 +22,14 @@ def run(full2, out):
                 if e.get("stage") in ("crop", "select"):
                     events[e["page_id"]].append(e)
     ok = 0
+    missing_original = 0
     failures = []
     changed = 0
     for row in pages:
         uid = row["uid"]
+        if not (full2 / uid / "result.json").is_file() or not (full2 / uid / "P0.md").is_file():
+            missing_original += 1
+            continue
         transform = settings = None
         for e in events[uid]:
             if e.get("trial") != 1:
@@ -60,6 +64,7 @@ def run(full2, out):
         except Exception as exc:
             failures.append({"page": uid, "reason": type(exc).__name__})
     report = {"schema": "hd.r009.replay.v1", "pages": len(pages), "byte_identical": ok,
+              "missing_original_result": missing_original,
               "changed": changed, "failed": len(failures),
               "failures": failures[:20],
               "scope": "offline reassembly from original settings and unmodified teacher texts"}
