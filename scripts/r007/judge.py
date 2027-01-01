@@ -108,3 +108,78 @@ def evaluate(truth, predictions):
 
 def read_jsonl(path):
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+LABEL_MAP = {
+    "text": "text_block", "paragraph_title": "title", "doc_title": "title", "title": "title",
+    "page_number": "page_number", "number": "page_number", "header": "header", "footer": "footer",
+    "table": "table", "display_formula": "display_formula", "formula": "display_formula",
+    "image": "image", "figure": "image", "chart": "chart", "seal": "seal",
+}
+
+
+def map_label(label):
+    return LABEL_MAP.get(label, "other:" + str(label))
+
+
+def teacher_metrics(truth, teacher):
+    t_by_id = {t["id"]: t for t in teacher}
+    out = {"pages": 0, "pages_with_boxes": 0, "raw_boxes": 0, "mapped_label_counts": {},
+           "gt_blocks": 0, "matched_gt_blocks": 0, "extra_teacher_boxes": 0,
+           "teacher_order_exact_pages": 0, "positive_pages": 0, "positive_teacher_strict_pages": 0}
+    labels = {}
+    missing = 0
+    for rec in truth:
+        t = t_by_id.get(rec["id"])
+        out["pages"] += 1
+        if t is None:
+            missing += 1
+            continue
+        boxes = []
+        for b in t.get("boxes") or []:
+            mapped = map_label(b.get("label"))
+            labels[mapped] = labels.get(mapped, 0) + 1
+            boxes.append({"class": mapped, "box": b.get("coordinate"), "order": b.get("order")})
+        out["raw_boxes"] += len(boxes)
+        if boxes:
+            out["pages_with_boxes"] += 1
+        gt = [{"class": o.get("category_type"), "box": o.get("box")} for o in rec.get("objects", []) if not o.get("ignore")]
+        out["gt_blocks"] += len(gt)
+        used = set()
+        matched_gt = 0
+        for g in gt:
+            best = None
+            best_iou = 0.0
+            for i, b in enumerate(boxes):
+                if i in used or b["class"] != g["class"]:
+                    continue
+                iou = iou_box(g.get("box"), b.get("box"))
+                if iou > best_iou:
+                    best_iou, best = iou, i
+            if best is not None and best_iou >= 0.5:
+                used.add(best)
+                matched_gt += 1
+        out["matched_gt_blocks"] += matched_gt
+        out["extra_teacher_boxes"] += max(0, len(boxes) - len(used))
+        # Order only when every GT block is uniquely matched and no extra box exists.
+        strict = (matched_gt == len(gt) and len(boxes) == len(used))
+        if strict:
+            # Compare GT/teacher classes in their reading order (GT is generated top-to-bottom;
+            # teacher order field is the model's order).
+            gt_seq = [g["class"] for g in sorted(gt, key=lambda z: (z["box"][1], z["box"][0]))]
+            te_seq = [boxes[i]["class"] for i in sorted(used, key=lambda j: (boxes[j].get("order") if boxes[j].get("order") is not None else 10**9, j))]
+            if gt_seq == te_seq:
+                out["teacher_order_exact_pages"] += 1
+        if rec.get("expected_take"):
+            out["positive_pages"] += 1
+            if strict:
+                gt_seq = [g["class"] for g in sorted(gt, key=lambda z: (z["box"][1], z["box"][0]))]
+                te_seq = [boxes[i]["class"] for i in sorted(used, key=lambda j: (boxes[j].get("order") if boxes[j].get("order") is not None else 10**9, j))]
+                if gt_seq == te_seq:
+                    out["positive_teacher_strict_pages"] += 1
+    out["mapped_label_counts"] = dict(sorted(labels.items()))
+    out["missing_teacher_pages"] = missing
+    out["block_match_iou_0_50_recall"] = out["matched_gt_blocks"] / out["gt_blocks"] if out["gt_blocks"] else None
+    out["block_match_iou_0_50_precision"] = out["matched_gt_blocks"] / out["raw_boxes"] if out["raw_boxes"] else None
+    out["positive_teacher_strict_rate"] = out["positive_teacher_strict_pages"] / out["positive_pages"] if out["positive_pages"] else None
+    return out
