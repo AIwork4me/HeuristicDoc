@@ -124,7 +124,7 @@ def run(work_path, model_dir, out, version, *, ledger_path=None, identity=None,
                         break
                 if ms_reason == "not_run":
                     from .policy_s0 import Plan
-                    decision = policy.decide(Plan(tuple(boxes), "equal"), 
+                    decision = policy.decide(Plan(tuple(boxes), "equal"),
                                              [(x["text"], x["confidence"]) for x in ms_dec])
                     ms_state = "accept" if decision[0] is not None else "abstain"
                     ms_text, ms_reason = decision

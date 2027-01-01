@@ -189,7 +189,7 @@ def build(r008_private, full2, gt_path, out):
             if decoded is None:
                 raise ValueError("C5 crop failed decode")
             rgb, w, h = decoded
-            key = sha((uid + "|" + crop["slot"]).encode()).hexdigest()
+            key = sha((uid + "|" + crop["slot"]).encode())
             crop_name = key + ".png"
             (out / "crops" / crop_name).write_bytes(raw_png)
             work = dict(slot=key, page=uid, source=row["source"], group=row["group"],
