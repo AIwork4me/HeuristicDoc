@@ -1,3 +1,8 @@
+<!-- HD-R007-CHAIN -->
+> **当前任务 R007**　本次授权以 [R006 收尾记录](R006/PR9_CLOSEOUT/TASK.md) 和 [R007 发布说明](R007/PUBLISH.md) 为准。当前实验分支 experiment/r007-xtx 指向 docs/r007，四阶段同一张实验 Draft PR。
+>
+> R006 研究 PARTIAL，用户授权接续，尚待主审。父提交 `be156388764c4e28e227e00c302691b38af8c2d7`。下方旧派工与之冲突的内容只作历史记录。
+
 # Windows 交接 · R006 OmniDocBench-ROCm 与完整 1,651 页基线
 
 **两个 PR 负责不同的事。** 任务 Draft PR 只发布 `task/` 与任务文档更新；实验 Draft PR 交付代码、测试、脱敏证据和完整的七节 Markdown 结果。用户复制实验 PR 首帖送审，不要求另传 ZIP 或日志。
