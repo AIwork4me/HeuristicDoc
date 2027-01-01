@@ -294,14 +294,627 @@
       "selected_pages": 11
     }
   },
+  "b": {
+    "M": {
+      "algorithm": "standardized ridge on 10 page-level features",
+      "model_sha256": "7c42427c5b1583b2c76dbeef171ce1b652392e37467e9aad84ebe029783b82ee",
+      "reason": "R+M identical to R on selection holdout; no attributable gain",
+      "scores_on_R_taken": {
+        "below0.5": 0,
+        "max": 1.1740321416174009,
+        "min": 0.6271882021757035,
+        "model_sha256": "7c42427c5b1583b2c76dbeef171ce1b652392e37467e9aad84ebe029783b82ee",
+        "pages": 120
+      },
+      "selected": false,
+      "trained": true,
+      "training_pages": 180,
+      "training_sources": 30,
+      "training_split": "dev-pos-000..014 + dev-neg-000..014"
+    },
+    "S": {
+      "negative_sources": 60,
+      "pages": 120,
+      "positive_sources": 60,
+      "qualification": {
+        "S_bad_accepts": 0,
+        "S_critical": 0,
+        "S_negative_sources": 60,
+        "S_positive_sources": 60,
+        "S_positive_strict_correct": 60,
+        "S_risk_unknown": 0,
+        "S_sources": 120,
+        "S_taken": 60,
+        "caveat": "procedural synthetic S shares the generator grammar with Dev; source/template/content hashes are disjoint but this is not a real-distribution independence test",
+        "passed_per_package_threshold": true,
+        "taken_correct_rate": 1.0
+      },
+      "sources": 120,
+      "student": {
+        "missing_predictions": 0,
+        "negative_bad_accept": 0,
+        "negative_correct_reject": 60,
+        "negative_pages": 60,
+        "pages": 120,
+        "positive_pages": 60,
+        "positive_strict_correct": 60,
+        "positive_taken": 60,
+        "positive_wrong_accept": 0,
+        "positive_wrongly_refused": 0,
+        "sources": 120,
+        "sources_with_strict_success": 60,
+        "strict_success_rate_of_all_pages": 0.5,
+        "strict_success_rate_of_taken_positive": 1.0
+      }
+    },
+    "dataset_audit": {
+      "content_overlap": 0,
+      "dev_pages": 240,
+      "dev_sources": 40,
+      "s_negative": 60,
+      "s_pages": 120,
+      "s_positive": 60,
+      "s_sources": 120,
+      "source_overlap": 0,
+      "template_overlap": 0
+    },
+    "dev": {
+      "R": {
+        "missing_predictions": 0,
+        "negative_bad_accept": 0,
+        "negative_correct_reject": 120,
+        "negative_pages": 120,
+        "pages": 240,
+        "positive_pages": 120,
+        "positive_strict_correct": 120,
+        "positive_taken": 120,
+        "positive_wrong_accept": 0,
+        "positive_wrongly_refused": 0,
+        "sources": 40,
+        "sources_with_strict_success": 20,
+        "strict_success_rate_of_all_pages": 0.5,
+        "strict_success_rate_of_taken_positive": 1.0
+      },
+      "R0": {
+        "missing_predictions": 0,
+        "negative_bad_accept": 120,
+        "negative_correct_reject": 0,
+        "negative_pages": 120,
+        "pages": 240,
+        "positive_pages": 120,
+        "positive_strict_correct": 120,
+        "positive_taken": 120,
+        "positive_wrong_accept": 0,
+        "positive_wrongly_refused": 0,
+        "sources": 40,
+        "sources_with_strict_success": 20,
+        "strict_success_rate_of_all_pages": 0.5,
+        "strict_success_rate_of_taken_positive": 1.0
+      },
+      "RM": {
+        "missing_predictions": 0,
+        "negative_bad_accept": 0,
+        "negative_correct_reject": 120,
+        "negative_pages": 120,
+        "pages": 240,
+        "positive_pages": 120,
+        "positive_strict_correct": 120,
+        "positive_taken": 120,
+        "positive_wrong_accept": 0,
+        "positive_wrongly_refused": 0,
+        "sources": 40,
+        "sources_with_strict_success": 20,
+        "strict_success_rate_of_all_pages": 0.5,
+        "strict_success_rate_of_taken_positive": 1.0
+      },
+      "holdout": {
+        "R": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 30,
+          "negative_pages": 30,
+          "pages": 60,
+          "positive_pages": 30,
+          "positive_strict_correct": 30,
+          "positive_taken": 30,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "sources": 10,
+          "sources_with_strict_success": 5,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "R0": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 30,
+          "negative_correct_reject": 0,
+          "negative_pages": 30,
+          "pages": 60,
+          "positive_pages": 30,
+          "positive_strict_correct": 30,
+          "positive_taken": 30,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "sources": 10,
+          "sources_with_strict_success": 5,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "RM": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 30,
+          "negative_pages": 30,
+          "pages": 60,
+          "positive_pages": 30,
+          "positive_strict_correct": 30,
+          "positive_taken": 30,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "sources": 10,
+          "sources_with_strict_success": 5,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "pages": 60,
+        "sources": "dev-pos-015..019 + dev-neg-015..019"
+      }
+    },
+    "id": "R007-B",
+    "limitations": [
+      "synthetic only: generator grammar easier than real documents; perfect synthetic scores do not predict real coverage",
+      "R+M did not change any page; M has no attributable gain and is not selected",
+      "teacher block-level IoU match is evaluated on generator truth; teacher label vocabulary mapping is coarse and unmatched labels are retained in mapped_label_counts",
+      "selection holdout sources 15-19 were not used to fit M; initial aggregate Dev feedback included all 240 pages and one rule fix was derived from three training-source skew examples"
+    ],
+    "measured_sha": "284c043874a44f6bbc7cde4427f798af3dfcb600",
+    "model_calls": {
+      "V4_S": 120,
+      "V4_dev": 240,
+      "V4_total": 360,
+      "official_score": 0,
+      "paddleocr_vl_0_9B": 0
+    },
+    "policy": "R",
+    "policy_sha256": "f2cb47effa3a8d69e0bbb04ae4fb1f0b892d582cf6ce0ebf79b8f2deb9c0de5c",
+    "selected": "R",
+    "state": "COMPLETE",
+    "student_freeze_commit": "284c043874a44f6bbc7cde4427f798af3dfcb600",
+    "supporting_commits": [
+      "62935f8fe0a903645b3e483a9baf91b1eddb1a9c",
+      "ded5dc614927b175fd26df683615d642557a5e47"
+    ],
+    "teacher": {
+      "S": {
+        "block_match_iou_0_50_precision": 0.8111587982832618,
+        "block_match_iou_0_50_recall": 0.7907949790794979,
+        "extra_teacher_boxes": 88,
+        "gt_blocks": 478,
+        "mapped_label_counts": {
+          "display_formula": 5,
+          "footer": 8,
+          "header": 8,
+          "image": 6,
+          "page_number": 15,
+          "table": 21,
+          "text_block": 395,
+          "title": 8
+        },
+        "matched_gt_blocks": 378,
+        "missing_teacher_pages": 0,
+        "pages": 120,
+        "pages_with_boxes": 119,
+        "positive_pages": 60,
+        "positive_teacher_strict_pages": 59,
+        "positive_teacher_strict_rate": 0.9833333333333333,
+        "raw_boxes": 466,
+        "teacher_order_exact_pages": 82
+      },
+      "S_calls": 120,
+      "S_teacher_sha256": "07f40fab1682128ea4f12f72f8d1c0a70587c2007d6b4ba34b24e4938d23ab0e",
+      "V4": "PP-DocLayoutV4 layout-only local CPU predictor",
+      "dev": {
+        "block_match_iou_0_50_precision": 0.8157033805888768,
+        "block_match_iou_0_50_recall": 0.7890295358649789,
+        "extra_teacher_boxes": 169,
+        "gt_blocks": 948,
+        "mapped_label_counts": {
+          "display_formula": 1,
+          "footer": 18,
+          "header": 18,
+          "image": 11,
+          "page_number": 30,
+          "table": 48,
+          "text_block": 773,
+          "title": 18
+        },
+        "matched_gt_blocks": 748,
+        "missing_teacher_pages": 0,
+        "pages": 240,
+        "pages_with_boxes": 239,
+        "positive_pages": 120,
+        "positive_teacher_strict_pages": 119,
+        "positive_teacher_strict_rate": 0.9916666666666667,
+        "raw_boxes": 917,
+        "teacher_order_exact_pages": 171
+      },
+      "dev_calls": 240,
+      "dev_teacher_sha256": "51cd978e377e10570c5c0aa493b8c30ca58fe362c78a495df5ce4f014fb58265",
+      "paddleocr_vl_0_9B_calls": 0
+    }
+  },
   "base_sha": "00fbddbcfcf4c73cbf0f568ab0b51fa0a5103db6",
   "budget": {
-    "A_0_9B_calls": 0,
-    "A_new_inference": 0,
-    "A_official_scoring_calls": 0,
-    "A_v4_calls": 0
+    "A": {
+      "new_inference": 0,
+      "official_score": 0,
+      "paddleocr_vl_0_9B": 0,
+      "v4": 0
+    },
+    "B": {
+      "S_pages": 120,
+      "S_sources": 120,
+      "dev_pages": 240,
+      "official_score": 0,
+      "paddleocr_vl_0_9B": 0,
+      "v4_calls": 360
+    },
+    "C": {
+      "official_score": 0,
+      "paddleocr_vl_0_9B": 0,
+      "real_pages": 1651,
+      "strategy_modifications": 0,
+      "v4_calls": 0,
+      "vstar": 0
+    },
+    "D": {
+      "D0_H_calls": 0,
+      "D0_T_calls": 0,
+      "D1_status": "NOT_RUN"
+    }
   },
-  "measured_sha": "8c36c40af1c716aefa4b4371caa73433b79fc02a",
+  "c": {
+    "id": "R007-C",
+    "limitations": [
+      "C real student strict correct = 0/1651; all 7 takes are outside A; all 11 raw-A eligible pages were refused",
+      "historical V4 teacher strict comparison is left unknown because R006 order fields are incomplete; D0 T is the independent current teacher for a later comparison",
+      "synthetic S success did not transfer to real H/L/Z; no real Adapt changes; V*=V0"
+    ],
+    "measured_sha": "62935f8fe0a903645b3e483a9baf91b1eddb1a9c",
+    "model_calls": {
+      "V4": 0,
+      "official_score": 0,
+      "paddleocr_vl_0_9B": 0
+    },
+    "policy": "R",
+    "policy_sha256": "f2cb47effa3a8d69e0bbb04ae4fb1f0b892d582cf6ce0ebf79b8f2deb9c0de5c",
+    "prediction_seal": {
+      "anonymous_file_sha256": "7fce2948e5e286bab1cb4dd622f351aad1c5ca134fd4b3eccb7069323296cb3a",
+      "keys_csv_sha256": "4e8a890f3ce02d07fcf9f5d47eaff7b92f7a068a588b658a0d892995e0d41039",
+      "restored_file_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+      "rows": 1651
+    },
+    "qualification": {
+      "C_eligible_raw_A_pages": 11,
+      "C_outside_scope_accepts": 7,
+      "C_strict_correct_pages": 0,
+      "C_take_pages": 7,
+      "C_wrong_refusals_eligible": 11,
+      "passed": false,
+      "reason": "strict correct takeover 0; all 7 takeovers were outside A scope; all 11 eligible raw-A pages were refused; D1 closed"
+    },
+    "state": "COMPLETE",
+    "student_freeze_commit": "284c043874a44f6bbc7cde4427f798af3dfcb600",
+    "student_take_pages": 7,
+    "student_total_ms": 385906.9903965574,
+    "view_order": [
+      "Z",
+      "Adapt",
+      "V*_lock",
+      "H",
+      "L",
+      "HL",
+      "X",
+      "ALL"
+    ],
+    "views": {
+      "ALL": {
+        "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "reasons": {},
+        "totals": {
+          "correct_reject": 1633,
+          "eligible_raw_A_pages": 11,
+          "outside_scope_accept": 7,
+          "pages": 1651,
+          "sources": 933,
+          "sources_with_strict_success": 0,
+          "sources_with_take": 6,
+          "strict_success_rate_of_all_pages": 0.0,
+          "strict_success_rate_of_eligible": 0.0,
+          "strict_success_rate_of_taken": 0.0,
+          "take_pages": 7,
+          "take_rate": 0.004239854633555421,
+          "wrong_refusal_eligible": 11
+        },
+        "views": {
+          "Adapt": {
+            "correct_reject": 47,
+            "eligible_raw_A": 0,
+            "missing": 0,
+            "outside_scope_accept": 0,
+            "pages": 47,
+            "strict_correct": 0,
+            "take": 0,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 0
+          },
+          "H": {
+            "correct_reject": 726,
+            "eligible_raw_A": 10,
+            "missing": 0,
+            "outside_scope_accept": 3,
+            "pages": 739,
+            "strict_correct": 0,
+            "take": 3,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 10
+          },
+          "L": {
+            "correct_reject": 416,
+            "eligible_raw_A": 1,
+            "missing": 0,
+            "outside_scope_accept": 2,
+            "pages": 419,
+            "strict_correct": 0,
+            "take": 2,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 1
+          },
+          "X": {
+            "correct_reject": 64,
+            "eligible_raw_A": 0,
+            "missing": 0,
+            "outside_scope_accept": 0,
+            "pages": 64,
+            "strict_correct": 0,
+            "take": 0,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 0
+          },
+          "Z": {
+            "correct_reject": 380,
+            "eligible_raw_A": 0,
+            "missing": 0,
+            "outside_scope_accept": 2,
+            "pages": 382,
+            "strict_correct": 0,
+            "take": 2,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 0
+          }
+        }
+      },
+      "Adapt": {
+        "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "reasons": {},
+        "totals": {
+          "correct_reject": 47,
+          "pages": 47,
+          "sources": 34,
+          "sources_with_strict_success": 0,
+          "sources_with_take": 0,
+          "strict_success_rate_of_all_pages": 0.0,
+          "strict_success_rate_of_eligible": null,
+          "strict_success_rate_of_taken": null,
+          "take_rate": 0.0
+        },
+        "views": {
+          "Adapt": {
+            "correct_reject": 47,
+            "eligible_raw_A": 0,
+            "missing": 0,
+            "outside_scope_accept": 0,
+            "pages": 47,
+            "strict_correct": 0,
+            "take": 0,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 0
+          }
+        }
+      },
+      "H": {
+        "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "reasons": {},
+        "totals": {
+          "correct_reject": 726,
+          "eligible_raw_A_pages": 10,
+          "outside_scope_accept": 3,
+          "pages": 739,
+          "sources": 397,
+          "sources_with_strict_success": 0,
+          "sources_with_take": 3,
+          "strict_success_rate_of_all_pages": 0.0,
+          "strict_success_rate_of_eligible": 0.0,
+          "strict_success_rate_of_taken": 0.0,
+          "take_pages": 3,
+          "take_rate": 0.0040595399188092015,
+          "wrong_refusal_eligible": 10
+        },
+        "views": {
+          "H": {
+            "correct_reject": 726,
+            "eligible_raw_A": 10,
+            "missing": 0,
+            "outside_scope_accept": 3,
+            "pages": 739,
+            "strict_correct": 0,
+            "take": 3,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 10
+          }
+        }
+      },
+      "HL": {
+        "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "reasons": {},
+        "totals": {
+          "correct_reject": 1142,
+          "eligible_raw_A_pages": 11,
+          "outside_scope_accept": 5,
+          "pages": 1158,
+          "sources": 597,
+          "sources_with_strict_success": 0,
+          "sources_with_take": 4,
+          "strict_success_rate_of_all_pages": 0.0,
+          "strict_success_rate_of_eligible": 0.0,
+          "strict_success_rate_of_taken": 0.0,
+          "take_pages": 5,
+          "take_rate": 0.004317789291882556,
+          "wrong_refusal_eligible": 11
+        },
+        "views": {
+          "H": {
+            "correct_reject": 726,
+            "eligible_raw_A": 10,
+            "missing": 0,
+            "outside_scope_accept": 3,
+            "pages": 739,
+            "strict_correct": 0,
+            "take": 3,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 10
+          },
+          "L": {
+            "correct_reject": 416,
+            "eligible_raw_A": 1,
+            "missing": 0,
+            "outside_scope_accept": 2,
+            "pages": 419,
+            "strict_correct": 0,
+            "take": 2,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 1
+          }
+        }
+      },
+      "L": {
+        "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "reasons": {},
+        "totals": {
+          "correct_reject": 416,
+          "eligible_raw_A_pages": 1,
+          "outside_scope_accept": 2,
+          "pages": 419,
+          "sources": 200,
+          "sources_with_strict_success": 0,
+          "sources_with_take": 1,
+          "strict_success_rate_of_all_pages": 0.0,
+          "strict_success_rate_of_eligible": 0.0,
+          "strict_success_rate_of_taken": 0.0,
+          "take_pages": 2,
+          "take_rate": 0.00477326968973747,
+          "wrong_refusal_eligible": 1
+        },
+        "views": {
+          "L": {
+            "correct_reject": 416,
+            "eligible_raw_A": 1,
+            "missing": 0,
+            "outside_scope_accept": 2,
+            "pages": 419,
+            "strict_correct": 0,
+            "take": 2,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 1
+          }
+        }
+      },
+      "X": {
+        "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "reasons": {},
+        "totals": {
+          "correct_reject": 64,
+          "pages": 64,
+          "sources": 4,
+          "sources_with_strict_success": 0,
+          "sources_with_take": 0,
+          "strict_success_rate_of_all_pages": 0.0,
+          "strict_success_rate_of_eligible": null,
+          "strict_success_rate_of_taken": null,
+          "take_rate": 0.0
+        },
+        "views": {
+          "X": {
+            "correct_reject": 64,
+            "eligible_raw_A": 0,
+            "missing": 0,
+            "outside_scope_accept": 0,
+            "pages": 64,
+            "strict_correct": 0,
+            "take": 0,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 0
+          }
+        }
+      },
+      "Z": {
+        "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "reasons": {},
+        "totals": {
+          "correct_reject": 380,
+          "outside_scope_accept": 2,
+          "pages": 382,
+          "sources": 298,
+          "sources_with_strict_success": 0,
+          "sources_with_take": 2,
+          "strict_success_rate_of_all_pages": 0.0,
+          "strict_success_rate_of_eligible": null,
+          "strict_success_rate_of_taken": 0.0,
+          "take_pages": 2,
+          "take_rate": 0.005235602094240838
+        },
+        "views": {
+          "Z": {
+            "correct_reject": 380,
+            "eligible_raw_A": 0,
+            "missing": 0,
+            "outside_scope_accept": 2,
+            "pages": 382,
+            "strict_correct": 0,
+            "take": 2,
+            "wrong_accept_eligible": 0,
+            "wrong_refusal_eligible": 0
+          }
+        }
+      }
+    },
+    "vstar_lock": {
+      "adapt_judge_sha256": "ef954c83cec49a1cc31e68b75bf32312bb6e0311794cd2ab316f7eaae01c5b67",
+      "adapt_wall_seconds": 0.0,
+      "decision": "no actionable positive takeover; zero modifications; V*=V0 failure-diagnostic baseline, not adaptation success",
+      "feedback_pages_seen": 47,
+      "feedback_positive_examples": 0,
+      "feedback_sources_seen": 34,
+      "locked_utc": "2027-01-01T00:47:50.407034+00:00",
+      "no_new_model_calls": true,
+      "policy": "R",
+      "policy_sha256": "f2cb47effa3a8d69e0bbb04ae4fb1f0b892d582cf6ce0ebf79b8f2deb9c0de5c",
+      "predictions_anon_sha256": "7fce2948e5e286bab1cb4dd622f351aad1c5ca134fd4b3eccb7069323296cb3a",
+      "predictions_restored_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+      "schema": "hd.r007.c_adapt_lock.v1",
+      "strategy_modifications": 0,
+      "vstar": "V0",
+      "z_judge_sha256": "6701262173f5fb249e58d82b30df15ec706b0014cd53c55b111b34fc98e05799"
+    },
+    "vstar_lock_sha256": "708ec8f13663e63f2f2fd6761ebc8fffd1003c336db178e4e7fb21712e45bd13"
+  },
+  "d": {
+    "D0_H": "not started",
+    "D0_T": "started at measured ded5dc6; 1,651-page layout-only run; D1 NOT_RUN pending gate",
+    "D1": "NOT_RUN",
+    "status": "IN_PROGRESS"
+  },
+  "measured_sha": "ded5dc614927b175fd26df683615d642557a5e47",
   "next_stage_contract": {
     "B_datasets": {
       "S_negative_sources": 60,
@@ -321,7 +934,8 @@
     ],
     "B_positive_condition": "single_column and raw/active body-only text_block; no page_number/title/header/footer allowed in positives",
     "B_positive_scope": "A_body",
-    "B_teacher": "PP-DocLayoutV4"
+    "B_teacher": "PP-DocLayoutV4",
+    "D0": "layout-only T/H on 1,651 real pages, 0.9B closed; D1 requires all gate conditions, currently expected closed by C strict success 0"
   },
   "r006_handoff": {
     "baseline_trusted": true,
@@ -335,7 +949,7 @@
   },
   "round": 1,
   "schema": "hd.r007.results.v1",
-  "stage": "A",
+  "stage": "C",
   "stages": [
     {
       "costs": {
@@ -376,38 +990,606 @@
       "policy_digest": "A_body",
       "state": "COMPLETE",
       "status": "COMPLETE"
+    },
+    {
+      "M": {
+        "algorithm": "standardized ridge on 10 page-level features",
+        "model_sha256": "7c42427c5b1583b2c76dbeef171ce1b652392e37467e9aad84ebe029783b82ee",
+        "reason": "R+M identical to R on selection holdout; no attributable gain",
+        "scores_on_R_taken": {
+          "below0.5": 0,
+          "max": 1.1740321416174009,
+          "min": 0.6271882021757035,
+          "model_sha256": "7c42427c5b1583b2c76dbeef171ce1b652392e37467e9aad84ebe029783b82ee",
+          "pages": 120
+        },
+        "selected": false,
+        "trained": true,
+        "training_pages": 180,
+        "training_sources": 30,
+        "training_split": "dev-pos-000..014 + dev-neg-000..014"
+      },
+      "S": {
+        "negative_sources": 60,
+        "pages": 120,
+        "positive_sources": 60,
+        "qualification": {
+          "S_bad_accepts": 0,
+          "S_critical": 0,
+          "S_negative_sources": 60,
+          "S_positive_sources": 60,
+          "S_positive_strict_correct": 60,
+          "S_risk_unknown": 0,
+          "S_sources": 120,
+          "S_taken": 60,
+          "caveat": "procedural synthetic S shares the generator grammar with Dev; source/template/content hashes are disjoint but this is not a real-distribution independence test",
+          "passed_per_package_threshold": true,
+          "taken_correct_rate": 1.0
+        },
+        "sources": 120,
+        "student": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 60,
+          "negative_pages": 60,
+          "pages": 120,
+          "positive_pages": 60,
+          "positive_strict_correct": 60,
+          "positive_taken": 60,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "sources": 120,
+          "sources_with_strict_success": 60,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        }
+      },
+      "dataset_audit": {
+        "content_overlap": 0,
+        "dev_pages": 240,
+        "dev_sources": 40,
+        "s_negative": 60,
+        "s_pages": 120,
+        "s_positive": 60,
+        "s_sources": 120,
+        "source_overlap": 0,
+        "template_overlap": 0
+      },
+      "dev": {
+        "R": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 120,
+          "negative_pages": 120,
+          "pages": 240,
+          "positive_pages": 120,
+          "positive_strict_correct": 120,
+          "positive_taken": 120,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "sources": 40,
+          "sources_with_strict_success": 20,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "R0": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 120,
+          "negative_correct_reject": 0,
+          "negative_pages": 120,
+          "pages": 240,
+          "positive_pages": 120,
+          "positive_strict_correct": 120,
+          "positive_taken": 120,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "sources": 40,
+          "sources_with_strict_success": 20,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "RM": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 120,
+          "negative_pages": 120,
+          "pages": 240,
+          "positive_pages": 120,
+          "positive_strict_correct": 120,
+          "positive_taken": 120,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "sources": 40,
+          "sources_with_strict_success": 20,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "holdout": {
+          "R": {
+            "missing_predictions": 0,
+            "negative_bad_accept": 0,
+            "negative_correct_reject": 30,
+            "negative_pages": 30,
+            "pages": 60,
+            "positive_pages": 30,
+            "positive_strict_correct": 30,
+            "positive_taken": 30,
+            "positive_wrong_accept": 0,
+            "positive_wrongly_refused": 0,
+            "sources": 10,
+            "sources_with_strict_success": 5,
+            "strict_success_rate_of_all_pages": 0.5,
+            "strict_success_rate_of_taken_positive": 1.0
+          },
+          "R0": {
+            "missing_predictions": 0,
+            "negative_bad_accept": 30,
+            "negative_correct_reject": 0,
+            "negative_pages": 30,
+            "pages": 60,
+            "positive_pages": 30,
+            "positive_strict_correct": 30,
+            "positive_taken": 30,
+            "positive_wrong_accept": 0,
+            "positive_wrongly_refused": 0,
+            "sources": 10,
+            "sources_with_strict_success": 5,
+            "strict_success_rate_of_all_pages": 0.5,
+            "strict_success_rate_of_taken_positive": 1.0
+          },
+          "RM": {
+            "missing_predictions": 0,
+            "negative_bad_accept": 0,
+            "negative_correct_reject": 30,
+            "negative_pages": 30,
+            "pages": 60,
+            "positive_pages": 30,
+            "positive_strict_correct": 30,
+            "positive_taken": 30,
+            "positive_wrong_accept": 0,
+            "positive_wrongly_refused": 0,
+            "sources": 10,
+            "sources_with_strict_success": 5,
+            "strict_success_rate_of_all_pages": 0.5,
+            "strict_success_rate_of_taken_positive": 1.0
+          },
+          "pages": 60,
+          "sources": "dev-pos-015..019 + dev-neg-015..019"
+        }
+      },
+      "id": "R007-B",
+      "limitations": [
+        "synthetic only: generator grammar easier than real documents; perfect synthetic scores do not predict real coverage",
+        "R+M did not change any page; M has no attributable gain and is not selected",
+        "teacher block-level IoU match is evaluated on generator truth; teacher label vocabulary mapping is coarse and unmatched labels are retained in mapped_label_counts",
+        "selection holdout sources 15-19 were not used to fit M; initial aggregate Dev feedback included all 240 pages and one rule fix was derived from three training-source skew examples"
+      ],
+      "measured_sha": "284c043874a44f6bbc7cde4427f798af3dfcb600",
+      "model_calls": {
+        "V4_S": 120,
+        "V4_dev": 240,
+        "V4_total": 360,
+        "official_score": 0,
+        "paddleocr_vl_0_9B": 0
+      },
+      "policy": "R",
+      "policy_sha256": "f2cb47effa3a8d69e0bbb04ae4fb1f0b892d582cf6ce0ebf79b8f2deb9c0de5c",
+      "selected": "R",
+      "state": "COMPLETE",
+      "student_freeze_commit": "284c043874a44f6bbc7cde4427f798af3dfcb600",
+      "supporting_commits": [
+        "62935f8fe0a903645b3e483a9baf91b1eddb1a9c",
+        "ded5dc614927b175fd26df683615d642557a5e47"
+      ],
+      "teacher": {
+        "S": {
+          "block_match_iou_0_50_precision": 0.8111587982832618,
+          "block_match_iou_0_50_recall": 0.7907949790794979,
+          "extra_teacher_boxes": 88,
+          "gt_blocks": 478,
+          "mapped_label_counts": {
+            "display_formula": 5,
+            "footer": 8,
+            "header": 8,
+            "image": 6,
+            "page_number": 15,
+            "table": 21,
+            "text_block": 395,
+            "title": 8
+          },
+          "matched_gt_blocks": 378,
+          "missing_teacher_pages": 0,
+          "pages": 120,
+          "pages_with_boxes": 119,
+          "positive_pages": 60,
+          "positive_teacher_strict_pages": 59,
+          "positive_teacher_strict_rate": 0.9833333333333333,
+          "raw_boxes": 466,
+          "teacher_order_exact_pages": 82
+        },
+        "S_calls": 120,
+        "S_teacher_sha256": "07f40fab1682128ea4f12f72f8d1c0a70587c2007d6b4ba34b24e4938d23ab0e",
+        "V4": "PP-DocLayoutV4 layout-only local CPU predictor",
+        "dev": {
+          "block_match_iou_0_50_precision": 0.8157033805888768,
+          "block_match_iou_0_50_recall": 0.7890295358649789,
+          "extra_teacher_boxes": 169,
+          "gt_blocks": 948,
+          "mapped_label_counts": {
+            "display_formula": 1,
+            "footer": 18,
+            "header": 18,
+            "image": 11,
+            "page_number": 30,
+            "table": 48,
+            "text_block": 773,
+            "title": 18
+          },
+          "matched_gt_blocks": 748,
+          "missing_teacher_pages": 0,
+          "pages": 240,
+          "pages_with_boxes": 239,
+          "positive_pages": 120,
+          "positive_teacher_strict_pages": 119,
+          "positive_teacher_strict_rate": 0.9916666666666667,
+          "raw_boxes": 917,
+          "teacher_order_exact_pages": 171
+        },
+        "dev_calls": 240,
+        "dev_teacher_sha256": "51cd978e377e10570c5c0aa493b8c30ca58fe362c78a495df5ce4f014fb58265",
+        "paddleocr_vl_0_9B_calls": 0
+      }
+    },
+    {
+      "id": "R007-C",
+      "limitations": [
+        "C real student strict correct = 0/1651; all 7 takes are outside A; all 11 raw-A eligible pages were refused",
+        "historical V4 teacher strict comparison is left unknown because R006 order fields are incomplete; D0 T is the independent current teacher for a later comparison",
+        "synthetic S success did not transfer to real H/L/Z; no real Adapt changes; V*=V0"
+      ],
+      "measured_sha": "62935f8fe0a903645b3e483a9baf91b1eddb1a9c",
+      "model_calls": {
+        "V4": 0,
+        "official_score": 0,
+        "paddleocr_vl_0_9B": 0
+      },
+      "policy": "R",
+      "policy_sha256": "f2cb47effa3a8d69e0bbb04ae4fb1f0b892d582cf6ce0ebf79b8f2deb9c0de5c",
+      "prediction_seal": {
+        "anonymous_file_sha256": "7fce2948e5e286bab1cb4dd622f351aad1c5ca134fd4b3eccb7069323296cb3a",
+        "keys_csv_sha256": "4e8a890f3ce02d07fcf9f5d47eaff7b92f7a068a588b658a0d892995e0d41039",
+        "restored_file_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "rows": 1651
+      },
+      "qualification": {
+        "C_eligible_raw_A_pages": 11,
+        "C_outside_scope_accepts": 7,
+        "C_strict_correct_pages": 0,
+        "C_take_pages": 7,
+        "C_wrong_refusals_eligible": 11,
+        "passed": false,
+        "reason": "strict correct takeover 0; all 7 takeovers were outside A scope; all 11 eligible raw-A pages were refused; D1 closed"
+      },
+      "state": "COMPLETE",
+      "student_freeze_commit": "284c043874a44f6bbc7cde4427f798af3dfcb600",
+      "student_take_pages": 7,
+      "student_total_ms": 385906.9903965574,
+      "view_order": [
+        "Z",
+        "Adapt",
+        "V*_lock",
+        "H",
+        "L",
+        "HL",
+        "X",
+        "ALL"
+      ],
+      "views": {
+        "ALL": {
+          "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+          "reasons": {},
+          "totals": {
+            "correct_reject": 1633,
+            "eligible_raw_A_pages": 11,
+            "outside_scope_accept": 7,
+            "pages": 1651,
+            "sources": 933,
+            "sources_with_strict_success": 0,
+            "sources_with_take": 6,
+            "strict_success_rate_of_all_pages": 0.0,
+            "strict_success_rate_of_eligible": 0.0,
+            "strict_success_rate_of_taken": 0.0,
+            "take_pages": 7,
+            "take_rate": 0.004239854633555421,
+            "wrong_refusal_eligible": 11
+          },
+          "views": {
+            "Adapt": {
+              "correct_reject": 47,
+              "eligible_raw_A": 0,
+              "missing": 0,
+              "outside_scope_accept": 0,
+              "pages": 47,
+              "strict_correct": 0,
+              "take": 0,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 0
+            },
+            "H": {
+              "correct_reject": 726,
+              "eligible_raw_A": 10,
+              "missing": 0,
+              "outside_scope_accept": 3,
+              "pages": 739,
+              "strict_correct": 0,
+              "take": 3,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 10
+            },
+            "L": {
+              "correct_reject": 416,
+              "eligible_raw_A": 1,
+              "missing": 0,
+              "outside_scope_accept": 2,
+              "pages": 419,
+              "strict_correct": 0,
+              "take": 2,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 1
+            },
+            "X": {
+              "correct_reject": 64,
+              "eligible_raw_A": 0,
+              "missing": 0,
+              "outside_scope_accept": 0,
+              "pages": 64,
+              "strict_correct": 0,
+              "take": 0,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 0
+            },
+            "Z": {
+              "correct_reject": 380,
+              "eligible_raw_A": 0,
+              "missing": 0,
+              "outside_scope_accept": 2,
+              "pages": 382,
+              "strict_correct": 0,
+              "take": 2,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 0
+            }
+          }
+        },
+        "Adapt": {
+          "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+          "reasons": {},
+          "totals": {
+            "correct_reject": 47,
+            "pages": 47,
+            "sources": 34,
+            "sources_with_strict_success": 0,
+            "sources_with_take": 0,
+            "strict_success_rate_of_all_pages": 0.0,
+            "strict_success_rate_of_eligible": null,
+            "strict_success_rate_of_taken": null,
+            "take_rate": 0.0
+          },
+          "views": {
+            "Adapt": {
+              "correct_reject": 47,
+              "eligible_raw_A": 0,
+              "missing": 0,
+              "outside_scope_accept": 0,
+              "pages": 47,
+              "strict_correct": 0,
+              "take": 0,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 0
+            }
+          }
+        },
+        "H": {
+          "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+          "reasons": {},
+          "totals": {
+            "correct_reject": 726,
+            "eligible_raw_A_pages": 10,
+            "outside_scope_accept": 3,
+            "pages": 739,
+            "sources": 397,
+            "sources_with_strict_success": 0,
+            "sources_with_take": 3,
+            "strict_success_rate_of_all_pages": 0.0,
+            "strict_success_rate_of_eligible": 0.0,
+            "strict_success_rate_of_taken": 0.0,
+            "take_pages": 3,
+            "take_rate": 0.0040595399188092015,
+            "wrong_refusal_eligible": 10
+          },
+          "views": {
+            "H": {
+              "correct_reject": 726,
+              "eligible_raw_A": 10,
+              "missing": 0,
+              "outside_scope_accept": 3,
+              "pages": 739,
+              "strict_correct": 0,
+              "take": 3,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 10
+            }
+          }
+        },
+        "HL": {
+          "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+          "reasons": {},
+          "totals": {
+            "correct_reject": 1142,
+            "eligible_raw_A_pages": 11,
+            "outside_scope_accept": 5,
+            "pages": 1158,
+            "sources": 597,
+            "sources_with_strict_success": 0,
+            "sources_with_take": 4,
+            "strict_success_rate_of_all_pages": 0.0,
+            "strict_success_rate_of_eligible": 0.0,
+            "strict_success_rate_of_taken": 0.0,
+            "take_pages": 5,
+            "take_rate": 0.004317789291882556,
+            "wrong_refusal_eligible": 11
+          },
+          "views": {
+            "H": {
+              "correct_reject": 726,
+              "eligible_raw_A": 10,
+              "missing": 0,
+              "outside_scope_accept": 3,
+              "pages": 739,
+              "strict_correct": 0,
+              "take": 3,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 10
+            },
+            "L": {
+              "correct_reject": 416,
+              "eligible_raw_A": 1,
+              "missing": 0,
+              "outside_scope_accept": 2,
+              "pages": 419,
+              "strict_correct": 0,
+              "take": 2,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 1
+            }
+          }
+        },
+        "L": {
+          "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+          "reasons": {},
+          "totals": {
+            "correct_reject": 416,
+            "eligible_raw_A_pages": 1,
+            "outside_scope_accept": 2,
+            "pages": 419,
+            "sources": 200,
+            "sources_with_strict_success": 0,
+            "sources_with_take": 1,
+            "strict_success_rate_of_all_pages": 0.0,
+            "strict_success_rate_of_eligible": 0.0,
+            "strict_success_rate_of_taken": 0.0,
+            "take_pages": 2,
+            "take_rate": 0.00477326968973747,
+            "wrong_refusal_eligible": 1
+          },
+          "views": {
+            "L": {
+              "correct_reject": 416,
+              "eligible_raw_A": 1,
+              "missing": 0,
+              "outside_scope_accept": 2,
+              "pages": 419,
+              "strict_correct": 0,
+              "take": 2,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 1
+            }
+          }
+        },
+        "X": {
+          "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+          "reasons": {},
+          "totals": {
+            "correct_reject": 64,
+            "pages": 64,
+            "sources": 4,
+            "sources_with_strict_success": 0,
+            "sources_with_take": 0,
+            "strict_success_rate_of_all_pages": 0.0,
+            "strict_success_rate_of_eligible": null,
+            "strict_success_rate_of_taken": null,
+            "take_rate": 0.0
+          },
+          "views": {
+            "X": {
+              "correct_reject": 64,
+              "eligible_raw_A": 0,
+              "missing": 0,
+              "outside_scope_accept": 0,
+              "pages": 64,
+              "strict_correct": 0,
+              "take": 0,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 0
+            }
+          }
+        },
+        "Z": {
+          "prediction_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+          "reasons": {},
+          "totals": {
+            "correct_reject": 380,
+            "outside_scope_accept": 2,
+            "pages": 382,
+            "sources": 298,
+            "sources_with_strict_success": 0,
+            "sources_with_take": 2,
+            "strict_success_rate_of_all_pages": 0.0,
+            "strict_success_rate_of_eligible": null,
+            "strict_success_rate_of_taken": 0.0,
+            "take_pages": 2,
+            "take_rate": 0.005235602094240838
+          },
+          "views": {
+            "Z": {
+              "correct_reject": 380,
+              "eligible_raw_A": 0,
+              "missing": 0,
+              "outside_scope_accept": 2,
+              "pages": 382,
+              "strict_correct": 0,
+              "take": 2,
+              "wrong_accept_eligible": 0,
+              "wrong_refusal_eligible": 0
+            }
+          }
+        }
+      },
+      "vstar_lock": {
+        "adapt_judge_sha256": "ef954c83cec49a1cc31e68b75bf32312bb6e0311794cd2ab316f7eaae01c5b67",
+        "adapt_wall_seconds": 0.0,
+        "decision": "no actionable positive takeover; zero modifications; V*=V0 failure-diagnostic baseline, not adaptation success",
+        "feedback_pages_seen": 47,
+        "feedback_positive_examples": 0,
+        "feedback_sources_seen": 34,
+        "locked_utc": "2027-01-01T00:47:50.407034+00:00",
+        "no_new_model_calls": true,
+        "policy": "R",
+        "policy_sha256": "f2cb47effa3a8d69e0bbb04ae4fb1f0b892d582cf6ce0ebf79b8f2deb9c0de5c",
+        "predictions_anon_sha256": "7fce2948e5e286bab1cb4dd622f351aad1c5ca134fd4b3eccb7069323296cb3a",
+        "predictions_restored_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "schema": "hd.r007.c_adapt_lock.v1",
+        "strategy_modifications": 0,
+        "vstar": "V0",
+        "z_judge_sha256": "6701262173f5fb249e58d82b30df15ec706b0014cd53c55b111b34fc98e05799"
+      },
+      "vstar_lock_sha256": "708ec8f13663e63f2f2fd6761ebc8fffd1003c336db178e4e7fb21712e45bd13"
     }
   ],
   "status": "PARTIAL",
   "task": "R007",
   "tests": {
-    "inventory_official_gt": {
-      "command": "python -B -X utf8 task/R007/support/inventory.py --gt $GT",
-      "exit_code": 0,
-      "pages": 1651,
-      "raw_A_B_C_pages": [
-        11,
-        12,
-        213
-      ],
-      "single_column": 887
-    },
-    "inventory_self_test": {
-      "command": "python -B -X utf8 task/R007/support/inventory.py --self-test",
-      "exit_code": 0,
-      "result": "PASS"
-    },
-    "inventory_unit": {
-      "command": "python -B -X utf8 -m unittest tests.test_r007_inventory",
-      "exit_code": 0,
-      "result": "OK",
-      "tests": 3
-    },
     "paired_support": {
       "command": "python -B -X utf8 task/R007/support/test_paired.py",
       "exit_code": 0,
       "result": "OK",
       "tests": 8
+    },
+    "r007_unit_suite": {
+      "command": "python -B -X utf8 -m unittest discover -s tests -p test_r007*.py",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 9
     },
     "support_suite": {
       "command": "python -B -X utf8 -m unittest discover -s task/R007/support -p test_*.py",
