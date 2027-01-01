@@ -398,6 +398,9 @@ def build_report(args):
     stage = args.stage
     private = Path(args.private)
     audit = load_json(private / "build_audit.json")
+    audit["B"]["screen_rejected_or_unknown"] = (
+        audit["B"]["bucket_counts"].get("OTHER", 0)
+        + audit["B"]["bucket_counts"].get("UNKNOWN", 0))
     inputs = load_json(private / "inputs.json")
     pages_private = load_jsonl(private / "pages_private.jsonl")
     entries_private = load_jsonl(private / "entries_private.jsonl")
@@ -591,7 +594,7 @@ def build_report(args):
         ["R006 PEG、历史基线与隔离", "保留 1,651 页历史基线、PEG 两例与 Z-01 隔离限制；本轮不重跑旧评分、不加载模型；只读核对 full-02 批与 R007 锁", "历史 PEG 恢复帧非严格 UTF-8 的旧限制仍在；本轮 0 新推理；隔离仍未认证"],
         ["R007 合成独立性、否决器与漏接", "保留 S 的 120 个来源为同生成器 seed 页的否证；M 只否决不挽回漏选；11 个漏接/7 个范围外接管不分摊到本轮", "本轮不继承 R007 的任何推理资格；只参考其 11 页/2 源限制"],
         ["R007 来源不足、计时和额外调用", "不把 11 页/2 源或 120 个同源种子当作独立来源；本轮使用 full-02 1,651 页/933 来源并重算来源覆盖与并发", "历史范围平摊预算仅作旁证；本轮新模型准确率、端到端耗时、显存均为 null"],
-        ["本轮首次失败和整改", "离线控制构造的粘连行合成间隙用了 2 行，而冻结 screen 只桥接 1 行空行，控制失败 1/21；把合成样例改为 1 行间隙后 21/21 通过", "只修测试夹具，不改冻结 screen、标签映射或阈值；真实数据运行未使用该合成样例"],
+        ["本轮首次失败和整改", "开发期合成控制：粘连行间隙用了 2 行，而冻结 screen 只桥接 1 行空行，失败 1/21；改为 1 行后 21/21。首次真实运行 run-01：repair-apply 回执没有 evidence_modified 字段，适配器误按 proposal 字段检查而停止；改为校验 apply 与 proposal/trace 摘要绑定后重跑。run-02：路由调用把条目元数据一并传入，触发 unexpected keyword 'entry'；改为只传可见字段。run-03：页 138 两个响应都被记录到首个 q1122 begin，导致 19/21 绑定、reconciled=false；按封存修复的两对 begin/response 显式配对但不新增请求。run-04：reconciled/screen/controls 均 true，21/21 唯一绑定", "失败目录均保留在仓库外；每次修复只改适配/报告层，不改冻结 screen、标签映射、阈值或历史原件；run-04 为最终封存输入"],
         ["时钟精度与同域", "事件 mono_ns 全为整数毫秒且只在约 15/16 ms 跳变；取每端保守 q=16 ms，窗口按同页首个事件归零", "页面历史 ms 来自高分辨率 perf_counter，与事件时钟不同函数；用 max(历史耗时, 同钟跨度)+q 作为容器并披露"],
     ]
     sections.append(md_table(["上轮问题", "本轮验证", "证据和边界"], prior_rows) + "\n")
@@ -622,7 +625,7 @@ def build_report(args):
             rec = a["recovery"]["missing_attempts"]; fb = a["fallback_obligations"]
         a_rows.append([label, f"{pages_n} / {sources_n}", f"{boxes:,}", f"{merged:,}", f"{crops:,}",
                        f"{http:,}", f"{ok:,} / {err:,} / {skip:,}",
-                       f"{rec:,} / {sum(p['fallback_entries'] for p in pages_private):,}", f"{fb:,}"])
+                       f"{rec:,} / {fb:,}", f"{fb:,}"])
     sections.append(md_table(["段", "页/来源", "原始框", "合并块", "裁图/初始义务", "HTTP 开始", "响应 ok / error / skipped", "未计时恢复 / 兜底条目", "兜底义务"], a_rows) + "\n")
     assoc = a["association_repaired"]
     assoc_raw = a["association_raw"]
@@ -698,7 +701,7 @@ def build_report(args):
             if not checks_ok:
                 reason.append("checks 未全真")
             if not reason:
-                reason.append("达标")
+                reason.append("达标但按 J 排序未锁定")
             crows.append([f"{code} {CARD[code]['name']}", f"{r['hits']} / {r['timed']}",
                           f"{r['sources']} / {r['earning_sources']}", f"{fmt(r['raw_exclusive_ms'])} / {fmt(r['W_ms'])}",
                           fmt(disc["screen_ms"]), pct(r["largest_share"]), fmt(r["break_even_ms"]),
@@ -756,12 +759,14 @@ def build_report(args):
             if sel:
                 r = row_for(s, sel)
                 note = {"Z": "历史已曝光；仅探索", "Adapt": "偏表格；仅探索", "DISC": "发现组",
-                        "H": "锁后复核组", "L": "锁后复核组", "HL": "固定候选复核",
+                        "H": "锁后复核组组成", "L": "锁后复核组组成", "HL": "固定候选复核",
                         "MAIN": "主画像", "X": "故障来源；仅诊断", "ALL": "全量总账"}[name]
-                conclusion = ("满足复核门槛" if name in ("HL", "MAIN") and eligible_row(r, 30)
-                              and s["wall_ms"] is not None and s["screen_ms"] is not None
-                              and s["counts"]["UNKNOWN"] * 20 <= s["crops"] else
-                              ("不用于晋级" if name in ("Z", "Adapt", "X") else "未达门槛"))
+                if name in ("HL", "MAIN"):
+                    conclusion = ("满足复核门槛" if eligible_row(r, 30)
+                                  and s["wall_ms"] is not None and s["screen_ms"] is not None
+                                  and s["counts"]["UNKNOWN"] * 20 <= s["crops"] else "未达门槛")
+                else:
+                    conclusion = "不用于晋级/复核门槛"
                 drows.append([name, f"{s['pages']} / {s['sources']}",
                               f"{r['hits']} / {r['timed']} / {r['earning_sources']}",
                               f"{pct((r['W_ms'] or 0) / E)}", f"{fmt(s['screen_ms'])} / {fmt(r['break_even_ms'])}",
@@ -885,17 +890,28 @@ def build_report(args):
     # 4
     sections.append("## 4. 本轮验收\n")
     zero = result["zero_model_ledger"]
+    if stage == "D" and pick:
+        disc_r = row_for(summaries["DISC"], pick)
+        hl_r = row_for(confirmation["views"]["HL"], pick)
+        main_r = row_for(confirmation["views"]["MAIN"], pick)
+        source_evidence = (f"DISC {pick}: N/T {disc_r['hits']}/{disc_r['timed']}，正W来源 {disc_r['earning_sources']}，J {fmt(disc_r['robust_ms'])}>0；"
+                           f"HL {hl_r['hits']}/{hl_r['timed']}，正W来源 {hl_r['earning_sources']}，J {fmt(hl_r['robust_ms'])}>0；"
+                           f"MAIN {main_r['hits']}/{main_r['timed']}，正W来源 {main_r['earning_sources']}，J {fmt(main_r['robust_ms'])}>0")
+        source_verdict = "通过：" + decision
+    else:
+        source_evidence = f"DISC {summaries.get('DISC',{}).get('pages',0)} 页；clock_ok 页 {b['clock_ok_pages']}，不完整 {b['clock_incomplete_pages']}；HL/MAIN 复核门槛见 D"
+        source_verdict = "C/D 依固定规则判定"
     accept_rows = [
         ["输入、对账、筛选、归因", f"1,651 页/933 来源；条目 {b['entries']:,}；reconciled={checks['reconciled']}；screen_verified={checks['screen_verified']}；controls={checks['controls_passed']}",
          "通过" if checks_ok else "未通过/未知", "允许进入锁定与复核" if checks_ok else "降级，不把缺证当零"],
-        ["来源数、时钟覆盖、净空间", f"DISC {summaries.get('DISC',{}).get('pages',0)} 页；clock_ok 页 {b['clock_ok_pages']}，不完整 {b['clock_incomplete_pages']}；HL/MAIN 复核门槛见 D", "C/D 依固定规则判定", "无合格项则 NO_PICK 或 HOLD"],
+        ["来源数、时钟覆盖、净空间", source_evidence, source_verdict, "无合格项则 NO_PICK 或 HOLD"],
         ["锁定与隔离", f"discovery={result['discovery_sha256'] or 'N/A'}；H/L 只在锁后确认程序读取；代码先于测量；未换人",
          "通过" if stage == "D" and lock else ("待 D" if stage == "C" else "尚未到 C"), "锁后不改规则"],
         ["零模型、隐私和复现", f"新 V4/0.9B/训练/其他 OCR/云端/评分/GPU 均为 0；CPU 筛选 {zero['cpu_screen_seconds']:.3f} s；测试与独立扫描复核见第 5 节",
          "通过" if checks_ok else "部分/未知", "只公开代码与脱敏聚合"],
     ]
     sections.append(md_table(["判据", "分母和证据", "通过/未过/未知", "后果"], accept_rows) + "\n")
-    sections.append("**零模型账本。** " + md_table(["项目", "实际次数/证据"],
+    sections.append("**零模型账本。**\n\n" + md_table(["项目", "实际次数/证据"],
         [["新 V4", "0"], ["PaddleOCR-VL-0.9B", "0"], ["训练/拟合/校准", "0"], ["小专模或其他 OCR", "0"],
          ["云端样本/远程识别", "0"], ["官方评分", "0"], ["GPU/NPU", "0"],
          ["CPU 规则筛选", f"{zero['cpu_screen_seconds']:.3f} s（三次全量；另计离线解码）"],
@@ -953,6 +969,9 @@ $LockSha = (Get-FileHash -Algorithm SHA256 -LiteralPath "$Private/discovery.json
     sections.append("## 6. 失败与反例\n")
     failure_rows = [
         ["首次离线控制故障", "合成粘连行按 2 行间隙构造，与冻结 screen 的 1 行桥接语义不符；失败 1/21", "改为 1 行间隙后 21/21 通过；不改真实规则或阈值"],
+        ["首次真实运行故障 run-01", "repair-apply 回执无 evidence_modified 字段，适配器按 proposal 字段检查而停止；无有效输入输出", "改为校验 apply 与 proposal/trace 摘要绑定；新目录 run-02，未用失败目录数据"],
+        ["第二次真实运行故障 run-02", "条目元数据随可见字段传入路由，触发 unexpected keyword 'entry'；停止于首轮筛选", "只向冻结 screen 传 label/scheduled/rgb/w/h；新目录 run-03，未把异常当结果"],
+        ["第三次真实运行故障 run-03", "页 138 两个响应都挂在首个 q1122 begin，第二个 begin 未配对，reconciled=false，修复后绑定 19/21", "按封存 repair receipt 的两对 begin/response 显式配对，不新增请求；新目录 run-04，21/21 唯一绑定"],
         ["时钟分辨率", f"事件 mono_ns 最小正步长 {audit['B']['clock']['min_positive_gap_ns']/1e6 if audit['B']['clock'].get('min_positive_gap_ns') else 'null'} ms；所有值为整数毫秒，约 15/16 ms 跳变；q={audit['B']['clock'].get('q_ns')}", f"q=16 ms 每端保守扣减；clock_ok 页 {b['clock_ok_pages']}，不完整 {b['clock_incomplete_pages']}；页面容器加一 tick guard"],
         ["未计时恢复尝试", f"{a['recovery']['missing_attempts']} 次续办/兼容 CLI（13 HTTP + 2 CLI）在 {a['recovery']['pages_with_unrecorded_attempts']} 页没有逐窗时间", "这些页 clock_ok=false，窗口不补造，命中仍付筛选成本"],
         ["跳过与重试", f"skipped 事件 {a['requests']['skipped_events']}；SDK 追加 attempt {a['requests']['sdk_retry_attempts']}；其中 12 条跳过义务后来续办，另有 1 条为页 138 的重复归属", "非 clean；不把恢复成功覆盖首错；原事件与修复记录分开"],
