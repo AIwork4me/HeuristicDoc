@@ -1,0 +1,1 @@
+在原 experiment/r006-xtx 上按 TASK.md 和 REVIEW_FIRST.md 完成 PR #9 首审返修。只读原台账和封存证据，编写必要离线审计，逐项复算、补证、保留未知与失败。先读现场版本和已有送审次数，生成同源 JSON 与七节报告，更新并回读原 Draft PR 首帖，保留 PARTIAL。不要在该分支提前改 CURRENT 或导入这套任务文件。完成后按 START_HERE.md 交接 R007。
