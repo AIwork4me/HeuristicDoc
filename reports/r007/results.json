@@ -294,6 +294,7 @@
       "selected_pages": 11
     }
   },
+  "audit_measured_sha": "3f0a8f18e375a8532ab8ce3861fd7a4c78f91faf",
   "b": {
     "M": {
       "algorithm": "standardized ridge on 10 page-level features",
@@ -599,6 +600,25 @@
     "R007_official_full_scores": 0,
     "R007_paddleocr_vl_0_9B_requests": 0,
     "budget_note": "B exceeded its 360 V4 cap by 4 (two synthetic Dev pages run twice in smoke before formal teacher). D0 total V4 is 4 below the 3308 total cap, but both arms exceeded the 1651 real-page slot limit through extra real-page smoke/prototype calls (T +4, H +2); only synthetic warmups are permitted outside those slots. Total-stage coincidence does not repair per-stage/per-arm overruns."
+  },
+  "budget_guard_offline_entry": {
+    "cases": [
+      "361st B V4 call refused, including smoke/prototype/warmup categories",
+      "1652nd real page slot refused and duplicate page refused before model entry",
+      "two-process last-slot race leaves one winner",
+      "reserved-slot crash leaves pending_review; reopening refuses; no reset or duplicate forward",
+      "post-forward crop exception consumes call/page and forbids retry",
+      "ledger loss, identity mismatch, policy mismatch and unknown state refuse continuation",
+      "T direct 0/1, H take 1/0, H fallback 1/1 student/V4 counts; read separate; fake clock/model",
+      "legal no-recognition blocks retained; degenerate/missing geometry/bad transform/unknown class fail",
+      "two sources or guard unavailable block future entry; old gate bytes unchanged"
+    ],
+    "coverage": "offline budget guard, lock, ledger, race/crash/restart, fake-clock T/H counts, geometry preservation/failure, future-entry preflight; no real backend, no network, no retroactive qualification",
+    "coverage_boundary": "Tests prove this independent module only. No real backend, no network, no integration with the historical layout_runner/student, no retroactive qualification of B/C/D0, and no permission for D1. The module has a fixed caller-selected durable run namespace; the future real entry must pin that namespace and use the tested policy.",
+    "module": "scripts/r007/budget_guard.py",
+    "self_test_assertions": 78,
+    "self_test_exit_code": 0,
+    "status": "implemented and tested offline only"
   },
   "c": {
     "id": "R007-C",
@@ -935,6 +955,7 @@
     },
     "vstar_lock_sha256": "708ec8f13663e63f2f2fd6761ebc8fffd1003c336db178e4e7fb21712e45bd13"
   },
+  "conclusion": "Offline revision completed for review: B's procedural S threshold is retained but its 120-source independence requirement is not met; R0/R/M/R+M results and missing cells are explicit; real C has 0/7 strict, 7 outside-scope takes and 11 eligible refusals, with 11/7 first-locus categories recorded privately and no geometry/severe-harm claim; Z zero-shot positive success and S-to-Z gap are N/A; Adapt has no feedback modification and V*=V0. D0 keeps 493 post-forward empty-crop errors per arm (494-page union including one no_crop), missing final geometry, an N/A direct-baseline fallback column, and both raw and diagnostic timing rows; raw interval crosses zero and the T-student-only subtraction is negative. B exceeded its V4 cap by 4; D0 per-arm real-page slots exceeded by 4/2; R007 actual V4 is 3668; D1 remains NOT_RUN with 0 used. No model call, student real-page retest, official scoring or D1/D0 rerun was performed. All historical failures and the R006 PARTIAL/isolation limitations are preserved.",
   "d": {
     "D0_H": {
       "errors": 493,
@@ -1361,7 +1382,11 @@
     },
     "technical_failure_union_pages": 494
   },
-  "measured_sha": "8c739e48de16954d942efae1d967b4fe48f02e8c",
+  "historical_c_measured_sha": "62935f8fe0a903645b3e483a9baf91b1eddb1a9c",
+  "historical_d0_audit_sha": "8c739e48de16954d942efae1d967b4fe48f02e8c",
+  "historical_d0_measured_sha": "ded5dc614927b175fd26df683615d642557a5e47",
+  "measured_scope": "Post-review offline verification only: scripts/r007/revision_audit.py reads sealed R007 artifacts, evaluator-only C/D0 records, and R006 historical aggregates; scripts/r007/budget_guard.py is an independent offline synthetic guard/test entry. No real or synthetic model call, no student real-page prediction rerun, no training, tuning, range change, official scoring, D0/D1 rerun, merge, default change, or R008. The report commit only changes reports/r007/REVIEW.md and reports/r007/results.json.",
+  "measured_sha": "3f0a8f18e375a8532ab8ce3861fd7a4c78f91faf",
   "next_stage_contract": {
     "B_datasets": {
       "S_negative_sources": 60,
@@ -1384,15 +1409,1955 @@
     "B_teacher": "PP-DocLayoutV4",
     "D0": "layout-only T/H on 1,651 real pages, 0.9B closed; D1 requires all gate conditions, currently expected closed by C strict success 0"
   },
+  "previous_measured_sha": "8c739e48de16954d942efae1d967b4fe48f02e8c",
   "r006_handoff": {
     "baseline_trusted": true,
+    "historical_pr9_head": "be156388764c4e28e227e00c302691b38af8c2d7",
+    "historical_pr9_status": "PARTIAL",
+    "historical_pr9_verified": true,
     "isolation_certified": false,
     "ledger_reconciled": true,
     "lineage_checked": true,
     "note": "PR #9 second submission verified; Z-01 visibility and judge change remain disclosed; R006 PARTIAL is not ACCEPT.",
     "pr9_head": "be156388764c4e28e227e00c302691b38af8c2d7",
+    "pr9_old_head": "be156388764c4e28e227e00c302691b38af8c2d7",
+    "pr9_revision_body_readback": "VERIFIED",
+    "pr9_revision_head": "952a05af35c7a8d9bcbae614191e9b67d1de6f16",
+    "pr9_revision_remote_updated_at": "2027-01-01T06:03:47Z",
+    "pr9_revision_status": "PARTIAL",
     "pr9_status": "PARTIAL",
-    "pr9_verified": true
+    "pr9_verified": true,
+    "this_round_evidence": "R006 PR #9 was revised offline and read back VERIFIED at head 952a05af; R006 remains PARTIAL and isolation remains uncertified. Per the review, PR #11 keeps base 00fbddbc and does not relabel C/D0 measurements to the newer R006 head."
+  },
+  "revision_audit": {
+    "b_candidate_matrix": {
+      "Dev": {
+        "M": {
+          "available": false,
+          "reason": "M is a veto after R accepts; no standalone M-only arm was run"
+        },
+        "R": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 120,
+          "negative_pages": 120,
+          "pages": 240,
+          "positive_pages": 120,
+          "positive_strict_correct": 120,
+          "positive_taken": 120,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {},
+          "sources": 40,
+          "sources_with_strict_success": 20,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "R+M": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 120,
+          "negative_pages": 120,
+          "pages": 240,
+          "positive_pages": 120,
+          "positive_strict_correct": 120,
+          "positive_taken": 120,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {},
+          "sources": 40,
+          "sources_with_strict_success": 20,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "R0": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 120,
+          "negative_correct_reject": 0,
+          "negative_pages": 120,
+          "pages": 240,
+          "positive_pages": 120,
+          "positive_strict_correct": 120,
+          "positive_taken": 120,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {
+            "negative:taken:borderless_table": 18,
+            "negative:taken:display_formula": 12,
+            "negative:taken:double_column": 18,
+            "negative:taken:image_text": 12,
+            "negative:taken:page_number_trap": 12,
+            "negative:taken:ruled_table": 18,
+            "negative:taken:skewed": 12,
+            "negative:taken:title_header_footer": 18
+          },
+          "sources": 40,
+          "sources_with_strict_success": 20,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        }
+      },
+      "S": {
+        "M": {
+          "available": false,
+          "reason": "M is a veto after R accepts; no standalone M-only arm was run"
+        },
+        "R": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 60,
+          "negative_pages": 60,
+          "pages": 120,
+          "positive_pages": 60,
+          "positive_strict_correct": 60,
+          "positive_taken": 60,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {},
+          "sources": 120,
+          "sources_with_strict_success": 60,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "R+M": {
+          "available": false,
+          "reason": "R selected; R+M not run on S or real C"
+        },
+        "R0": {
+          "available": false,
+          "reason": "not run on S or real C; only Dev baseline comparisons were executed"
+        }
+      },
+      "real_C": {
+        "M": {
+          "available": false,
+          "reason": "M is a veto after R accepts; no standalone M-only arm was run"
+        },
+        "R": {
+          "available": true,
+          "correct_reject_pages": 1633,
+          "outside_scope_accept": 7,
+          "pages": 1651,
+          "sources": 933,
+          "strict_correct_pages": 0,
+          "take_pages": 7,
+          "wrong_refusal_eligible": 11
+        },
+        "R+M": {
+          "available": false,
+          "reason": "R selected; R+M not run on S or real C"
+        },
+        "R0": {
+          "available": false,
+          "reason": "not run on S or real C; only Dev baseline comparisons were executed"
+        }
+      }
+    },
+    "b_learning": {
+      "M": {
+        "R_equals_RM_on_Dev": true,
+        "S_or_C_scores": null,
+        "action_denominator_definition": "pages R takes; M is never consulted after an R reject",
+        "action_denominator_pages": 120,
+        "algorithm": "standardized ridge on 10 page-level features",
+        "at_or_above_threshold": 120,
+        "below_threshold": 0,
+        "missing_reason": "M was evaluated only on Dev; S and real C used frozen R, not R+M",
+        "model_sha256": "7c42427c5b1583b2c76dbeef171ce1b652392e37467e9aad84ebe029783b82ee",
+        "score_count": 120,
+        "score_is_probability": false,
+        "score_max": 1.1740321416174009,
+        "score_min": 0.6271882021757035,
+        "scored_on_exactly_R_taken": true,
+        "selected": false,
+        "threshold": 0.5,
+        "training_pages": 180,
+        "training_sources": 30,
+        "training_split": "dev-pos-000..014 + dev-neg-000..014",
+        "veto_count": 0,
+        "veto_rule": "only when score < threshold after R accepts; one-way veto"
+      },
+      "S": {
+        "R": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 60,
+          "negative_pages": 60,
+          "pages": 120,
+          "positive_pages": 60,
+          "positive_strict_correct": 60,
+          "positive_taken": 60,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {},
+          "sources": 120,
+          "sources_with_strict_success": 60,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        }
+      },
+      "artifact_hashes": {
+        "S_truth": {
+          "bytes": 96141,
+          "sha256": "ee05bdf37506db5d7253033d3f83f255c7a66b89ba16c56aaab02cfeec87248c"
+        },
+        "dev_truth": {
+          "bytes": 193751,
+          "sha256": "21de7c8178ce420f082d1afe7b75c9789252e900c09ee42255b8b46f39bdae82"
+        },
+        "m_model": {
+          "bytes": 810,
+          "sha256": "7c42427c5b1583b2c76dbeef171ce1b652392e37467e9aad84ebe029783b82ee"
+        },
+        "policy_v0": {
+          "bytes": 868,
+          "sha256": "f2cb47effa3a8d69e0bbb04ae4fb1f0b892d582cf6ce0ebf79b8f2deb9c0de5c"
+        }
+      },
+      "candidate_matrix": {
+        "Dev": {
+          "M": {
+            "available": false,
+            "reason": "M is a veto after R accepts; no standalone M-only arm was run"
+          },
+          "R": {
+            "missing_predictions": 0,
+            "negative_bad_accept": 0,
+            "negative_correct_reject": 120,
+            "negative_pages": 120,
+            "pages": 240,
+            "positive_pages": 120,
+            "positive_strict_correct": 120,
+            "positive_taken": 120,
+            "positive_wrong_accept": 0,
+            "positive_wrongly_refused": 0,
+            "reasons": {},
+            "sources": 40,
+            "sources_with_strict_success": 20,
+            "strict_success_rate_of_all_pages": 0.5,
+            "strict_success_rate_of_taken_positive": 1.0
+          },
+          "R+M": {
+            "missing_predictions": 0,
+            "negative_bad_accept": 0,
+            "negative_correct_reject": 120,
+            "negative_pages": 120,
+            "pages": 240,
+            "positive_pages": 120,
+            "positive_strict_correct": 120,
+            "positive_taken": 120,
+            "positive_wrong_accept": 0,
+            "positive_wrongly_refused": 0,
+            "reasons": {},
+            "sources": 40,
+            "sources_with_strict_success": 20,
+            "strict_success_rate_of_all_pages": 0.5,
+            "strict_success_rate_of_taken_positive": 1.0
+          },
+          "R0": {
+            "missing_predictions": 0,
+            "negative_bad_accept": 120,
+            "negative_correct_reject": 0,
+            "negative_pages": 120,
+            "pages": 240,
+            "positive_pages": 120,
+            "positive_strict_correct": 120,
+            "positive_taken": 120,
+            "positive_wrong_accept": 0,
+            "positive_wrongly_refused": 0,
+            "reasons": {
+              "negative:taken:borderless_table": 18,
+              "negative:taken:display_formula": 12,
+              "negative:taken:double_column": 18,
+              "negative:taken:image_text": 12,
+              "negative:taken:page_number_trap": 12,
+              "negative:taken:ruled_table": 18,
+              "negative:taken:skewed": 12,
+              "negative:taken:title_header_footer": 18
+            },
+            "sources": 40,
+            "sources_with_strict_success": 20,
+            "strict_success_rate_of_all_pages": 0.5,
+            "strict_success_rate_of_taken_positive": 1.0
+          }
+        },
+        "S": {
+          "M": {
+            "available": false,
+            "reason": "M is a veto after R accepts; no standalone M-only arm was run"
+          },
+          "R": {
+            "missing_predictions": 0,
+            "negative_bad_accept": 0,
+            "negative_correct_reject": 60,
+            "negative_pages": 60,
+            "pages": 120,
+            "positive_pages": 60,
+            "positive_strict_correct": 60,
+            "positive_taken": 60,
+            "positive_wrong_accept": 0,
+            "positive_wrongly_refused": 0,
+            "reasons": {},
+            "sources": 120,
+            "sources_with_strict_success": 60,
+            "strict_success_rate_of_all_pages": 0.5,
+            "strict_success_rate_of_taken_positive": 1.0
+          },
+          "R+M": {
+            "available": false,
+            "reason": "R selected; R+M not run on S or real C"
+          },
+          "R0": {
+            "available": false,
+            "reason": "not run on S or real C; only Dev baseline comparisons were executed"
+          }
+        },
+        "real_C": {
+          "M": {
+            "available": false,
+            "reason": "M is a veto after R accepts; no standalone M-only arm was run"
+          },
+          "R": {
+            "available": true,
+            "correct_reject_pages": 1633,
+            "outside_scope_accept": 7,
+            "pages": 1651,
+            "sources": 933,
+            "strict_correct_pages": 0,
+            "take_pages": 7,
+            "wrong_refusal_eligible": 11
+          },
+          "R+M": {
+            "available": false,
+            "reason": "R selected; R+M not run on S or real C"
+          },
+          "R0": {
+            "available": false,
+            "reason": "not run on S or real C; only Dev baseline comparisons were executed"
+          }
+        }
+      },
+      "chronology": {
+        "artifact_times": {
+          "S_pred_R": {
+            "ctime_utc": "2027-01-01T00:37:27.528438+00:00",
+            "mtime_utc": "2027-01-01T00:37:38.367496+00:00"
+          },
+          "dev_pred_R": {
+            "ctime_utc": "2027-01-01T00:36:07.210074+00:00",
+            "mtime_utc": "2027-01-01T00:36:28.358546+00:00"
+          },
+          "dev_pred_R0": {
+            "ctime_utc": "2027-01-01T00:36:28.546546+00:00",
+            "mtime_utc": "2027-01-01T00:36:32.098103+00:00"
+          },
+          "dev_pred_RM": {
+            "ctime_utc": "2027-01-01T00:36:38.397053+00:00",
+            "mtime_utc": "2027-01-01T00:36:59.945924+00:00"
+          },
+          "m_model": {
+            "ctime_utc": "2027-01-01T00:36:35.377849+00:00",
+            "mtime_utc": "2027-01-01T00:36:35.377849+00:00"
+          },
+          "policy_v0": {
+            "ctime_utc": "2027-01-01T00:37:27.347927+00:00",
+            "mtime_utc": "2027-01-01T00:45:10.306762+00:00"
+          },
+          "synthetic_S_truth": {
+            "ctime_utc": "2027-01-01T00:33:47.499091+00:00",
+            "mtime_utc": "2027-01-01T00:33:47.499091+00:00"
+          },
+          "synthetic_dev_truth": {
+            "ctime_utc": "2027-01-01T00:33:42.972819+00:00",
+            "mtime_utc": "2027-01-01T00:33:42.972819+00:00"
+          },
+          "teacher_S_formal": {
+            "ctime_utc": "2027-01-01T00:37:44.648970+00:00",
+            "mtime_utc": "2027-01-01T00:42:14.522841+00:00"
+          },
+          "teacher_dev_formal": {
+            "ctime_utc": "2027-01-01T00:35:48.832100+00:00",
+            "mtime_utc": "2027-01-01T00:43:39.217682+00:00"
+          },
+          "teacher_dev_smoke": {
+            "ctime_utc": "2027-01-01T00:35:19.414574+00:00",
+            "mtime_utc": "2027-01-01T00:35:23.069884+00:00"
+          },
+          "teacher_dev_smoke2": {
+            "ctime_utc": "2027-01-01T00:35:38.777230+00:00",
+            "mtime_utc": "2027-01-01T00:35:42.390957+00:00"
+          }
+        },
+        "code_commit_after_prediction_files": {
+          "note": "commit chronology and artifact chronology do not establish a staged R0-to-R loop",
+          "student_commit_utc": "2027-01-01T00:37:18+00:00"
+        },
+        "commits": [
+          {
+            "committer_utc": "2027-01-01T00:37:18+00:00",
+            "sha": "284c043874a44f6bbc7cde4427f798af3dfcb600",
+            "subject": "Implement R007-B synthetic sources, pixel student, V4 teacher runner and strict synthetic judge"
+          }
+        ],
+        "distillation_contribution_verified": false,
+        "distillation_note": "Student/predict/train_m have no teacher-output input path; teacher outputs are consumed by the evaluator-only judge. No direct V4 distillation evidence; contribution is unverified.",
+        "feedback_note_from_sealed_stage": "selection holdout sources 15-19 were not used to fit M; initial aggregate Dev feedback included all 240 pages and one rule fix was derived from three training-source skew examples",
+        "prediction_ms_sums": {
+          "S_R": 10832.22429966554,
+          "dev_R": 21135.646500624716,
+          "dev_R0": 3536.168899387121,
+          "dev_RM": 21535.80680093728
+        },
+        "r0_behavior": {
+          "reason_counts": {
+            "naive_horizontal_projection": 240
+          },
+          "take_pages": 240
+        },
+        "r_policy_reason_counts": {
+          "column_gutter": 32,
+          "isolated_centered_line": 12,
+          "isolated_footer_or_page_number": 10,
+          "isolated_header": 18,
+          "line_height_bands_merged_or_large_type": 5,
+          "multiple_column_gaps": 18,
+          "too_few_text_lines": 25
+        },
+        "r_prediction_written_before_r0_file": true,
+        "rule_edit_cpu_wall_seconds": null,
+        "rule_edit_reason": "no timestamped intermediate R0/R rule-edit log or pre-fix R artifact; one final R file exists in the same implementation commit",
+        "separate_r0_r_commits": 0,
+        "shared_student_commit": "284c043874a44f6bbc7cde4427f798af3dfcb600",
+        "teacher_as_comparison_only": true,
+        "teacher_used_by_student_or_predict": false,
+        "training_cpu_wall_seconds": null,
+        "training_reason": "train_m.py records no CPU or wall time; only sealed model bytes exist"
+      },
+      "dev": {
+        "R": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 120,
+          "negative_pages": 120,
+          "pages": 240,
+          "positive_pages": 120,
+          "positive_strict_correct": 120,
+          "positive_taken": 120,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {},
+          "sources": 40,
+          "sources_with_strict_success": 20,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "R+M": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 120,
+          "negative_pages": 120,
+          "pages": 240,
+          "positive_pages": 120,
+          "positive_strict_correct": 120,
+          "positive_taken": 120,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {},
+          "sources": 40,
+          "sources_with_strict_success": 20,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "R0": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 120,
+          "negative_correct_reject": 0,
+          "negative_pages": 120,
+          "pages": 240,
+          "positive_pages": 120,
+          "positive_strict_correct": 120,
+          "positive_taken": 120,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {
+            "negative:taken:borderless_table": 18,
+            "negative:taken:display_formula": 12,
+            "negative:taken:double_column": 18,
+            "negative:taken:image_text": 12,
+            "negative:taken:page_number_trap": 12,
+            "negative:taken:ruled_table": 18,
+            "negative:taken:skewed": 12,
+            "negative:taken:title_header_footer": 18
+          },
+          "sources": 40,
+          "sources_with_strict_success": 20,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        }
+      },
+      "dev_holdout_60": {
+        "R": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 30,
+          "negative_pages": 30,
+          "pages": 60,
+          "positive_pages": 30,
+          "positive_strict_correct": 30,
+          "positive_taken": 30,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {},
+          "sources": 10,
+          "sources_with_strict_success": 5,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "R+M": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 0,
+          "negative_correct_reject": 30,
+          "negative_pages": 30,
+          "pages": 60,
+          "positive_pages": 30,
+          "positive_strict_correct": 30,
+          "positive_taken": 30,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {},
+          "sources": 10,
+          "sources_with_strict_success": 5,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        },
+        "R0": {
+          "missing_predictions": 0,
+          "negative_bad_accept": 30,
+          "negative_correct_reject": 0,
+          "negative_pages": 30,
+          "pages": 60,
+          "positive_pages": 30,
+          "positive_strict_correct": 30,
+          "positive_taken": 30,
+          "positive_wrong_accept": 0,
+          "positive_wrongly_refused": 0,
+          "reasons": {
+            "negative:taken:borderless_table": 6,
+            "negative:taken:double_column": 6,
+            "negative:taken:page_number_trap": 6,
+            "negative:taken:ruled_table": 6,
+            "negative:taken:title_header_footer": 6
+          },
+          "sources": 10,
+          "sources_with_strict_success": 5,
+          "strict_success_rate_of_all_pages": 0.5,
+          "strict_success_rate_of_taken_positive": 1.0
+        }
+      },
+      "not_run": {
+        "M_only_Dev_S_C": {
+          "reason": "M is defined only as a post-R veto",
+          "status": "N/A"
+        },
+        "R+M_on_S": {
+          "reason": "R selected; S evaluated frozen R only",
+          "status": "N/A"
+        },
+        "R+M_on_real_C": {
+          "reason": "R selected; C used frozen V0 (R)",
+          "status": "N/A"
+        },
+        "ablation_27_or_feature_drop": {
+          "reason": "not run; no post-hoc runs",
+          "status": "N/A"
+        },
+        "official_detection_evaluation": {
+          "reason": "no official detection/mAP run in R007",
+          "status": "N/A"
+        },
+        "regression_matrix_for_variants": {
+          "reason": "only frozen R reached C/D0",
+          "status": "N/A"
+        }
+      },
+      "source_independence": {
+        "claimed_sources": {
+          "S": 120,
+          "dev": 40
+        },
+        "content_hash_overlap": 0,
+        "fixed_canvas_1200x1700": true,
+        "fonts": {
+          "msyh.ttc": 360
+        },
+        "independence_note": "Dev and S share one procedural generator, one font family, and the same positive renderer and eight negative branches. The template signature embeds a source-specific family hash, so hashes are disjoint by construction. S's 120 sources are 120 seeded pages, not 120 independent parent templates or source families.",
+        "independent_source_requirement_met": false,
+        "kind_counts": {
+          "S": {
+            "borderless_table": 8,
+            "display_formula": 7,
+            "double_column": 8,
+            "image_text": 7,
+            "page_number_trap": 7,
+            "positive": 60,
+            "ruled_table": 8,
+            "skewed": 7,
+            "title_header_footer": 8
+          },
+          "dev": {
+            "borderless_table": 18,
+            "display_formula": 12,
+            "double_column": 18,
+            "image_text": 12,
+            "page_number_trap": 12,
+            "positive": 120,
+            "ruled_table": 18,
+            "skewed": 12,
+            "title_header_footer": 18
+          }
+        },
+        "near_duplicate_audit_evidence": null,
+        "near_duplicate_reason": "no sealed result computes pixel or structural near-duplicates; only salted exact source/template/content hashes exist",
+        "negative_branch_count": 8,
+        "one_negative_renderer": true,
+        "one_positive_renderer": true,
+        "pages": {
+          "S": 120,
+          "dev": 240
+        },
+        "positive_style_tuple_count": {
+          "S": 60,
+          "dev": 20
+        },
+        "positive_style_tuple_overlap": 0,
+        "single_font_family_for_all_pages": true,
+        "source_overlap": 0,
+        "source_used_for_seed": true,
+        "template_hash_overlap": 0,
+        "template_signature_source_salted": true
+      },
+      "teacher": {
+        "Dev": {
+          "block_match_iou_0_50_precision": 0.8157033805888768,
+          "block_match_iou_0_50_recall": 0.7890295358649789,
+          "extra_teacher_boxes": 169,
+          "gt_blocks": 948,
+          "mapped_label_counts": {
+            "display_formula": 1,
+            "footer": 18,
+            "header": 18,
+            "image": 11,
+            "page_number": 30,
+            "table": 48,
+            "text_block": 773,
+            "title": 18
+          },
+          "matched_gt_blocks": 748,
+          "missing_teacher_pages": 0,
+          "pages": 240,
+          "pages_with_boxes": 239,
+          "positive_pages": 120,
+          "positive_teacher_strict_pages": 119,
+          "positive_teacher_strict_rate": 0.9916666666666667,
+          "raw_boxes": 917,
+          "teacher_order_exact_pages": 171
+        },
+        "S": {
+          "block_match_iou_0_50_precision": 0.8111587982832618,
+          "block_match_iou_0_50_recall": 0.7907949790794979,
+          "extra_teacher_boxes": 88,
+          "gt_blocks": 478,
+          "mapped_label_counts": {
+            "display_formula": 5,
+            "footer": 8,
+            "header": 8,
+            "image": 6,
+            "page_number": 15,
+            "table": 21,
+            "text_block": 395,
+            "title": 8
+          },
+          "matched_gt_blocks": 378,
+          "missing_teacher_pages": 0,
+          "pages": 120,
+          "pages_with_boxes": 119,
+          "positive_pages": 60,
+          "positive_teacher_strict_pages": 59,
+          "positive_teacher_strict_rate": 0.9833333333333333,
+          "raw_boxes": 466,
+          "teacher_order_exact_pages": 82
+        }
+      },
+      "teacher_calls": {
+        "actual_V4": 364,
+        "formal_V4": 360,
+        "official_score": 0,
+        "paddleocr_vl_0_9B": 0,
+        "teacher_smoke_V4": 4
+      },
+      "teacher_positive_strict": {
+        "Dev": [
+          119,
+          120
+        ],
+        "S": [
+          59,
+          60
+        ],
+        "note": "V4 is a comparison on the same procedural synthetic generator; one page is not a superiority claim."
+      }
+    },
+    "budget": {
+      "B": {
+        "actual_V4": 364,
+        "cap_V4": 360,
+        "formal_S_pages": 120,
+        "formal_V4": 360,
+        "formal_dev_pages": 240,
+        "formal_v4_direct": 360,
+        "note": "two synthetic Dev pages run once in each of two smoke files plus again in formal Dev",
+        "over_cap": 4,
+        "smoke_V4": 4,
+        "smoke_pages": 2,
+        "smoke_pages_also_in_formal": 2,
+        "smoke_v4_direct": 4
+      },
+      "D0": {
+        "actual_V4": 3304,
+        "extra_evidence": {
+          "failed_smoke_note": {
+            "evidence": "d0-smoke/T2.jsonl is empty; run failed at decision_sha256 after v4_prepare returned",
+            "rows_written": 0,
+            "v4_calls": 1
+          },
+          "failed_smoke_rows": 0,
+          "interactive_prototype_note": {
+            "evidence": "layout-only prototype on one real image returned layout in 3.506 s with 6 blocks before formal D0",
+            "real_pages": 1,
+            "recognition_calls": 0,
+            "v4_calls": 1
+          },
+          "note": "smoke2 has direct rows; failed smoke and interactive prototype are recorded only in the sealed budget-event note (no raw row); they remain disclosed.",
+          "smoke2_rows": {
+            "H": 2,
+            "T": 2
+          }
+        },
+        "extra_real_V4": 6,
+        "extra_real_slots": {
+          "H": 2,
+          "T": 4
+        },
+        "formal_V4": {
+          "H": 1644,
+          "T": 1651,
+          "sum": 3295
+        },
+        "per_arm_over": {
+          "H": 2,
+          "T": 4
+        },
+        "real_page_slots": {
+          "H": 1653,
+          "T": 1655,
+          "formal_each": 1651,
+          "sum": 3308
+        },
+        "warmup_V4": {
+          "H": 0,
+          "T": 3
+        },
+        "warmup_pages": {
+          "H": 3,
+          "T": 3
+        },
+        "within_per_arm_real_slot_cap": false,
+        "within_total_cap": true
+      },
+      "D1_page_attempts_used": 0,
+      "D1_used_V4": 0,
+      "historical_budget_locked": false,
+      "no_persistent_ledger": true,
+      "nominal_B_plus_D0_V4_cap": 3668,
+      "note": "Aggregate equality does not offset per-stage/per-arm overruns. These counts are historical disclosures; the new offline guard tests do not retroactively qualify them.",
+      "total_R007_actual_V4": 3668
+    },
+    "c_failure_categories": {
+      "categories": [
+        {
+          "category": "candidate_not_generated",
+          "first_evidence_fields": [
+            "take=false; reason; risk; blocks=[]"
+          ],
+          "pages": 6,
+          "proved": "sealed decision refusal/acceptance plus evaluator raw-A scope",
+          "reason_counts": {
+            "too_few_text_lines": 6
+          },
+          "sources": 1,
+          "unknown": "geometry correctness and severe-harm status not judgeable: no eligible candidate emitted"
+        },
+        {
+          "category": "geometry_reject",
+          "first_evidence_fields": [],
+          "pages": 0,
+          "proved": "sealed decision refusal/acceptance plus evaluator raw-A scope",
+          "reason_counts": {},
+          "sources": 0,
+          "unknown": "geometry correctness and severe-harm status not judgeable: no eligible candidate emitted"
+        },
+        {
+          "category": "risk_reject",
+          "first_evidence_fields": [
+            "take=false; reason; risk; blocks=[]"
+          ],
+          "pages": 5,
+          "proved": "sealed decision refusal/acceptance plus evaluator raw-A scope",
+          "reason_counts": {
+            "irregular_line_bands": 2,
+            "isolated_centered_line": 1,
+            "vertical_rule_table": 2
+          },
+          "sources": 2,
+          "unknown": "geometry correctness and severe-harm status not judgeable: no eligible candidate emitted"
+        },
+        {
+          "category": "out_of_scope_miss",
+          "first_evidence_fields": [
+            "take=true; judge raw-A scope=false"
+          ],
+          "pages": 7,
+          "proved": "sealed decision refusal/acceptance plus evaluator raw-A scope",
+          "reason_counts": {
+            "clean_single_column_body": 7
+          },
+          "sources": 6,
+          "unknown": "no teacher geometry comparison on real C; D0 final geometry missing"
+        },
+        {
+          "category": "unknown",
+          "first_evidence_fields": [],
+          "pages": 0,
+          "proved": "not fully locatable",
+          "reason_counts": {},
+          "sources": 0,
+          "unknown": "none located"
+        }
+      ],
+      "geometry_harm_unknown_reason": "eligible refusals emitted no candidate; outside-scope C takes were tagged without a teacher comparison and D0 did not save final geometry",
+      "missed_geometry_or_severe_harm_unknown": 11,
+      "missed_total_deduplicated_sources": 2,
+      "missed_total_pages": 11,
+      "order": [
+        "candidate_not_generated",
+        "geometry_reject",
+        "risk_reject",
+        "out_of_scope_miss",
+        "unknown"
+      ],
+      "source_note": "category source counts can overlap when one source has pages in more than one category",
+      "wrong_geometry_or_severe_harm_unknown": 7,
+      "wrong_total_deduplicated_sources": 6,
+      "wrong_total_pages": 7
+    },
+    "c_migration": {
+      "ALL": {
+        "pages": 1651,
+        "sources": 933,
+        "strict_correct_pages": 0,
+        "strict_success_rate_of_all_pages": 0.0
+      },
+      "Adapt": {
+        "adapt_wall_seconds": 0.0,
+        "adaptation_benefit": null,
+        "adaptation_reason": "no eligible positive page and zero actionable feedback; V*=V0 with zero modifications; benefit not estimable",
+        "feedback_positive_examples": 0,
+        "feedback_sources_seen": 34,
+        "pages": 47,
+        "raw_A_positive_pages": 0,
+        "sources": 34,
+        "strategy_modifications": 0,
+        "strict_correct": 0,
+        "takes": 0,
+        "vstar": "V0"
+      },
+      "HL": {
+        "eligible_raw_A_pages": 11,
+        "pages": 1158,
+        "reading": "retained-group coverage observation, not an overall real-page rate",
+        "sources": 597,
+        "strict_correct_pages": 0,
+        "strict_success_rate_of_eligible": 0.0
+      },
+      "S_negative_separate": {
+        "denominator": 60,
+        "false_accept_pages": 0,
+        "note": "S 0/60 is a separate synthetic observation, not a Z denominator"
+      },
+      "Z": {
+        "S_to_Z_gap_reason": "Z raw-A positives = 0; different denominator from S positives",
+        "S_to_Z_positive_gap": null,
+        "outside_scope_false_take_pages": 2,
+        "outside_scope_false_take_rate": 0.005235602094240838,
+        "outside_scope_false_take_sources": 2,
+        "pages": 382,
+        "positive_strict_reason": "no raw-A positive pages in Z; N/A (null), not 0/0",
+        "positive_strict_success_rate": null,
+        "raw_A_positive_pages": 0,
+        "sources": 298
+      },
+      "ordering_checks": {
+        "Adapt_before_vstar_lock": true,
+        "HL_before_X_before_ALL": true,
+        "Z_before_Adapt": true,
+        "basis": "filesystem mtime/ctime of sealed files; not a tamper-evident audit clock",
+        "dedicated_H_L_after_HL_X_ALL": true,
+        "first_visible": {
+          "ALL": "2027-01-01T00:47:52.311905+00:00",
+          "Adapt": "2027-01-01T00:47:46.939441+00:00",
+          "HL": "2027-01-01T00:47:51.254900+00:00",
+          "H_and_L": "2027-01-01T00:47:51.254900+00:00",
+          "H_dedicated": "2027-01-01T00:48:06.956206+00:00",
+          "L_dedicated": "2027-01-01T00:48:06.957207+00:00",
+          "Vstar_lock": "2027-01-01T00:47:50.408035+00:00",
+          "X": "2027-01-01T00:47:51.790073+00:00",
+          "Z": "2027-01-01T00:47:42.719011+00:00"
+        },
+        "mtime_limit": "H/L dedicated files were rewritten/written after HL/X/ALL; first H/L visibility is via HL at 00:47:51.2549Z. The order does not remove the R006 Z-01 historical exposure or certify isolation.",
+        "v0_sealed_before_first_judge": true,
+        "vstar_locked_utc_before_HL_X_ALL": true
+      },
+      "prohibited": [
+        "Do not subtract S 60/60 from all-real 0/1651; different datasets, denominators and targets.",
+        "Do not use S positive rate as Z zero-shot positive rate or as a Z denominator.",
+        "Do not rewrite the locked A scope using the wider C scope after seeing real results."
+      ],
+      "r006_isolation": {
+        "isolation_certified": false,
+        "note": "R006 historical Z-01 early visibility and post-exposure judge change remain; R007 cannot restore isolation by sealing its own prediction.",
+        "z01_exposure_utc": "2026-12-31T12:16:06.762627+00:00"
+      },
+      "times": {
+        "ALL": {
+          "ctime_utc": "2027-01-01T00:47:52.310905+00:00",
+          "mtime_utc": "2027-01-01T00:47:52.311905+00:00"
+        },
+        "Adapt": {
+          "ctime_utc": "2027-01-01T00:47:46.939441+00:00",
+          "mtime_utc": "2027-01-01T00:47:46.939441+00:00"
+        },
+        "HL": {
+          "ctime_utc": "2027-01-01T00:47:51.253903+00:00",
+          "mtime_utc": "2027-01-01T00:47:51.254900+00:00"
+        },
+        "H_dedicated": {
+          "ctime_utc": "2027-01-01T00:48:06.955206+00:00",
+          "mtime_utc": "2027-01-01T00:48:06.956206+00:00"
+        },
+        "L_dedicated": {
+          "ctime_utc": "2027-01-01T00:48:06.957207+00:00",
+          "mtime_utc": "2027-01-01T00:48:06.957207+00:00"
+        },
+        "X": {
+          "ctime_utc": "2027-01-01T00:47:51.790073+00:00",
+          "mtime_utc": "2027-01-01T00:47:51.790073+00:00"
+        },
+        "Z": {
+          "ctime_utc": "2027-01-01T00:47:42.719011+00:00",
+          "mtime_utc": "2027-01-01T00:47:42.719011+00:00"
+        },
+        "anon_prediction": {
+          "ctime_utc": "2027-01-01T00:38:28.928153+00:00",
+          "mtime_utc": "2027-01-01T00:47:34.964852+00:00"
+        },
+        "restored_prediction": {
+          "ctime_utc": "2027-01-01T00:47:38.851779+00:00",
+          "mtime_utc": "2027-01-01T00:47:38.851779+00:00"
+        },
+        "seal_file": {
+          "ctime_utc": "2027-01-01T00:47:38.883793+00:00",
+          "mtime_utc": "2027-01-01T00:47:38.883793+00:00"
+        },
+        "vstar_lock": {
+          "ctime_utc": "2027-01-01T00:47:50.408035+00:00",
+          "mtime_utc": "2027-01-01T00:47:50.408035+00:00"
+        }
+      },
+      "v0_seal": {
+        "anonymous_sha256": "7fce2948e5e286bab1cb4dd622f351aad1c5ca134fd4b3eccb7069323296cb3a",
+        "matches_seal": true,
+        "restored_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "seal_declared_anonymous_sha256": "7fce2948e5e286bab1cb4dd622f351aad1c5ca134fd4b3eccb7069323296cb3a",
+        "seal_declared_restored_sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95",
+        "seal_rows": 1651
+      },
+      "view_order": [
+        "Z",
+        "Adapt",
+        "V*_lock",
+        "H/L via HL",
+        "X",
+        "ALL"
+      ],
+      "vstar_lock": {
+        "decision": "no actionable positive takeover; zero modifications; V*=V0 failure-diagnostic baseline, not adaptation success",
+        "locked_utc": "2027-01-01T00:47:50.407034+00:00",
+        "modifications": 0,
+        "policy": "R",
+        "policy_sha256": "f2cb47effa3a8d69e0bbb04ae4fb1f0b892d582cf6ce0ebf79b8f2deb9c0de5c",
+        "vstar": "V0"
+      }
+    },
+    "c_views": {
+      "ALL": {
+        "correct_reject_pages": 1633,
+        "eligible_raw_A_pages": 11,
+        "missing_predictions": 0,
+        "outside_scope_accept": 7,
+        "pages": 1651,
+        "sources": 933,
+        "sources_with_strict_success": 0,
+        "sources_with_take": 6,
+        "strict_correct_pages": 0,
+        "strict_success_rate_of_all_pages": 0.0,
+        "strict_success_rate_of_eligible": 0.0,
+        "strict_success_rate_of_taken": 0.0,
+        "take_pages": 7,
+        "wrong_accept_eligible": 0,
+        "wrong_refusal_eligible": 11
+      },
+      "Adapt": {
+        "correct_reject_pages": 47,
+        "eligible_raw_A_pages": 0,
+        "missing_predictions": 0,
+        "outside_scope_accept": 0,
+        "pages": 47,
+        "sources": 34,
+        "sources_with_strict_success": 0,
+        "sources_with_take": 0,
+        "strict_correct_pages": 0,
+        "strict_success_rate_of_all_pages": 0.0,
+        "strict_success_rate_of_eligible": null,
+        "strict_success_rate_of_taken": null,
+        "take_pages": 0,
+        "wrong_accept_eligible": 0,
+        "wrong_refusal_eligible": 0
+      },
+      "H": {
+        "correct_reject_pages": 726,
+        "eligible_raw_A_pages": 10,
+        "missing_predictions": 0,
+        "outside_scope_accept": 3,
+        "pages": 739,
+        "sources": 397,
+        "sources_with_strict_success": 0,
+        "sources_with_take": 3,
+        "strict_correct_pages": 0,
+        "strict_success_rate_of_all_pages": 0.0,
+        "strict_success_rate_of_eligible": 0.0,
+        "strict_success_rate_of_taken": 0.0,
+        "take_pages": 3,
+        "wrong_accept_eligible": 0,
+        "wrong_refusal_eligible": 10
+      },
+      "HL": {
+        "correct_reject_pages": 1142,
+        "eligible_raw_A_pages": 11,
+        "missing_predictions": 0,
+        "outside_scope_accept": 5,
+        "pages": 1158,
+        "sources": 597,
+        "sources_with_strict_success": 0,
+        "sources_with_take": 4,
+        "strict_correct_pages": 0,
+        "strict_success_rate_of_all_pages": 0.0,
+        "strict_success_rate_of_eligible": 0.0,
+        "strict_success_rate_of_taken": 0.0,
+        "take_pages": 5,
+        "wrong_accept_eligible": 0,
+        "wrong_refusal_eligible": 11
+      },
+      "L": {
+        "correct_reject_pages": 416,
+        "eligible_raw_A_pages": 1,
+        "missing_predictions": 0,
+        "outside_scope_accept": 2,
+        "pages": 419,
+        "sources": 200,
+        "sources_with_strict_success": 0,
+        "sources_with_take": 1,
+        "strict_correct_pages": 0,
+        "strict_success_rate_of_all_pages": 0.0,
+        "strict_success_rate_of_eligible": 0.0,
+        "strict_success_rate_of_taken": 0.0,
+        "take_pages": 2,
+        "wrong_accept_eligible": 0,
+        "wrong_refusal_eligible": 1
+      },
+      "X": {
+        "correct_reject_pages": 64,
+        "eligible_raw_A_pages": 0,
+        "missing_predictions": 0,
+        "outside_scope_accept": 0,
+        "pages": 64,
+        "sources": 4,
+        "sources_with_strict_success": 0,
+        "sources_with_take": 0,
+        "strict_correct_pages": 0,
+        "strict_success_rate_of_all_pages": 0.0,
+        "strict_success_rate_of_eligible": null,
+        "strict_success_rate_of_taken": null,
+        "take_pages": 0,
+        "wrong_accept_eligible": 0,
+        "wrong_refusal_eligible": 0
+      },
+      "Z": {
+        "correct_reject_pages": 380,
+        "eligible_raw_A_pages": 0,
+        "missing_predictions": 0,
+        "outside_scope_accept": 2,
+        "pages": 382,
+        "sources": 298,
+        "sources_with_strict_success": 0,
+        "sources_with_take": 2,
+        "strict_correct_pages": 0,
+        "strict_success_rate_of_all_pages": 0.0,
+        "strict_success_rate_of_eligible": null,
+        "strict_success_rate_of_taken": 0.0,
+        "take_pages": 2,
+        "wrong_accept_eligible": 0,
+        "wrong_refusal_eligible": 0
+      }
+    },
+    "crop_and_timing": {
+      "H_status": {
+        "error:ValueError": 493,
+        "no_crop": 1,
+        "ok": 1157
+      },
+      "H_status_by_group": {
+        "Adapt": {
+          "error:ValueError": 6,
+          "ok": 41
+        },
+        "H": {
+          "error:ValueError": 213,
+          "ok": 526
+        },
+        "L": {
+          "error:ValueError": 144,
+          "ok": 275
+        },
+        "X": {
+          "error:ValueError": 4,
+          "no_crop": 1,
+          "ok": 59
+        },
+        "Z": {
+          "error:ValueError": 126,
+          "ok": 256
+        }
+      },
+      "H_take_pages": 7,
+      "H_take_status": {
+        "ok": 7
+      },
+      "R006_history": {
+        "crop_entries": 30577,
+        "merged_minus_crops": 3745,
+        "merged_zero_block_pages": 1,
+        "note": "R006 historical field totals are corroboration only; they are not D0 final geometry and 3,745 crop-candidate differences are not 493 pages.",
+        "order_blocks": 34263,
+        "pages": 1651,
+        "pages_missing_order_event": 2,
+        "post_merge_blocks": 34322,
+        "ratio_merged_minus_crops_per_493_pages": 7.596348884381339,
+        "raw_boxes": 47011,
+        "raw_boxes_without_order": 7385,
+        "raw_minus_merged": 12689,
+        "raw_orders": 39626,
+        "raw_zero_box_pages": 1
+      },
+      "T_status": {
+        "error:ValueError": 493,
+        "no_crop": 1,
+        "ok": 1157
+      },
+      "T_status_by_group": {
+        "Adapt": {
+          "error:ValueError": 6,
+          "ok": 41
+        },
+        "H": {
+          "error:ValueError": 213,
+          "ok": 526
+        },
+        "L": {
+          "error:ValueError": 144,
+          "ok": 275
+        },
+        "X": {
+          "error:ValueError": 4,
+          "no_crop": 1,
+          "ok": 59
+        },
+        "Z": {
+          "error:ValueError": 126,
+          "ok": 256
+        }
+      },
+      "code_path": {
+        "runner_status": "error:ValueError, v4_calls remains 0 because increment occurs after v4_prepare returns",
+        "saved_before_raise": false,
+        "trigger": "layout_runner.v4_prepare: layout_det_model then prepare, then blocks with img is None or size==0 -> ValueError('empty crop block')",
+        "trigger_after_v4_forward": true
+      },
+      "confirmed_v4": {
+        "H": 1644,
+        "T": 1651
+      },
+      "crop_categories": [
+        {
+          "category": "empty_crop_trigger",
+          "evidence": "all 493 error rows per arm have error='empty crop block'; code trigger is img is None or img.size==0 after V4 forward and pipeline prepare",
+          "pages_per_arm": 493,
+          "pages_union": 493,
+          "status": "proved_trigger"
+        },
+        {
+          "category": "read_error",
+          "evidence": "no read-error message; error path is inside v4_prepare after img_reader",
+          "pages_per_arm": 0,
+          "status": "proved_zero"
+        },
+        {
+          "category": "legal_no_recognition_blocks",
+          "evidence": "no per-block labels/ignore flags saved",
+          "pages_per_arm": null,
+          "status": "not_recorded"
+        },
+        {
+          "category": "filtered_or_ignored",
+          "evidence": "no ignore/filter disposition saved",
+          "pages_per_arm": null,
+          "status": "not_recorded"
+        },
+        {
+          "category": "missing_geometry",
+          "evidence": "V4 boxes/blocks are not persisted on error rows",
+          "pages_per_arm": null,
+          "status": "not_recorded"
+        },
+        {
+          "category": "degenerate_or_out_of_bounds",
+          "evidence": "no raw/deformed polygons saved",
+          "pages_per_arm": null,
+          "status": "not_recorded"
+        },
+        {
+          "category": "coordinate_transform",
+          "evidence": "deform is on, but warp/per-block coordinates are not saved",
+          "pages_per_arm": null,
+          "status": "not_recorded"
+        },
+        {
+          "category": "unknown_root_cause",
+          "evidence": "the empty-image trigger is proved; why it is empty cannot be assigned from retained page-level evidence",
+          "pages_per_arm": 493,
+          "status": "unknown"
+        }
+      ],
+      "direct_logged_v4": {
+        "H_formal": 1151,
+        "T_formal": 1158
+      },
+      "error_and_no_crop_overlap": 0,
+      "error_intersection_pages": 493,
+      "error_rows_count": 493,
+      "error_rows_logged_v4_calls_zero": 493,
+      "error_rows_v4_fields_null": 493,
+      "error_strings": {
+        "H": {
+          "empty crop block": 493
+        },
+        "T": {
+          "empty crop block": 493
+        }
+      },
+      "error_union_pages": 493,
+      "exception_path_v4": {
+        "H": 493,
+        "T": 493
+      },
+      "multi_factor": {
+        "page_level_intersections": {
+          "H_take_and_error": 0,
+          "error_T_and_error_H": 493,
+          "error_and_no_crop": 0
+        },
+        "per_block_intersections": null,
+        "reason": "per-block records are absent on the 493 error rows; no intersection can be claimed"
+      },
+      "no_crop": {
+        "D0_crop_count": [
+          0,
+          0
+        ],
+        "D0_group": "X",
+        "D0_post_merge_blocks": [
+          0,
+          0
+        ],
+        "D0_v4_boxes": [
+          0,
+          0
+        ],
+        "GT_all_labels": {
+          "figure": 1,
+          "text_mask": 5
+        },
+        "GT_ignore_labels": {},
+        "GT_ignore_total": 0,
+        "GT_nonignore_labels": {
+          "figure": 1,
+          "text_mask": 5
+        },
+        "GT_nonignore_total": 6,
+        "R006_case": "NO_BOX",
+        "R006_case_count_2": 2,
+        "R006_evaluable_counts": {
+          "display_formula": 0,
+          "reading_order": 0,
+          "table": 0,
+          "text_block": 0
+        },
+        "R006_proof_scope": "postseal_no_evaluable_content",
+        "pages_both_arms": 1,
+        "same_key_T_and_H": true,
+        "same_key_as_R006_natural_empty": true,
+        "textual_or_formula_or_table_nonignore": 0
+      },
+      "no_crop_intersection_pages": 1,
+      "normal_pages": {
+        "H_sums": {
+          "crop_count": 15504,
+          "post_merge_blocks": 16663,
+          "prep_ms": 14752.167401369661,
+          "read_ms": 24522.021903540008,
+          "v4_boxes": 23245,
+          "v4_ms": 1820934.6352987923
+        },
+        "H_zero_crops": 0,
+        "H_zero_post_merge_blocks": 0,
+        "T_sums": {
+          "crop_count": 15570,
+          "post_merge_blocks": 16731,
+          "prep_ms": 14827.455100254156,
+          "read_ms": 24526.393699925393,
+          "v4_boxes": 23382,
+          "v4_ms": 1829796.8208005186
+        },
+        "T_zero_crops": 0,
+        "T_zero_post_merge_blocks": 0,
+        "count": 1157
+      },
+      "pages": 1651,
+      "status_identical_T_H": 1651,
+      "timing": {
+        "H_detail": {
+          "crop_count": 15504,
+          "post_merge_blocks": 16663,
+          "prep_ms": 14754.451001412235,
+          "read_ms": 24559.074003482237,
+          "v4_boxes": 23245,
+          "v4_ms": 1822549.3029988138
+        },
+        "H_student_ms": 376488.29219536856,
+        "H_subtimer_rows": {
+          "prep": 1158,
+          "read": 1158,
+          "v4": 1158
+        },
+        "H_sum_ms": 3063804.0254981024,
+        "T_detail": {
+          "crop_count": 15570,
+          "post_merge_blocks": 16731,
+          "prep_ms": 14829.80130019132,
+          "read_ms": 24563.582599977963,
+          "v4_boxes": 23382,
+          "v4_ms": 1831425.059300498
+        },
+        "T_student_ms": 376679.012196837,
+        "T_subtimer_rows": {
+          "prep": 1158,
+          "read": 1158,
+          "v4": 1158
+        },
+        "T_sum_ms": 3070960.51949542,
+        "adjusted_T_ms": 2694281.507298583,
+        "adjusted_net_saved_ms": -369522.51819951925,
+        "adjusted_speedup": 0.8793909417429387,
+        "call_reduction": 0.004239854633555473,
+        "formal_v4_calls": {
+          "H": 1644,
+          "T": 1651
+        },
+        "pair": {
+          "cluster_bootstrap": {
+            "invalid_reps": 0,
+            "raw_measured_net_saved_ms": {
+              "ci95": [
+                -956.1222216812893,
+                16206.131943356013
+              ],
+              "mean": 7077.556183909346,
+              "negative_draws": 484,
+              "p50": 6898.4104447299615,
+              "zero_crossing": true
+            },
+            "raw_speedup": {
+              "ci95": [
+                0.999681811756579,
+                1.0055615939945441
+              ],
+              "mean": 1.0023476131439042,
+              "negative_draws": 0,
+              "p50": 1.0022608598760567,
+              "zero_crossing": false
+            },
+            "reps": 10000,
+            "seed": 20270101,
+            "sources": 933,
+            "t_direct_adjusted_net_saved_ms": {
+              "ci95": [
+                -520428.0387875857,
+                -267800.1402709837
+              ],
+              "mean": -370424.4282347882,
+              "negative_draws": 10000,
+              "p50": -362113.35009807954,
+              "zero_crossing": false
+            },
+            "t_direct_adjusted_speedup": {
+              "ci95": [
+                0.8633858325488587,
+                0.8952535731866185
+              ],
+              "mean": 0.8796511148018169,
+              "negative_draws": 0,
+              "p50": 0.8797245475532267,
+              "zero_crossing": false
+            },
+            "unit": "933 document sources, paired within source"
+          },
+          "measurements": 1651,
+          "pages": 1651,
+          "raw_measured": {
+            "net_saved_ms": 7156.493997317739,
+            "speedup": 1.0023358197645016,
+            "v4_call_reduction_fraction": 0.004239854633555473
+          },
+          "t_direct_adjusted_diagnostic": {
+            "net_saved_ms": -369522.51819951925,
+            "note": "T logs include an unintended student.decide() before V4; subtract measured T student_ms only as a diagnostic, not a rerun",
+            "speedup": 0.8793909417429387,
+            "t_student_overhead_ms": 376679.012196837,
+            "t_sum_ms_adjusted": 2694281.507298583
+          }
+        },
+        "raw_net_saved_ms": 7156.493997317739,
+        "raw_speedup": 1.0023358197645016,
+        "timer_definitions": {
+          "D0_conforms_to_protocol_start": false,
+          "H_fallback_rereads_image": true,
+          "H_student_overhead_included": true,
+          "T_student_overhead_included": true,
+          "call_reduction": "1 - H formal V4 calls / T formal V4 calls",
+          "net_saved": "sum(T total_ms) - sum(H total_ms)",
+          "note": "Both rows below retain the review-prescribed prescriptions. T-direct is a diagnostic subtraction of measured T student_ms only; it does not remove image read/decode or restore cache/order/valid crop costs. Raw interval crosses zero.",
+          "protocol_start": "decode-complete original image entering layout through final ordered crop list",
+          "read_included": true,
+          "read_ms_available_only_on_successful_rows": true,
+          "speedup": "sum(T total_ms) / sum(H total_ms)",
+          "timer_start": "before student.decide and before v4_prepare img_reader; includes image read/decode"
+        }
+      },
+      "unknown_v4_residual": {
+        "H": 7,
+        "T": 0
+      },
+      "warmup": {
+        "H": {
+          "pages": 3,
+          "student_decisions": 3,
+          "take_pages": 3,
+          "v4_calls": 0
+        },
+        "T": {
+          "pages": 3,
+          "student_decisions": 3,
+          "take_pages": 0,
+          "v4_calls": 3
+        }
+      }
+    },
+    "explicit_zero_counts": {
+      "D0_reruns": 0,
+      "D1_runs": 0,
+      "new_model_calls": 0,
+      "official_scoring_calls": 0,
+      "real_page_student_retest": 0,
+      "training_or_tuning": 0
+    },
+    "historical_integrity": {
+      "C_final_safe": false,
+      "C_first_measured_sha": "62935f8fe0a903645b3e483a9baf91b1eddb1a9c",
+      "D0_complete": false,
+      "D0_gate_exit": "3",
+      "D0_measured_sha_from_results": "ded5dc614927b175fd26df683615d642557a5e47",
+      "budget_locked_false_preserved": true,
+      "d0_eval_file_sha256": "889f3e4ca8f76915a867a5ae2bcf80695a91f5fe8939fb8489fd2b6b9eb9c179",
+      "facts": {
+        "C_final_safe": false,
+        "C_final_sealed": true,
+        "C_first_sealed": true,
+        "D0_H_calls": 1644,
+        "D0_T_calls": 1651,
+        "D0_complete": false,
+        "D0_new_critical": 0,
+        "D0_rescues": 0,
+        "D0_technical_failures": 494,
+        "D0_unresolved_new_risk": 1651,
+        "S_bad_accepts": 0,
+        "S_before_real": true,
+        "S_correct": 60,
+        "S_critical": 0,
+        "S_negative": 60,
+        "S_positive": 60,
+        "S_risk_unknown": 0,
+        "S_sources": 120,
+        "S_taken": 60,
+        "baseline_trusted": true,
+        "budget_locked": false,
+        "dev_protected": true,
+        "isolation_verified": false,
+        "ledger_reconciled": true,
+        "lineage_checked": true,
+        "manifest_sha256": "4e8a890f3ce02d07fcf9f5d47eaff7b92f7a068a588b658a0d892995e0d41039",
+        "policy_consistent": true,
+        "pr9_verified": true,
+        "recovery_frozen": false,
+        "rows_sha256": "ae5cfe125f5304cedeb789cf72f514a0851226567143edcf8c6bce5fb0bc7119",
+        "scope_locked": true,
+        "scorer_ready": false
+      },
+      "facts_file_sha256": "f98e4f8fbf54d409204fa3e7f24fbdb6a01f5cdf08b457e08732ab14aa711996",
+      "gate": {
+        "ALL": {
+          "all_pages": {
+            "critical_pages": 0,
+            "critical_unknown": 1651,
+            "gains": 0,
+            "losses": 0,
+            "pages": 1651,
+            "regression_rate": null,
+            "rr_max": null,
+            "rr_min": null,
+            "sources": 933,
+            "sources_with_success": 0,
+            "strict_success_pages": 0,
+            "strict_success_rate": 0.0,
+            "teacher_correct": 0,
+            "teacher_correct_sources": 0,
+            "teacher_to_hybrid": {
+              "00": 0,
+              "01": 0,
+              "0?": 0,
+              "10": 0,
+              "11": 0,
+              "1?": 0,
+              "?0": 7,
+              "?1": 0,
+              "??": 1644
+            },
+            "zero_critical_source_u95": null,
+            "zero_regression_source_u95": null
+          },
+          "fallback_pages": 1644,
+          "independent_success_per_page": 0.0,
+          "live_layout": {
+            "hybrid": {
+              "p50_ms": 1767.3044999828562,
+              "p95_ms": 2270.6030999543145,
+              "sum_ms": 3063804.0254981024
+            },
+            "measured_pairs": 1651,
+            "missing_pairs": 0,
+            "net_saved_ms": 7156.493997317739,
+            "speedup": 1.0023358197645016,
+            "teacher": {
+              "p50_ms": 1764.4832000369206,
+              "p95_ms": 2253.5414000740275,
+              "sum_ms": 3070960.51949542
+            }
+          },
+          "stage": "D",
+          "take_rate": 0.004239854633555421,
+          "taken": {
+            "critical_pages": 0,
+            "critical_unknown": 7,
+            "gains": 0,
+            "losses": 0,
+            "pages": 7,
+            "regression_rate": null,
+            "rr_max": null,
+            "rr_min": null,
+            "sources": 6,
+            "sources_with_success": 0,
+            "strict_success_pages": 0,
+            "strict_success_rate": 0.0,
+            "teacher_correct": 0,
+            "teacher_correct_sources": 0,
+            "teacher_to_hybrid": {
+              "00": 0,
+              "01": 0,
+              "0?": 0,
+              "10": 0,
+              "11": 0,
+              "1?": 0,
+              "?0": 7,
+              "?1": 0,
+              "??": 0
+            },
+            "zero_critical_source_u95": null,
+            "zero_regression_source_u95": null
+          },
+          "view": "ALL"
+        },
+        "HL_taken": {
+          "critical_pages": 0,
+          "critical_unknown": 5,
+          "gains": 0,
+          "losses": 0,
+          "pages": 5,
+          "regression_rate": null,
+          "rr_max": null,
+          "rr_min": null,
+          "sources": 4,
+          "sources_with_success": 0,
+          "strict_success_pages": 0,
+          "strict_success_rate": 0.0,
+          "teacher_correct": 0,
+          "teacher_correct_sources": 0,
+          "teacher_to_hybrid": {
+            "00": 0,
+            "01": 0,
+            "0?": 0,
+            "10": 0,
+            "11": 0,
+            "1?": 0,
+            "?0": 5,
+            "?1": 0,
+            "??": 0
+          },
+          "zero_critical_source_u95": null,
+          "zero_regression_source_u95": null
+        },
+        "arithmetic_pass": false,
+        "failed": [
+          "scorer_ready",
+          "budget_locked",
+          "isolation_verified",
+          "recovery_frozen",
+          "C_final_safe",
+          "D0_complete",
+          "D0_technical_failures",
+          "D0_unresolved_new_risk",
+          "all:quality",
+          "all:critical",
+          "all:unknown",
+          "HL:quality",
+          "HL:critical",
+          "HL:unknown",
+          "HL sources"
+        ]
+      },
+      "gate_failed": [
+        "scorer_ready",
+        "budget_locked",
+        "isolation_verified",
+        "recovery_frozen",
+        "C_final_safe",
+        "D0_complete",
+        "D0_technical_failures",
+        "D0_unresolved_new_risk",
+        "all:quality",
+        "all:critical",
+        "all:unknown",
+        "HL:quality",
+        "HL:critical",
+        "HL:unknown",
+        "HL sources"
+      ],
+      "gate_file_sha256": "1b1b295944c850135ecad1ce8521b33287e51da62db0b97c076ede3250a12a81",
+      "historical_D0_audit_sha": "8c739e48de16954d942efae1d967b4fe48f02e8c",
+      "new_critical": 0,
+      "preserved_negatives": {
+        "C_qualification": {
+          "correct_reject": 1633,
+          "eligible_raw_A_pages": 11,
+          "outside_scope_accept": 7,
+          "pages": 1651,
+          "sources": 933,
+          "sources_with_strict_success": 0,
+          "sources_with_take": 6,
+          "strict_success_rate_of_all_pages": 0.0,
+          "strict_success_rate_of_eligible": 0.0,
+          "strict_success_rate_of_taken": 0.0,
+          "take_pages": 7,
+          "take_rate": 0.004239854633555421,
+          "wrong_refusal_eligible": 11
+        },
+        "D0_H_calls": 1644,
+        "D0_T_calls": 1651,
+        "D0_new_critical": 0,
+        "D0_rescues": 0,
+        "D0_technical_failures": 494,
+        "D0_unresolved_new_risk": 1651,
+        "D1": "NOT_RUN",
+        "D1_V4_calls": 0
+      },
+      "rows_sha256": "ae5cfe125f5304cedeb789cf72f514a0851226567143edcf8c6bce5fb0bc7119",
+      "unresolved_new_risk": 1651
+    },
+    "inputs": {
+      "artifact_hashes": {
+        "C_ALL_judge": {
+          "bytes": 1990,
+          "sha256": "bf6cf655f30a7f30a4a36631f0c3c5b4efee60fe6f374343a28b27a8da145f7c"
+        },
+        "C_pred_restored": {
+          "bytes": 549744,
+          "sha256": "9a0663a936d8a7c5ef2fe784d011bbde358b3e43c815cb3baf7eb02bfef52d95"
+        },
+        "C_seal": {
+          "bytes": 146,
+          "sha256": "a3260f26f10604056ee52c6cca370d9074bf85191f3cf126d0c33a8dc9639e4d"
+        },
+        "H_log": {
+          "bytes": 829296,
+          "sha256": "46bd0f5dbebadfebdc64e2d6b0e72789c0ee3a420cc16ccff3eafd78a1a66af9"
+        },
+        "T_log": {
+          "bytes": 808856,
+          "sha256": "f532d205b1b32dffcc44a0c68cdfcb26ecf6b5cbfb564a4e7c3475fe14032606"
+        },
+        "b_stage": {
+          "bytes": 8348,
+          "sha256": "8eca2a74a1da130c2974fd2ae307e0a989b036807fdea6568d68956bb3969b90"
+        },
+        "budget_events": {
+          "bytes": 1524,
+          "sha256": "47cfd8e5761a7feb6be4627bf202a3f8bbbc867292d5dfd47e5e91fba731ed10"
+        }
+      },
+      "gt_sha256": "a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496",
+      "manifest_rows": 1651,
+      "manifest_sources": 933,
+      "r006_new_head": "952a05af35c7a8d9bcbae614191e9b67d1de6f16",
+      "r006_old_head": "be156388764c4e28e227e00c302691b38af8c2d7"
+    },
+    "schema": "hd.r007.revision_audit.v1",
+    "scope": "offline read-only aggregation; no model, no student real-page recomputation, no training, no tuning, no official scoring, no D0/D1 rerun",
+    "timing": {
+      "H_detail": {
+        "crop_count": 15504,
+        "post_merge_blocks": 16663,
+        "prep_ms": 14754.451001412235,
+        "read_ms": 24559.074003482237,
+        "v4_boxes": 23245,
+        "v4_ms": 1822549.3029988138
+      },
+      "H_student_ms": 376488.29219536856,
+      "H_subtimer_rows": {
+        "prep": 1158,
+        "read": 1158,
+        "v4": 1158
+      },
+      "H_sum_ms": 3063804.0254981024,
+      "T_detail": {
+        "crop_count": 15570,
+        "post_merge_blocks": 16731,
+        "prep_ms": 14829.80130019132,
+        "read_ms": 24563.582599977963,
+        "v4_boxes": 23382,
+        "v4_ms": 1831425.059300498
+      },
+      "T_student_ms": 376679.012196837,
+      "T_subtimer_rows": {
+        "prep": 1158,
+        "read": 1158,
+        "v4": 1158
+      },
+      "T_sum_ms": 3070960.51949542,
+      "adjusted_T_ms": 2694281.507298583,
+      "adjusted_net_saved_ms": -369522.51819951925,
+      "adjusted_speedup": 0.8793909417429387,
+      "call_reduction": 0.004239854633555473,
+      "formal_v4_calls": {
+        "H": 1644,
+        "T": 1651
+      },
+      "pair": {
+        "cluster_bootstrap": {
+          "invalid_reps": 0,
+          "raw_measured_net_saved_ms": {
+            "ci95": [
+              -956.1222216812893,
+              16206.131943356013
+            ],
+            "mean": 7077.556183909346,
+            "negative_draws": 484,
+            "p50": 6898.4104447299615,
+            "zero_crossing": true
+          },
+          "raw_speedup": {
+            "ci95": [
+              0.999681811756579,
+              1.0055615939945441
+            ],
+            "mean": 1.0023476131439042,
+            "negative_draws": 0,
+            "p50": 1.0022608598760567,
+            "zero_crossing": false
+          },
+          "reps": 10000,
+          "seed": 20270101,
+          "sources": 933,
+          "t_direct_adjusted_net_saved_ms": {
+            "ci95": [
+              -520428.0387875857,
+              -267800.1402709837
+            ],
+            "mean": -370424.4282347882,
+            "negative_draws": 10000,
+            "p50": -362113.35009807954,
+            "zero_crossing": false
+          },
+          "t_direct_adjusted_speedup": {
+            "ci95": [
+              0.8633858325488587,
+              0.8952535731866185
+            ],
+            "mean": 0.8796511148018169,
+            "negative_draws": 0,
+            "p50": 0.8797245475532267,
+            "zero_crossing": false
+          },
+          "unit": "933 document sources, paired within source"
+        },
+        "measurements": 1651,
+        "pages": 1651,
+        "raw_measured": {
+          "net_saved_ms": 7156.493997317739,
+          "speedup": 1.0023358197645016,
+          "v4_call_reduction_fraction": 0.004239854633555473
+        },
+        "t_direct_adjusted_diagnostic": {
+          "net_saved_ms": -369522.51819951925,
+          "note": "T logs include an unintended student.decide() before V4; subtract measured T student_ms only as a diagnostic, not a rerun",
+          "speedup": 0.8793909417429387,
+          "t_student_overhead_ms": 376679.012196837,
+          "t_sum_ms_adjusted": 2694281.507298583
+        }
+      },
+      "raw_net_saved_ms": 7156.493997317739,
+      "raw_speedup": 1.0023358197645016,
+      "timer_definitions": {
+        "D0_conforms_to_protocol_start": false,
+        "H_fallback_rereads_image": true,
+        "H_student_overhead_included": true,
+        "T_student_overhead_included": true,
+        "call_reduction": "1 - H formal V4 calls / T formal V4 calls",
+        "net_saved": "sum(T total_ms) - sum(H total_ms)",
+        "note": "Both rows below retain the review-prescribed prescriptions. T-direct is a diagnostic subtraction of measured T student_ms only; it does not remove image read/decode or restore cache/order/valid crop costs. Raw interval crosses zero.",
+        "protocol_start": "decode-complete original image entering layout through final ordered crop list",
+        "read_included": true,
+        "read_ms_available_only_on_successful_rows": true,
+        "speedup": "sum(T total_ms) / sum(H total_ms)",
+        "timer_start": "before student.decide and before v4_prepare img_reader; includes image read/decode"
+      }
+    }
+  },
+  "revision_audit_scope": "offline read-only aggregation; no model, no student real-page recomputation, no training, no tuning, no official scoring, no D0/D1 rerun",
+  "revision_audit_sha256": "d2855a3f33c7ee612191f95833785ee853faa5bfb63a33ca7303a897455811ce",
+  "revision_code_changes": {
+    "offline_budget_guard_and_geometry_tests": "3f0a8f18e375a8532ab8ce3861fd7a4c78f91faf: scripts/r007/budget_guard.py + tests/test_r007_budget_guard.py (independent offline synthetic test entry; no real backend or network; not connected to the historical runner)",
+    "offline_revision_audit": "3f0a8f18e375a8532ab8ce3861fd7a4c78f91faf: scripts/r007/revision_audit.py + tests/test_r007_revision_audit.py (offline reads only; no inference)"
+  },
+  "revision_explicit_zero_counts": {
+    "D0_reruns": 0,
+    "D1_runs": 0,
+    "new_model_calls": 0,
+    "official_scoring_calls": 0,
+    "real_page_student_retest": 0,
+    "training_or_tuning": 0
+  },
+  "revision_historical_integrity": {
+    "C_final_safe": false,
+    "C_first_measured_sha": "62935f8fe0a903645b3e483a9baf91b1eddb1a9c",
+    "D0_complete": false,
+    "D0_gate_exit": "3",
+    "D0_measured_sha": "ded5dc614927b175fd26df683615d642557a5e47",
+    "D0_new_critical": 0,
+    "D0_unresolved_new_risk": 1651,
+    "budget_locked": false,
+    "d0_eval_file_sha256": "889f3e4ca8f76915a867a5ae2bcf80695a91f5fe8939fb8489fd2b6b9eb9c179",
+    "facts_file_sha256": "f98e4f8fbf54d409204fa3e7f24fbdb6a01f5cdf08b457e08732ab14aa711996",
+    "gate_file_sha256": "1b1b295944c850135ecad1ce8521b33287e51da62db0b97c076ede3250a12a81",
+    "historical_D0_audit_sha": "8c739e48de16954d942efae1d967b4fe48f02e8c",
+    "note": "Historical D0 gate, facts, rows and logs were read only; no new fact file or passing D0 was created.",
+    "preserved": true,
+    "rows_sha256": "ae5cfe125f5304cedeb789cf72f514a0851226567143edcf8c6bce5fb0bc7119"
+  },
+  "revision_submission": 2,
+  "revision_tests": {
+    "offline_budget_guard": {
+      "assertions": 78,
+      "command": "python -B -X utf8 -m scripts.r007.budget_guard --self-test",
+      "coverage": "offline read-only aggregation; no model, no student real-page recomputation, no training, no tuning, no official scoring, no D0/D1 rerun",
+      "exit_code": 0,
+      "fake_backend": true,
+      "network_required": false,
+      "result": "PASS"
+    },
+    "paired_support": {
+      "command": "python -B -X utf8 task/R007/support/test_paired.py",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 8
+    },
+    "r007_unit_suite": {
+      "command": "python -B -X utf8 -m unittest discover -s tests -p 'test_r007*.py'",
+      "exit_code": 0,
+      "includes_new": {
+        "budget_guard": 6,
+        "revision_audit": 5
+      },
+      "result": "OK",
+      "tests": 24
+    },
+    "revision_audit_cli": {
+      "command": "python -B -X utf8 -m scripts.r007.revision_audit <private roots> --out <private revision-audit.json>",
+      "exit_code": 0,
+      "output_sha256": "d2855a3f33c7ee612191f95833785ee853faa5bfb63a33ca7303a897455811ce"
+    },
+    "support_suite": {
+      "command": "python -B -X utf8 -m unittest discover -s task/R007/support -p 'test_*.py'",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 19
+    }
   },
   "round": 1,
   "schema": "hd.r007.results.v1",
@@ -2077,6 +4042,44 @@
   "status": "PARTIAL",
   "task": "R007",
   "tests": {
+    "offline_budget_guard": {
+      "assertions": 78,
+      "command": "python -B -X utf8 -m scripts.r007.budget_guard --self-test",
+      "coverage": "offline read-only aggregation; no model, no student real-page recomputation, no training, no tuning, no official scoring, no D0/D1 rerun",
+      "exit_code": 0,
+      "fake_backend": true,
+      "network_required": false,
+      "result": "PASS"
+    },
+    "paired_support": {
+      "command": "python -B -X utf8 task/R007/support/test_paired.py",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 8
+    },
+    "r007_unit_suite": {
+      "command": "python -B -X utf8 -m unittest discover -s tests -p 'test_r007*.py'",
+      "exit_code": 0,
+      "includes_new": {
+        "budget_guard": 6,
+        "revision_audit": 5
+      },
+      "result": "OK",
+      "tests": 24
+    },
+    "revision_audit_cli": {
+      "command": "python -B -X utf8 -m scripts.r007.revision_audit <private roots> --out <private revision-audit.json>",
+      "exit_code": 0,
+      "output_sha256": "d2855a3f33c7ee612191f95833785ee853faa5bfb63a33ca7303a897455811ce"
+    },
+    "support_suite": {
+      "command": "python -B -X utf8 -m unittest discover -s task/R007/support -p 'test_*.py'",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 19
+    }
+  },
+  "tests_at_previous_measured_sha": {
     "paired_support": {
       "command": "python -B -X utf8 task/R007/support/test_paired.py",
       "exit_code": 0,
