@@ -1,197 +1,216 @@
-# R006 · OmniDocBench-ROCm 官方评分与五页恢复 · 最终提交
+# R006 · OmniDocBench-ROCm 官方评分与五页恢复 · 第 2 次送审
 
-状态 COMPLETE
+状态 PARTIAL
 
-S0 本机官方评分器已真实通过；S1 分组完成；在用户追加授权下第三轮五页独立达到 5/5；`full-01` 的 recorder 故障证据保留；用户选择“全新全量”后 `full-02` 完成 **1,651 页、0 失败**并封存。P0R 导出、独立官方评分、自然空页封存后 GT 证明和 `baseline_gate` 全部通过。S6 已保存全部固定表格臂的首次输出并完成 V0 官方全量评分；S7 在 Adapt 反馈下未找到合格修改，V*=V0 以 0 次修改锁定为失败诊断候选并按规定复用 V0 官方收据。Z/H/L 的表格裁判、三项研究指标与按来源组 bootstrap 均由独立指标裁判复核 PASS。结论是否证性的：表格策略在真实集上没有产生修复，P2/A 在 H 上造成 6 格损害，ZG-bind 不可估计、sim2real 未测，Adaptation Cost 为 0/3 次修改且无合格版本；这些限制已完整披露。状态 COMPLETE 表示按计划交付了证据，不表示研究假设成立。未合并 PR，未修改 P0 默认策略；正式采集结束后模型保持关闭。
+第 2 次送审，取代 head `4ea6125939d3ce88ddaee904b89665130731afc0`（原审 REVISE）。本轮只做离线收尾：不重跑模型、不重开官方评分、不改策略或数据。审计代码与测试先独立提交为 `ee1a91421b54aa728e3cca9456191434473817dc`，随后只改 `reports/r006/`；原采集/裁判/评分版本仍为历史原值，不混作本次实测。
 
 ## 1. 版本与范围
 
-| 项 | 实测记录 |
+| 项 | 本次核实 |
 |---|---|
-| 父任务、上次审阅和允许范围 | R006 v4；父实验 R005 head `782355758240ae564aa5c598d232747e8d58809c`（PR #7，Draft）；R005 二审 measured `5471e7aa4805657866fdfebf0ca687ab5f055607`，冻结规则 `839e17da9db950cc8fc4dc29cc05fad43c23ee10`。R004 入口未调用，R005 历史最终集未用作 R006 真实结果。追加授权依次来自用户消息：“授权再进行一次完整五页验收轮次, 若达到 5/5，再批准冻结配置执行 1,651 页全量及后续评分、策略对照”；“2.全新全量”；“选择方案 1。一次性授权第 1–4 步，但严格限定在现有 full-02 预算内，不授权额外全量或重复运行，并更新报告”。 |
+| 任务 / 父任务 / 原受审 | R006 v4；PR #9；`experiment/r006-xtx` → `docs/r006`；原受审 head `4ea6125939d3ce88ddaee904b89665130731afc0`，原 measured `7e687baa68f38c3fd8063666eb4814b1b07d870a`。 |
 | base_sha | `8609dc19ffd8616f084c127857990f4d0de7efc3` |
-| measured_sha | `7e687baa68f38c3fd8063666eb4814b1b07d870a` |
-| live 采集代码 | 五页追加轮次与 `full-01` 使用 `f4e78a0`；`full-02` 前 138 页使用 `cbda5eb`，第 138 页离线归因修复后 1,513 个未占用槽位使用 `e016d16` 追加续跑。两者均在 `run.json` 初始/continuation 记录中。S6 表格臂运行在离线代码 `b9f3d86`/`7e687ba` 上，不调用模型、不使用 GT 路由。`7e687ba` 之后只改本报告目录。 |
-| 第一版与本次修改 | `ff7b882`（S0 合成夹具适配）；`7bb394d`、`cae48c7`（自然空终态、raw multimodal CLI、recovery-v2 预注册）；`a38b1b1`（CLI CRLF 帧解析）；`c700333`（PEG 恢复循环继续处理未闭合义务）；`f4e78a0`（追加五页阶段与独立台账命名空间）；`874145d`（recorder 对象去重、schema 失败后停止保护）；`cbda5eb`（全新 `full2` 阶段与槽位命名空间）；`8163387`（重复 crop+prompt 请求的适配器归因修复）；`a287787`（离线归因修复提案）；`57c82b7`（Recorder 重开与追加式续跑）；`e016d16`（显式确认的修复应用工具）；`b9f3d86`（合并离线表格臂与 S6 运行器）；`7e687ba`（评测端 HTML 表格裁判与来源组 bootstrap）。 |
-| 授权与冻结边界 | 原 v4 两轮五页失败；用户追加一轮五页并通过 5/5。`full-01` 停止后用户选择全新 1,651 页预算；`full-02` 停止后授权方案 1 的第 1–4 步，并明确不授权额外全量或重复运行。第 138 页使用既有 21 个完整响应做离线归因修复（0 模型调用），不重跑该页；只运行未占用槽位。模型、配置、页面清单、恢复策略与官方评分口径保持冻结；未改 P0 默认策略，未调用 R004 入口，未合并 PR。 |
-| 环境与模型 | 原生 Windows `Windows-10-10.0.26300-SP0`，AMD Radeon RX 7900 XTX，HIP 设备 `ROCm0`，驱动 `32.0.32029.2010`；Python 3.11.18，PaddleOCR/PaddleX 3.8.0，PaddlePaddle 3.2.1（CPU），Pillow 12.1.0，numpy 2.3.5，opencv 4.10.0，openai 3.76.1。llama.cpp b9884 `llama-server.exe` SHA-256 `26a27d7516cb0405e402f9c71efecc168c93635be54ddccf4eac3267b9677f28`；`llama-mtmd-cli.exe` SHA-256 `5f861aeb8ad41fb238c1c0501aa2ce0422c879ab1a60a3cf4a6ad0e9808f96b6`。服务：`-ngl 99 --device ROCm0 --ctx-size 16384 --parallel 1 --log-verbosity 4`，仅回环 8118。模型指纹 `5d57c9d28ca4ae761e07ca09a3e42c92f7fb65393b584aef5469226f90ad4ff9`；配置指纹 `3517112cad908748b1e6f2115bb86262af42c542c1291013df8cba171ca079d6`。 |
-| 数据与协议 | OmniDocBench v1.6_full，GT SHA-256 `a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496`，私有清单 1,651 页；batch 1、并发 1；布局在 CPU，方向分类、unwarping、图表和印章关闭，布局检测与 deform 开启。S0 使用独立 WSL2/Ubuntu 24.04 评分环境；实机推理与评分没有并发。 |
+| 原 measured_sha | `7e687baa68f38c3fd8063666eb4814b1b07d870a`（原采集、表格裁判与 bootstrap；保留） |
+| 本次审计 measured_sha | `ee1a91421b54aa728e3cca9456191434473817dc`（仅新增 `scripts/r006/closeout.py` 与 `tests/test_r006_closeout.py`；之后只改报告目录） |
+| 原采集代码 | 五页追加轮与 `full-01` 起于 `f4e78a0`；`full-02` 前 138 页起于 `cbda5eb`，第 138 页离线归因修复后 1,513 个未占槽位在 `e016d16` 续跑；两者均写入 `run.json`。 |
+| 本次授权与边界 | 用户本次派工明确允许离线核对、补审计代码、更新原 PR #9 并回读；不授权重跑 R006、不授权额外全量/重复全量、不授权调参、不合并、不在本 PR 推进 R008。 |
+| 审计范围 | 只读私有台账、五页与全量 trace、封存 P0R、官方评分卡、九臂首轮表格输出、GT 聚合。仅输出聚合、哈希和结构摘要；无原件外传。审计没有模型调用，也没有评分器调用。 |
+| 平台与数据 | 原推理为 Windows + RX 7900 XTX，PaddleOCR/PaddleX 3.8.0、llama.cpp b9884；评分在 WSL2 Ubuntu 24.04.3 LTS、Python 3.11.18。OmniDocBench v1.6_full，GT SHA-256 `a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496`，1,651 页。 |
+| 状态 | **PARTIAL**。工程里程碑（S0–S4，限定接受）证据已核实；S5 未完成，S6/S7 只是冻结输出的负结果观察，且 Z 隔离不能认证。没有代签 ACCEPT。 |
 
 ## 2. 上轮意见处理
 
-| 来源 | 前一轮问题 | 本次修改与验证 | 实测与剩余风险 |
+### P0-1 台账、五页终态、P0R 恒等回放与额外调用
+
+**先对账，不按旧算术改数。** 持久台账 `events.jsonl` 有 1,849 个唯一 claim，`slots/` 1,849 个文件，`results/` 1,848 个文件；逐阶段份额为 `3 + 5 + 5 + 5 + 180 + 1,651 = 1,849`。原报告 `1,854` 是报告算术错误，**没有**未解释的第 5 组占用页、孤立调用或额外全量；修订值为 **1,849**，不是把实耗强行凑成旧值。授权上限仍为 `1,664 + 5 + 1,651 = 3,320`；`full-01` 的 1,471 个未启动槽位永久保持未启动，不得结转。
+
+| 阶段 | claim 槽位 | result | trace | 最终终态（ok/自然空/error） | 首遍 HTTP | SDK attempt>1 | 恢复 HTTP | CLI compat | 总生成调用 | 超首遍额外调用 | request skipped |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 合成预热 | 3 | 3 | 3 | 3/0/0 | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| 五页首验 | 5 | 5 | 5 | 1/0/4 | 31 | 4 | 2 | 2 | 35 | 4 | 12 |
+| 五页同组复验 | 5 | 5 | 5 | 1/2/2 | 31 | 4 | 2 | 2 | 35 | 4 | 12 |
+| 授权追加五页 | 5 | 5 | 5 | 3/2/0 | 31 | 4 | 15 | 2 | 48 | 17 | 13 |
+| 正式 `full-01` | 180 | 179 | 179 | 178/0/1 | 2,001 | 0 | 0 | 0 | 2,001 | 0 | 0 |
+| 正式 `full-02` | 1,651 | 1,651 | 1,651 | 1,649/2/0 | 30,569 | 4 | 15 | 2 | 30,586 | 17 | 13 |
+| **合计** | **1,849** | **1,848** | **1,848** | **1,835/6/7** | **32,666** | **16** | **34** | **8** | **32,708** | **42** | **49** |
+
+计数口径：`request.begin` 事件覆盖首遍及全页/扩裁恢复的 HTTP 请求，不等于全部生成调用；PEG 的 resume HTTP 13×2=26 次与 raw multimodal CLI 8 次不出现在 `request.begin` 中，必须由 trace 的 `resolved`/`extra.recovery` 合并。合计 HTTP 32,700 次（含 SDK 重试 16 次），CLI 8 次，总生成 32,708 次；超过主请求 42 次 = 全页 4 + 扩裁 4 + PEG resume 26 + CLI 8。`full-01` 有 1 个已 claim、无 trace 的页（180 个 claim，179 个 trace/result；该中断页保留 10 个已开始请求、9 个响应与 1 个未闭合请求，未补发）；`full-02` 最初停在第 138 个已 claim 页（138 claim、137 trace），随后以 0 模型调用的离线归因修复闭合该页，再只续跑 1,513 个未占槽位，最终 1,651 trace、0 失败。历史失败均保留。
+
+**第二轮五页终态修正。** 第二轮不是“1 个恢复非空、0 个空、2 个错误”，而是 **1 ok + 2 natural_empty + 2 error = 5**。当时两个自然空页尚无独立封存后证明，记为 `natural_empty / independent proof not issued`，不能作为严格空通过，也不能借用第三轮证明。第三轮才正式达到 5/5，并有 2 个独立空页证明（proof SHA-256 `f5bd7252…467cdc`）。第三轮与 `full-02` 的五页再次闭合如下；第三轮追加调用 17 次（全页 1 + 扩裁 1 + PEG CLI 2 + PEG resume 13 HTTP），`full-02` 的 5 个回退页同样是 17 次。
+
+| 轮次 | 五页结果（均按匿名 case） | 第二/第三轮关键恢复证据 | 独立空证明 |
 |---|---|---|---|
-| 前一份自报 BLOCKED | 五页首验 1/5、复验 3/5，S2 未通过 | 用户追加授权一轮；`five-extra` 使用独立命名空间，计划 SHA `d0c5d53b…775b2` | 退出码 0，5 页、0 失败；trial receipt `77e09b7e…cf8683d`，`verified_empty=2`、`recovered=3`、`checked=5` |
-| 用户条件授权 | 5/5 后批准 1,651 页全量及评分、策略对照 | `full-01` 使用 `f4e78a0` 与计划 `51da6dda…e92e8c1` | 180 个槽位、179 份 trace（178 ok、1 recorder 错误、1 中断无 trace），1,471 未启动；保留为历史 |
-| 用户选择“2.全新全量” | 旧全量因 recorder 故障不完整 | 新增 `full2` 阶段，预注册计划 `b9d540df…a6cb5`、锁 `03d0ee0a…9e25`、run_id `3d6f6a0a…7c38`；`cbda5eb` 启动 | 停在 138 个槽位、137 份 ok trace；第 138 页完成 21 个模型响应和输出但无 trace |
-| 用户选择方案 1 第 1–4 步 | 需在现有 full-02 预算内完成采集并继续评分与策略 | 合并工具至 `e016d16`；应用第 138 页离线修复；`--resume` 只运行 1,513 个未占用页；导出 P0R；官方 P0R/V0 评分复核；独立空页证明；`baseline_gate`；S6 全臂输出与 Z 汇总；S7 Adapt/V*/H/L；表格裁判、bootstrap、三项指标独立复核 | `full-02` 1,651 页、0 失败，`BASELINE_EVIDENCE_CHECKED`；P0R/V0 卡 `REVIEWED`；V*=V0 复用 V0 收据；三项指标为负结果并完整披露限制；无额外全量/无重复运行/无合并 |
-| 本轮研究结果 | 表格策略能否提升真实基线、适应成本与回归率 | 保存 P0/P2/A/B/F/V/F+recheck/V0/D 九臂首遍输出；V0 官方全量；Z/Adapt/H/L 表格裁判与按来源组 bootstrap | Z 上所有臂零修改；H 上 P2/A 修改 2 表、损害 6 格、修复 0；V0/V*=P0R 字节相同；ZG-position Z 88.93%、ZG-table 23.70%；Adapt 0 次修改、79.3 s、无合格版本；RR=0（CI [0,0]） |
-| R005 / R004 继承约束 | R004 实机入口封印、R005 历史结果不作真实成绩 | 未调用 R004 入口、旧台账或 R005 历史最终集；未改 P0 默认策略；未合并 | 保留 |
+| 首验 | `NO_BOX error`、`EMPTY_RESPONSE error`、`PEG_500 error`、`IGNORED_ONLY ok`、`PEG_500 error` | 两个 PEG 的主路径 state 分别 `ok 1 / peg500 1 / aborted 1 / skipped 12`（16 boxes、15 obligations）和 `ok 21 / peg500 1`（86 boxes、22 obligations）；各 1 次 compat CLI 失败（completion）；第一页 13 个义务未响应，第二页 0 个未响应；`IGNORED_ONLY` 0 次模型调用 | 未签发 |
+| 同组复验 | `NO_BOX natural_empty`、`EMPTY_RESPONSE natural_empty`、两个 `PEG_500 error`、`IGNORED_ONLY ok` | 两个 PEG 各 1 次 compat CLI 失败（missing_marker）；第一个 PEG 仍余 13 个未响应义务，第二个 PEG 主路径 21 个 ok 已保留 | 未签发 |
+| 追加五页（接受轮） | 两个 `natural_empty ok`、两个 `PEG_500 ok`、`IGNORED_ONLY ok` | PEG#1：1 compat CLI（1 token，1 个 U+FFFD 替换）+ 13 次 resume HTTP；PEG#2：1 compat CLI（261 tokens，2 个 U+FFFD 替换）+ 21 个 reuse，0 次额外 resume；全页 1 次、扩裁 1 次、页眉 0 次新调用 | 2 页签发；通过 5/5 |
+| `full-02` 回退页 | 同一 5 个 case：2 `natural_empty ok` + 2 `PEG_500 ok` + 1 `IGNORED_ONLY ok` | 与第三轮相同的 16/15 与 86/22 boxes/obligations、相同的 compat+resume、全页/扩裁各 1；全部在 continuation 段，独立空页证明已签发 | 2 页签发 |
 
-## 3. 配对结果
+raw multimodal CLI 语义已单列：它是同模型、同投影器、同图、同 prompt 文本/模板与采样设置的 single-turn 传输；`compat.py` 保存原始 CLI stdout 并校验 prompt token 数，不能改写提示或从多个响应挑优。两次 PEG 的 CLI 成功响应分别含 1/2 个无效 UTF-8 替换字符（U+FFFD），已保留在最终输出并以替换字符计数披露；首轮/复验的原始 stdout 如果无法按固定帧解析，就仍记 error，离线 salvage 结果只作诊断，未替换封存轮次。
 
-S0 只验证本机评分能力，使用自造一页文档，不是真实数据成绩。指标方向：Overall/CDM/TEDS/TEDS-S 越高越好，Text Edit/Reading Order Edit 越低越好。
+**显示名和 771/766。** 表格九臂的内部键 `P0` 实际从封存 P0R 读入并逐字节回放，不是独立原生 P0 重跑；显示名改为 **`P0R 恒等回放`**，旧键保留。全量共 771 个预测表块：研究三指标只看 Z/H/L/Adapt 的 766 个，X 另有 5 个被排除（X 有 5 个 GT 表）；研究范围内 660 个 GT 表中 656 匹配、4 未匹配，额外预测表块为 110。原文“0 额外”仅能表示“相对 P0R 新增额外表块 0”，不能抹掉这 110 个存量额外块。
 
-| S0 臂 | 页数 | Overall ↑ | Text Edit ↓ | Reading Order Edit ↓ | Formula CDM ↑ | Table TEDS ↑ | TEDS-S ↑ |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| A1（正确预测） | 1 | 100.0000 | 0.000000 | 0.000000 | 100.0000 | 100.0000 | 100.0000 |
-| A2（与 A1 逐字节相同） | 1 | 100.0000 | 0.000000 | 0.000000 | 100.0000 | 100.0000 | 100.0000 |
-| B（破坏文字、顺序、公式、表格与结构） | 1 | 41.8415 | 0.256198 | 0.500000 | 26.7000 | 24.4444 | 44.4444 |
+### P0-2 未回答的问题、适应成本与揭盲时序
 
-五页独立验收按轮次保留，不拼轮；第三轮是用户追加授权后的完整一轮，5/5 是唯一接受轮。
+研究状态改为 **PARTIAL**，S5 单列为 **NOT_COMPLETED**：未在 Z 揭盲前生成 120 个新源域 S 来源；看到 Z 后不能补造首次资格，sim2real gap 保持 `N/A`，未用 R005 历史合成值替代。ZG-bind 因 0/766 预测表有表头证据、GT 仅 33/660 有表头证据、语义可判格均为 0，保持不可估计。
 
-| 轮次 | 计划 SHA-256 | 首遍首次成功 | 恢复后非空 | 严格空输出（独立证明） | error | 单轮 5/5 | 退出码 | 封存 index SHA-256 |
-|---|---|---:|---:|---:|---:|---|---:|---|
-| 首验 | `754e1a01…0e70b` | 0 | 1 | 0（未证明） | 4 | 否 | 2 | `2d757642…b1188` |
-| 同组复验 | `cac620b9…de1dee` | 0 | 1 | 0（未证明） | 2 | 否 | 2 | `5ee620e1…25c430` |
-| 用户追加第三轮 | `d0c5d53b…775b2` | 0 | 3 | 2（`empty_proof` `f5bd7252…467cdc`） | 0 | 是 | 0 | `a28a719d…9b2` |
+| 成本项 | X 五页工程反馈 | 表格 Adapt | 可核合计 / 说明 |
+|---|---:|---:|---|
+| 页面槽位 | 15（3 轮 × 5） | 47 页 / 34 来源组（38 有表页，52 表） | X 不多占正式 1,651 槽位；Adapt 未超 40 组 |
+| 可执行策略/传输修改 | **4**：自然空处理、PEG raw multimodal CLI、CRLF 帧解析、PEG 全义务续办 | **0** | 4 + 0 = **4**；X 期间纯记录器修复 0 |
+| 墙钟 | 首验失败结束到接受轮结束 **1,803.852 s**；3 轮进程墙钟 126.679 s；其中等待用户授权未仪器化 | 记录窗口 79.298 s；从最早可见 Z 输出到 V* 锁 **775.981 s** | 均未超适用窗口；token/人工/CPU 秒未仪器化，保持 null |
+| 生成调用 | 3 轮总 118（额外 25 = 4+4+17） | 表格臂模型调用 0 | X 的 4 次修改不是表格策略修改 |
+| 表格输出改动 | 0 | 0（V*=V0） | 冻结九臂输出在 Z-01 前已锁定 |
 
-`full-02` 完成与官方基线：
+X 的 4 个可执行变化来自 3 个提交：`7bb394d` 含自然空终态/0 字节接受与 PEG raw multimodal CLI 两个独立行为；`a38b1b1` 修 CLI stdout CRLF 帧；`c700333` 在单区域 PEG 失败后继续处理剩余义务。`cae48c7` 只更新预注册记录，不另计一次可执行变化。`full-01`/`full-02` 事故后的记录器/适配器修复（`874145d`、`8163387`）发生在 X 之后，不是 X 反馈修改，也不冒充表格策略修改。单次修改对应一个实际实现行为，不以 Git 提交数替代。
 
-| 项目 | 实测 |
+**可核查 UTC 时序。** 以下为文件/运行记录的时间；文件可见不等于已读，但本轮没有访问日志可以证明未读。
+
+| UTC（2026-12-31） | 事件 |
 |---|---|
-| 计划 / lock / run_id | 计划 `b9d540df63f49266a7a251f631df15297f3c8e8ee97d4aa95d2155bfaeda6cb5`；full lock `03d0ee0acc81392a83b24ff8c63a2ab6b1405942b873127bda027a49ba9f9e25`；run_id `3d6f6a0a36776c1224914cec352f86e53e726936c8d9b96dda51196216e77c38` |
-| 完成 | **1,651 页全部完成，0 失败，status `recorded`**；复用 138 页 + 续跑 1,513 页；terminal `ok` 1,649、`natural_empty` 2；OK 1,646、IGNORED_ONLY 1、PEG_500 2、NO_BOX 1、EMPTY_RESPONSE 1；fallback 5；未启动 0 |
-| 时间与显存描述 | 原始启动 `2026-12-31T04:56:28.939871+00:00`；continuation 启动 `2026-12-31T08:29:59.480537+00:00`、完成 `2026-12-31T11:33:25.198595+00:00`；continuation 墙钟 10,988.45 s；全量逐页 `ms+recovery_ms` P50 5.224 s、P95 17.624 s、均值 6.77 s、最大 63.797 s；continuation 显存峰值 8,091.96 MiB、空闲中位 1,441.45 MiB、采样间隔 100.34 ms、最大空档 124.03 ms、warning `variable_idle` |
-| 封存摘要 | index `64f9eb2d5ae396e663e921661667b5fef4de090cb529d4522e4d22f8372a2e5c`；manifest `da9310102fe7b764b758abc6eba9e034ea27a1c03466ec66076f97a75f86fe1e`；seal `309ce8519fbbc187d4cfc9cafd04251981450f1c2b52a4a575dc6f29e58267c8`；run.json `acbbe92e92e8a3739bd8b56a6faa9a309d760840edc89486537aab78a0211c2c`；事件 82,634 条 / 68,626,746 字节；对象 175,489 个 / 8,540,990,449 字节 |
-| 第 138 页离线修复 | 原停止 138 槽位/137 trace，incident `238e8cec…4cc9`；提案 receipt `5ace34bd…67bc`、修复 trace `eaed1163…f630f`、apply receipt `df2678…7da8`；0 模型调用，原始事件/对象/`P0.md`/`result.json` 未改写；修复后 21/21 区域 ok |
-| P0R 导出 | 1,651 文件；`pages=1651, ok=1646, fallback=5, empty=2`；predictions SHA `5916b9a0801044dc0c9b714b4efade1796eed77f4ebe2134c1a4213ee3cf2d87`；stats `7cffc7c452e2e45d854359c7be313e67b27a4f69878308023246908adbe10c10`；rows `75f3c9c3d24dec7e0f7e23d2b22d53cd5f9482bc20f1d1f4a287a2c8c5a93831` |
-| 空页与基线 gate | 独立裁判在封存后核对 2 个 `natural_empty` 页的官方 GT，四类可评计数均 0；proof SHA `60c24c7bd133bfe2c0dca468a2a47d8ac9dc677944b0a644ae3bfaa03e4ee330`；`baseline_gate` file SHA `e07ff438d081bdcc3b17f790c35162284c88ac2cb46d40c914ea38ca6c80adae`，状态 `BASELINE_EVIDENCE_CHECKED`：unchanged_native 1,646、recovered_nonempty 3、verified_empty 2 |
+| 04:56:28.940 | `full-02` 开始；此前输入与指纹已固定（`fingerprint.json`） |
+| 11:33:29.275 | `full-02` 运行结束；1,651 页封存 |
+| 11:36:33.100 → 11:52:13.674 | P0R 官方评分独立运行，退出 0；P0R 卡变为 REVIEWED（文件时间 11:55:00.677） |
+| 12:09:41.902 | 九臂首轮输出锁（P0/P2/A/B/F/V/F+recheck/V0/D） |
+| 12:10:18.597 → 12:26:05.863 | V0 独立官方评分运行（在 Z-01 之后仍在跑） |
+| **12:16:06.763** | **Z-01 第一次产生可见 Z 汇总/日志** |
+| 12:27:00.218 | V0 卡 REVIEWED（在 Z-01 之后） |
+| 12:27:30.002 / 12:27:39.702 | Z-02 / Z-03 汇总；两者逐字节相同 |
+| 12:27:43.445 | 原报告记录的 Z lock 与 `adapt_feedback_start_utc` |
+| 12:28:04.453 | Adapt 汇总 |
+| 12:29:02.744 | V* 锁定为 V0（0 修改、复用 V0 卡） |
+| 12:29:28.182 | H/L 首次汇总 |
+| 12:30:29.902 / 12:38:46.553 | 三指标汇总 / 独立指标裁判报告 |
 
-官方全量评分（P0R 与 V0 均由独立裁判复核为 `REVIEWED`；V*=V0 在核对预测/统计/配置哈希后显式复用 V0 收据）：
+**隔离降级（必须披露）。** Z-01 在正式 Z-03 锁前 11 分 33 秒已生成可见 Z 指标，故不能把 `12:27:43` 当作首次 Z 可见时间；从首次可见 Z 到 V* 锁为 775.981 s（仍小于 120 分钟）。Z-01 的评审输出还把所有九臂（包括 P0R 恒等回放）标为 `changed_vs_P0R=1`、`changed_cell_instances=72`，而 Z-02/Z-03 将同一错误归因修正为 0；Z-02 与 Z-03 的 summary SHA-256 均为 `6d8bedf8…9e71c`，Z-01 为 `e2ede1f2…be96`，九臂核心 ZG 数值未变。即：Z-01 输出可见，且裁判在 Z-01 后被修改过。冻结九臂输出锁早于 Z-01，未观察到 Z 后改策略或改表输出；但没有读访问审计，无法证明未读 Z-01，且 V0 官方卡在 Z-01 后才出现，因此 **不能认证协议隔离**。S6/S7 结论降为冻结输出上的负向观察，不能作为干净的首次迁移/适应证据。H/L 在 V* 锁后才汇总；未用 H/L 改表策略。
 
-| 版本 | Overall ↑ | Text Edit ↓ | Reading Order Edit ↓ | Formula CDM ↑ | Table TEDS ↑ | TEDS-S ↑ | 预测/统计 SHA-256 |
-|---|---:|---:|---:|---:|---:|---:|---|
-| P0R | 96.744106 | 0.034942 | 0.117731 | 97.017091 | 96.709430 | 98.435676 | 预测 `5916b9a0…cf2d87`；统计 `7cffc7c4…0abbe10c10`；卡 `2be27931…55b260` |
-| V0 | 96.744106 | 0.034942 | 0.117731 | 97.017091 | 96.709430 | 98.435676 | 预测/统计与 P0R 相同；卡 `4dc93492…cd62c7` |
-| V*（=V0 失败诊断候选，0 次修改） | 96.744106 | 0.034942 | 0.117731 | 97.017091 | 96.709430 | 98.435676 | 复用 V0 卡；预测 `5916b9a0…cf2d87`；0 修改 |
+### P0-3 表格规则为何没有生效：逐级计数、上限与实现核验
 
-Overall 按公式复算：((1 − 0.03494202259695728) × 100 + 96.70943045193734 + 97.01709121959196) / 3 = 96.7441064706112；本机 P0R/V0 均为 reported 且复算一致。V0 的 `metric_result` 与 `stage_execution` 文件与 P0R 逐字节相同，`run_summary` 仅 `save_name` 元数据不同；两张卡的输入六项内部摘要完全相同。官方三版全量六项可核：P0R、V0 有独立 REVIEWED 卡，V* 满足零修改、同策略/配置/预测摘要条件并复用 V0 卡。
+**输入/识别。** 研究范围内 660 张 GT 表（全体 665 张，X 的 5 张单列）：656 个按冻结 P0R 多边形一对一匹配、4 个漏配（87 个 GT 格）；研究范围 766 个 P0R 预测表块（全体 771 个，X 的 5 个不进入三指标裁判），其中 110 个额外预测块（Z 4、H 94、L 10、Adapt 2）。全部 771 个预测表块都有可用裁图、原始响应、可解析 OTSL 并完成导出：九臂表记录无 skipped，P0 输入均可解析，P0 恒等回放输出 SHA 与封存 P0R 一致。656 个匹配表的有效输入链完整；4 个漏配 GT 表无可修上限，单列在分母外。
 
-S6 表格策略臂首遍结果（不按效果选初版；全部输出在官方评分前锁定）：
+**宽松与收紧的可修上限（仅裁判，不用于选策略）。** 在匹配表的 43,568 个 GT 格中，P0R 原正确 36,049；其余 7,519 个错误格（4 个漏配表另有 87 格，全体合计 7,606）。按整格规范化字符串计数，先做宽松多集配对 `Σ_v min(count_pred(v), count_gt(v)) − 原正确格`，再依次施加同跨度签名、同固定行与跨度签名；均保留整格字符串，不把人为拆并计为可修。
 
-| 臂 | Z 修改/修复/损害 | H 修改/修复/损害 | Adapt/L | 说明 |
-|---|---|---|---|---|
-| P0/P0R | 0/0/0 | 0/0/0 | 0/0/0 | P0 与封存 P0R 逐字节一致 |
-| P2 | 0/0/0 | 2 表 / 0 / 6 格 | 0/0/0 | H 上 2 表被修改、644 个真值格实例受影响区域；delta −0.028104 pp，RR 0.000349，critical harm 2；未选为 V* |
-| A | 0/0/0 | 2 表 / 0 / 6 格 | 0/0/0 | 与 P2 输出相同 |
-| B | 0/0/0 | 0/0/0 | 0/0/0 | 拒绝全部 P2 提案 |
-| F | 0/0/0 | 0/0/0 | 0/0/0 | 同上 |
-| V | 0/0/0 | 0/0/0 | 0/0/0 | 同上 |
-| F+recheck | 0/0/0 | 0/0/0 | 0/0/0 | 同上 |
-| V0 | 0/0/0 | 0/0/0 | 0/0/0 | 与 P0R 逐字节相同；官方全量卡 REVIEWED |
-| D | 0/0/0 | 0/0/0 | 0/0/0 | 独立交换提案未产生可采纳输出 |
-
-真实表格裁判（评测端自建模块，独立指标裁判复核）：660 个 Z/H/L/Adapt GT 表中 656 个按冻结 P0R 检测框 polygon IoU 匹配；4 个 GT 表未匹配；110 个额外预测表块；全部 660 个 GT HTML 可解析；预测 HTML 中 0/766 个表有 th/thead/scope/headers 证据，GT 中 33/660 有表头证据。
-
-| 切片 | GT 表 | 可建网格格数 | P0R/V0 位置内容正确 | ZG-position | 完全正确表 | ZG-table | ZG-bind | V0−P0R 修复/损害 |
+| 切片 | GT 表 / 匹配 | 匹配 GT 格 | 原正确 | 宽松整串上界 | 同跨度上界 | 同行同跨度上界 | 原全对 / 宽松全对上限 / 同跨度 / 同行同跨度 |
 |---|---:|---:|---:|---:|---:|---:|---|---|
-| Z | 173 | 11,179 | 9,942 | 0.8893460954 | 41 | 0.2369942197 | 不可估计（语义可判格 0） | 0/0 |
-| H | 282 | 21,349 | 17,171 | 0.8042999672 | 65 | 0.2304964539 | 不可估计（0） | 0/0 |
-| L | 153 | 7,725 | 6,258 | 0.8100970874 | 62 | 0.4052287582 | 不可估计（0） | 0/0 |
-| Adapt | 52 | 3,402 | 2,678 | 0.7871840094 | 11 | 0.2115384615 | 不可估计（0） | 0/0 |
+| Z | 173 / 172 | 11,107 | 9,942 | 128 | 98 | 0 | 41 / 41 / 41 / 41 |
+| H | 282 / 279 | 21,334 | 17,171 | 1,679 | 1,610 | 30 | 65 / 67 / 65 / 65 |
+| L | 153 / 153 | 7,725 | 6,258 | 288 | 248 | 25 | 62 / 62 / 62 / 62 |
+| Adapt | 52 / 52 | 3,402 | 2,678 | 170 | 160 | 0 | 11 / 11 / 11 / 11 |
+| **合计** | **660 / 656** | **43,568** | **36,049** | **2,265** | **2,116** | **55** | **179 / 181 / 179 / 179** |
 
-三项研究指标（均独立复核）：
+整串计数中，缺串格实例 5,254、多串格实例 5,385（不是字符编辑距离）；宽松额外 2,265 = 唯一串额外 1,386 + 重复签名配对 879（重复/歧义不等于可唯一重排）。匹配表的首个失败层级：179 原全对、65 表有额外预测锚点、24 表首个错误为缺失锚点、3 表为跨度错、385 表为纯文本错；另有 4 表漏配。P0R 的 7,519 个已匹配错误格按首个原因分为：纯文本 6,672、跨度 305、缺锚点 542。上表最紧上界仍只有 55 格/0 个新增全对表（H 30、L 25），说明大量错误不是“缺格重排”就能修；这是机会上界，也不是算法成功率。
 
-- **Zero-shot Generalization**：Z 上 V0 与 P0R 逐字节相同，首遍修复增量修复 0、损害 0、delta 0.0000 pp、表级 gain/loss 0；ZG-position 88.9346%、ZG-table 23.6994%（完全正确 41/173）、关键字段 6,660/7,442 正确；ZG-bind **不可估计**（预测表格 0/766 有表头证据，语义可判格 0）；源域 S 未生成，sim2real gap **N/A**，未引用 R005 历史数值。
-- **Adaptation Cost**：查看 Adapt 去标识汇总反馈（34/40 个来源组；Adapt 共 47 页，其中 38 页有 GT 表；52 表、3,402 格）；**策略修改 0/3 次**，适应阶段墙钟 79.298491 s / 120 min。V0 在 Adapt 上 ZG-position 78.7184%、ZG-table 21.1538%（11/52），无修复/损害，不满足“净正确格增量为正”的筛选条件；未找到合格修改版本，锁定 V*=V0（同策略、0 修改、字节相同）作为最后一个可执行候选的**失败诊断**，并复用 V0 官方收据。token 计数、CPU 秒与人时未插桩，记录为 null 并说明原因。
-- **Regression Rate**：Z P0R→V0、H/L 上 P0R→V0、P0R→V*、V0→V* 均因字节相同而为 0 损害、0 修复、0 额外预测表；矩阵只有 CC/WW/UU，无 C→W/U/I 迁移。按来源组 10,000 次 bootstrap（seed 20261231）delta_pp 与 RR 的 95% CI 均为 [0, 0]；Z 原正确 9,942/11,179、104 个来源、无损害来源单侧 95% 上界 0.02839、表级原全对 41/173、表级上界 0.09814；H 原正确 17,171/21,349、139 个来源、上界 0.02132、表级 65/282、上界 0.09503；L 原正确 6,258/7,725、70 个来源、上界 0.04189、表级 62/153、上界 0.14587；Adapt 原正确 2,678/3,402、34 个来源、上界 0.09211、表级 11/52、上界 0.31234（表级 bootstrap 无效样本 2，已记录）。H 上未被选中的 P2/A 参考：RR 0.000349（95% CI [0, 0.000879]），delta −0.028104 pp（CI [−0.070343, 0]），关键格损害 2。
+**候选与拒绝。** P2/A 的 `abstain` 为空/有可执行报告 87 表（其中 153 表有 action 记录，但最终只形成 **2** 个真实变更输出，且都在 H）；这 2 个表进入 B 后全部被拒（2 表都有 width 原因，共 21 个 width 分量；1 表有 cluster 原因，共 21 个 cluster 分量），没有进入 F/V/灰度回查的下游验证。F、V、F+recheck、V0 各有 2 个候选到达 B 检查，但 0 个通过 B、0 次真实图像字形核验、0 改动。D 共处理 771 表：336 为 `unsupported_shape_or_merged`、7 `no_candidates`、54 `too_many_candidates`（每表记录到 121 个即停止生成）、374 `no_candidate_verified`；记录生成候选总计 17,210（其中 54 表超限后的 6,534 个未进入逐候选检查），10,676 个候选被逐项检查，0 个采纳。两张受损 H 表的匿名结构：一张 42 行 × 3 列无边合并，动作含 `width-permuted 2`；另一张 37 行 × 14 列、无跨行/列合并，动作含 `header re-ordered`。两表合计观察到 6 个原正确格变错（含 2 个关键格）、修复 0。
 
-## 4. 本轮验收
+**F/V/灰度回查实现核验。** 实际后端是 `scripts.r006.glyph_backend.TemplateBank`（归一化梯度方向直方图 + 前景密度模板，无网络、无 ML 框架依赖），不是外部神经字形模型；代码文件 SHA-256 `251150be…9c7e6`，`GLYPH_PARAMS` 摘要 `ca3b290f…09d03`，D 参数摘要 `2dbd41fb…aad93`；运行时实际加载 10 个系统字体、71 个字符、4 个字号，共 2,840 个模板（`max_group=3`）。真实图片调用：F/V/F+recheck/V0 为 **0 次**（从未到达该分支）；D 有 22 表、427 个候选进入字形验证，**0 采纳**。没有保存过像素扰动负控结果，本项保持 null；只有已有的合成字符/倒置候选测试和合成回查测试，它们不是真实图片验证（本次审计发生在真实集揭盲之后，故不把事后合成测试冒充事前资格）。因此“F/V/灰度回查在当前冻结真实输入上无效”不能外推为“字形核验或合并表头修复本身无效”；B 后无样本进入验证，下游未真正受测，K=0，也不比较不同改写方案优劣。
 
-- **S0：PASS。** A1/A2 100/0/0/100/100/100，B 41.8415/0.256198/0.5/26.7/24.4444/44.4444；gate `dbd5380a…b68992`；只适配合成夹具，失败原件保留。
-- **S1：完成。** 1,651 页、933 组；X 64 页/4 组，Adapt 47 页/34 组，Z 382、H 739、L 419 页；manifest `fe18c355…60610`，fingerprint `d54c1848…a5aa`。
-- **S2：PASS。** 追加授权的第三轮五页 5/5，两个自然空页有封存后独立证明；receipt `77e09b7e…cf8683d`。
-- **S3：COMPLETE。** `full-02` 1,651 页、0 失败、status `recorded`；138 页复用 + 1,513 页同一 plan/lock/run_id 追加续跑；第 138 页离线归因修复 0 模型调用、原证据未改写；封存 index/manifest/seal/run.json 见上。
-- **S4：PASS。** P0R 导出 1,651 文件；独立官方评分卡 P0R `REVIEWED`；2 个自然空页独立 GT proof；`baseline_gate` `BASELINE_EVIDENCE_CHECKED`。
-- **S5–S7：按计划交付，研究假设被否证。** S6 九臂首次输出已锁定（arms lock `ee49e1ad…7089`，Z summary lock `70f22b00…b8cd`）；V0 官方全量卡 `REVIEWED`；Z/Adapt/H/L 表格裁判、Adapt 失败诊断、V*=V0 复用和 bootstrap 均由独立指标裁判 PASS（1,182 项数值比较、235 项断言、0 不一致，报告 SHA `74e7d559…8fe`）。ZG-bind 不可估计、sim2real N/A、Adapt 0 修改且无合格版本，均已披露。
-- **额度。** 预热 3 + 首验 5 + 复验 5 + 追加五页 5 + full-01 180 + full-02 1,651 = **1,854** 页槽位；授权上限（原 1,664 + 追加五页 5 + 显式全新 full 1,651）为 3,320。`full-02` 1,651 槽位全部完成；`full-01` 1,471 未启动槽位保持历史，未再调用。停止后无额外全量、无重复运行、无云端调用。
-- **测试于 measured_sha `7e687ba`。** 全套 **313** 项通过（5 skipped）、工具子集 42 项通过、表格裁判 5 项通过、bootstrap 2 项通过、support 47 项通过、`paired_metrics.py --test` PASS；实测后只改报告目录。
+### P1 评分、分组、时间与复核信息
 
-## 5. 复现与原始证据摘录
+**官方评分卡与运行凭据。** P0R 与 V0 两张卡均为 REVIEWED，均 page_count=1,651；CDM sample_count=2,352、TEDS sample_count=665；CDM/TEDS 的 timeout_case_count、error_case_count、exception_case_count 均为 0；两张卡均记录 1 次 `quick_match_timeout` 回退（阈值 quick 300 s、page 420 s、TEDS 120 s），没有跳过评分；`metric_result.json` 与 `stage_execution.json` 两臂逐字节相同，`run_summary.json` 仅 `save_name` 不同；六项数值一致。平台 `OmniDocBench-ROCm` commit `1abd8bee5f09e59eb659028649287d2a78a8b9ab`，上游官方评分器 commit `2b161d010d2e3aff77a0edef359ea3a6411d23cd`，bridge SHA `fe81ad75…72374`、metrics SHA `4d220b00…55ba7`；运行环境 WSL2 Ubuntu 24.04.3 LTS、Python 3.11.18、lxml 4.9.1、scipy 1.10.1。P0R 评分进程 11:36:33–11:52:13（exit 0），V0 独立重评分 12:10:18–12:26:05（exit 0）。V* 复用 V0 的依据另列：0 次策略修改，策略/配置/预测/统计与 V0 相同（预测 SHA `5916b9a0…fa3c`，stats SHA `7cffc7c4…0c10`），故显式复用 V0 卡，不虚构独立 V* 评分。
 
-`$J` 为私有裁判目录，`$D` 为本地 OmniDocBench v1.6_full 数据根，`$P` 为既有 R002 Python，`$SERVER/$ROCM/$ASSETS` 为锁定服务、平台仓库和模型目录；`$WSL_REPO` 为 WSL 中挂载的 HeuristicDoc 仓库根，`$WSL_J/$WSL_DATA/$WSL_VENV/$WSL_CENTRAL/$WSL_UPSTREAM` 为 WSL 私有裁判、数据、评分环境和两个只读仓库；私人路径不在公开文本中。
+**字节恒等与第 138 页。** `full-02` 的 1,646 个 identity 页，逐页 `P0.md` 与 `P0R.md` 字节相同（1,646/1,646；聚合摘要 `92dc92b4…f296`）；1,651 个封存 `P0R.md` 与导出的 1,651 个文件逐字节相同。第 138 页的 21 个区域：修复 receipt 的 `raw_results_regions`、`trace.resolved` 键集合、21 个 `response-r*.json`、21 个 repair request 事件完全一致；21 个 request_id 唯一、21 个 response hash 唯一、21 个 `response ok`、0 个未闭合区域、全非空，绑定摘要 `7d32d62d…c19b`；原事件/对象/P0.md/result.json 未被改写。
+
+**分组与单侧上界口径。** 933 个来源在固定 manifest 中各只属于一个切片（0 个跨切片）；按表裁判有行的来源计，Z 104 组、H 139 组、L 70 组、Adapt 34 组。Adapt 的 34 是“有 GT 表的来源组”，不是全部 40 个上限组；其中只有 31 组至少有原正确格可作回归率分母，只有 8 组至少有原全对表。单侧 95% 上界 `1−0.05^(1/n)`：Z 104→0.02839（表级 29→0.09814），H 139→0.02132（30→0.09503），L 70→0.04189（19→0.14587），Adapt 31→0.09211（表级 8→0.31234，因此 0.09211 不能按 34 反推）。这解释了原表推理不一致。零差异 bootstrap 区间 [0,0] 只描述同输出的样本，不证明改写安全。
+
+**分段计时、采样覆盖与峰值。** `full-02` 前 138 页：墙钟 537.558 s（从 run 开始到 incident stop），逐页 `ms+recovery_ms` 和 510.332 s、均值 3.698 s、P50 3.364 s、P95 6.018 s、最大 7.063 s；采样 5,302 点、中位间隔 100.333 ms、最大空档 105.900 ms、名义间隔覆盖约 1.0003（样本抖动）、峰值 4,913.35 MiB、空闲中位 1,422.62 MiB。后 1,513 页：`elapsed_s` 10,988.450 s，从 `continuation_started_utc` 到 `finished_utc` 的墙钟 11,005.718 s，差值 17.268 s；代码在 `elapsed` 计时结束后还要校验 commit、重新指纹模型/配置并写收尾字段（`capture.py` 1001–1019 行），故 17.268 s 不是未记账页面时间。逐页和 10,666.391 s、均值 7.050 s、P50 5.434 s、P95 18.072 s、最大 63.797 s；采样 109,470 点、中位间隔 100.339 ms、最大空档 124.027 ms、名义覆盖约 1.0001、峰值 8,091.87 MiB、空闲中位 1,441.45 MiB（两段均 `variable_idle`）。两段之间没有连续采样，故不把 8,091.87 MiB 宣称为全程连续峰值；它只是两个分段观测峰值的较大者（第一段峰值单独为 4,913.35 MiB）。
+
+**测试与复现命令（无模型、无评分）。** 在干净 audit measured `ee1a914` 上：完整 `python -B -X utf8 -m unittest discover -s tests -p test_*.py` 运行 318 项、跳过 5、其余 **313 通过**（不是“313 项全部通过含跳过”）；support 47 项 OK；新增 closeout 5 项 OK；`paired_metrics.py --test` PASS。原 measured `7e687ba` 的 313 运行/5 跳过历史保留在 `tests_at_original_measured_sha`。PowerShell 与 WSL 命令分开：
 
 ```powershell
-# S0（WSL，独立评分，无模型）
-$T = task/R006/support/rocm_score.py
-python -B "$T" probe --central "$CENTRAL" --upstream "$UPSTREAM" --out "$J/probe-03"
-foreach ($A in 'A1','A2','B') { python -B "$T" run --central "$CENTRAL" --upstream "$UPSTREAM" --arm $A --out "$J/$A-03" }
-python -B "$T" verify --run "$R" --metric "$M" --stage "$ST" --summary "$SU" --review "$J/$A-review.json" --out "$J/$A-card.json"
-python -B "$T" gate --cards "$J/A1-card.json" "$J/A2-card.json" "$J/B-card.json" --out "$J/s0-pass.json"
-# exit 0; gate dbd5380a82d0f8af5aee59dd0d606741cce2ec8cce819219a32da34b14b68992
+# PowerShell：只读离线审计；不调用模型、不运行官方评分
+$J = '<private R006 judge dir>'
+$GT = '<private OmniDocBench.json>'
+$P0R = '<private sealed P0R dir>'
+$P = '<Python 3.11+ with repo dependencies>'
+& $P -X utf8 -B -m scripts.r006.closeout --judge-root $J --gt $GT --p0r-dir $P0R --out "$J/closeout-audit.json"
+if ($LASTEXITCODE -ne 0) { throw 'audit failed' }
+& $P -B -X utf8 -m unittest tests.test_r006_closeout
+if ($LASTEXITCODE -ne 0) { throw 'closeout tests failed' }
+& $P -B -X utf8 -m unittest discover -s task/R006/support -p test_*.py
+if ($LASTEXITCODE -ne 0) { throw 'support tests failed' }
+& $P -B -X utf8 task/R006/support/paired_metrics.py --test
+if ($LASTEXITCODE -ne 0) { throw 'paired metrics check failed' }
+```
 
-# 五页追加轮与 full-02 采集/续跑、离线修复与续跑（命令以 $PLAN/$LOCK/$RUN_ID/$UID 等占位）
-$P -B -X utf8 -m scripts.r006.capture --stage five-extra --plan "$J/five-extra-plan.json" --lock d0c5d53b1e15653c253bee221839335445edc95d6211bc73a772f1a68f8775b2 --out "$J/five-03" ...
-$P -B -X utf8 -m scripts.r006.repair_page --evidence "$J/full-02" --plan "$J/full-02-plan.json" --ledger "$J/ledger" --uid "$PRIVATE_UID" --stage full2 --out "$J/full-02-repair-proposal-01"
-$P -B -X utf8 -m scripts.r006.apply_repair --evidence "$J/full-02" --plan "$J/full-02-plan.json" --ledger "$J/ledger" --uid "$PRIVATE_UID" --stage full2 --proposal "$J/full-02-repair-proposal-01" --proposal-sha 5ace34bd8bda48b89ad9f4733f3764add25a7c3657e383bb837d536d412267bc --confirm APPLY_OFFLINE_ATTRIBUTION_REPAIR
-$P -B -X utf8 -m scripts.r006.capture --stage full2 --resume --plan "$J/full-02-plan.json" --lock b9d540df63f49266a7a251f631df15297f3c8e8ee97d4aa95d2155bfaeda6cb5 --out "$J/full-02" ...
-# exit 0; pages=1651 failures=0; index 64f9eb2d5ae396e663e921661667b5fef4de090cb529d4522e4d22f8372a2e5c
-
-# P0R 导出、官方 P0R/V0 评分、独立空页 proof 与 baseline gate
-$P -B -X utf8 -m scripts.r006.export --evidence "$J/full-02" --manifest "$J/plan/private.json" --sealed "$J/sealed-full2/P0R" --stats "$J/full2-P0R-stats.json" --out "$J/full2-P0R-export.json"
+```bash
+# WSL Bash：只读核对原 S0 证据，不重新运行评分或模型
 cd "$WSL_REPO"
 export PATH="$WSL_VENV/bin:$PATH"
 export OMNIDOCBENCH_ROCM_DATA="$WSL_DATA"
-python -B task/R006/support/rocm_score.py run --central "$WSL_CENTRAL" --upstream "$WSL_UPSTREAM" --arm P0R --gt "$WSL_DATA/full2/OmniDocBench.json" --pred "$WSL_J/r006_full2_P0R_pred" --stats "$WSL_J/r006_full2_P0R_stats.json" --gate "$WSL_J/s0-pass.json" --lock dbd5380a82d0f8af5aee59dd0d606741cce2ec8cce819219a32da34b14b68992 --out "$WSL_J/r006-full2-P0R-score-02"
-python -B task/R006/support/rocm_score.py run --central "$WSL_CENTRAL" --upstream "$WSL_UPSTREAM" --arm V0 --gt "$WSL_DATA/full2/OmniDocBench.json" --pred "$WSL_J/r006_full2_V0_pred" --stats "$WSL_J/r006_full2_V0_stats.json" --gate "$WSL_J/s0-pass.json" --lock dbd5380a82d0f8af5aee59dd0d606741cce2ec8cce819219a32da34b14b68992 --out "$WSL_J/r006-full2-V0-score-01"
-python -B task/R006/support/rocm_score.py verify --run <RUN> --metric <METRIC> --stage <STAGE> --summary <SUMMARY> --review <REVIEW> --out <CARD>
-$P -B -X utf8 task/R006/support/baseline_gate.py --lockfile "$J/full-02-lock.json" --lock 03d0ee0acc81392a83b24ff8c63a2ab6b1405942b873127bda027a49ba9f9e25 --manifest "$J/plan/private.json" --trial "$J/five-03-trial-receipt.json" --trial-plan "$J/five-extra-plan.json" --root "$J/full-02" --seal 64f9eb2d5ae396e663e921661667b5fef4de090cb529d4522e4d22f8372a2e5c --card "$J/full2-P0R-card.json" --card-lock 2be2793125946becf11149400f5895f005f6262b0e011bfd156e335de555b260 --empty-proof "$J/empty-proof-full2/proof.json" --empty-lock 60c24c7bd133bfe2c0dca468a2a47d8ac9dc677944b0a644ae3bfaa03e4ee330 --out "$J/full2-baseline-gate.json"
-# exit 0; BASELINE_EVIDENCE_CHECKED
-
-# S6/S7：九臂离线首遍（无模型/无 GT）、V0 官方评分与表格裁判
-$P -B -X utf8 -m scripts.r006.offline_tables --evidence "$J/full-02" --plan "$J/full-02-plan.json" --out "$J/full2-offline-arms-01"
-$P -B -X utf8 -m scripts.r006.table_judge --evidence "$J/full-02" --gt "$D/OmniDocBench.json" --plan "$J/full-02-plan.json" --manifest "$J/plan/private.json" --p0r "$J/sealed-full2/P0R" --arms-root "$J/full2-offline-arms-01/arms" --splits Z --out "$J/full2-table-judge-Z-03"
-# Adapt 只开去标识汇总；锁 V*=V0 后 H/L 一次性解盲
-$P -B -X utf8 -m scripts.r006.table_judge --evidence "$J/full-02" --gt "$D/OmniDocBench.json" --plan "$J/full-02-plan.json" --manifest "$J/plan/private.json" --p0r "$J/sealed-full2/P0R" --arms-root "$J/full2-offline-arms-01/arms" --splits Adapt --out "$J/full2-table-judge-Adapt-01"
-$P -B -X utf8 -m scripts.r006.table_judge --evidence "$J/full-02" --gt "$D/OmniDocBench.json" --plan "$J/full-02-plan.json" --manifest "$J/plan/private.json" --p0r "$J/sealed-full2/P0R" --arms-root "$J/full2-offline-arms-01/arms" --splits H,L --out "$J/full2-table-judge-HL-01"
-$P -B -X utf8 -m scripts.r006.paired_ci "$J/full2-table-judge-Z-03/aligned-V0-Z.jsonl" --resamples 10000 --seed 20261231
-
-# 干净 measured_sha 7e687ba 上的测试
-$P -B -X utf8 -m unittest tests.test_r006 tests.test_r006_adapters tests.test_r006_repair_page tests.test_r006_resume tests.test_r006_apply_repair tests.test_r003_trace_resume   # 42 OK
-$P -B -X utf8 -m unittest tests.test_r006_table_judge   # 5 OK
-$P -B -X utf8 -m unittest tests.test_r006_paired_ci   # 2 OK
-$P -B -X utf8 -m unittest discover -s tests -p 'test_*.py'   # 313 OK (skipped=5)
-$P -B -X utf8 -m unittest discover -s task/R006/support -p 'test_*.py'   # 47 OK
-$P -B -X utf8 task/R006/support/paired_metrics.py --test   # PASS
+$P -B task/R006/support/rocm_score.py verify --run "$RUN" --metric "$METRIC" --stage "$STAGE" --summary "$SUMMARY" --review "$REVIEW" --out "$CARD"
+$P -B task/R006/support/paired_metrics.py --test
 ```
 
 脱敏输出摘录：
 
 ```text
-S0 gate: dbd5380a82d0f8af5aee59dd0d606741cce2ec8cce819219a32da34b14b68992; recheck identical
-full-02: status=recorded pages=1651 failures=0 reused=138 continuation_pages=1513 elapsed_s=10988.45
-full-02 outcomes: terminal_ok=1649 natural_empty=2; cases OK=1646 IGNORED_ONLY=1 PEG_500=2 NO_BOX=1 EMPTY_RESPONSE=1
-full-02 hashes: index=64f9eb2d5ae396e663e921661667b5fef4de090cb529d4522e4d22f8372a2e5c manifest=da931010... seal=309ce851... run=acbbe92e...
-P0R export: pages=1651 ok=1646 fallback=5 empty=2 predictions_sha256=5916b9a0...
-empty proof: sha256=60c24c7bd133bfe2c0dca468a2a47d8ac9dc677944b0a644ae3bfaa03e4ee330; verified_empty=2
-baseline_gate: sha256=e07ff438... status=BASELINE_EVIDENCE_CHECKED unchanged_native=1646 recovered_nonempty=3 verified_empty=2
-official P0R: card REVIEWED 2be27931...; Overall=96.7441064706112 TextEdit=0.03494202259695728 OrderEdit=0.11773143318434781 CDM=97.01709121959196 TEDS=96.70943045193734 TEDS-S=98.4356758543973
-official V0: card REVIEWED 4dc93492...; six metrics identical; predictions/stats identical to P0R; V*=V0 reuse true; modifications=0
-S6: outputs lock=ee49e1ad...; Z summary=6d8bedf8...; 771 predicted table blocks; 660 GT tables in Z/H/L/Adapt; matched 656; 4 unmatched; 110 extra predicted tables
-S6 ZG: Z position=0.8893460953573665 (9942/11179) table=0.23699421965317918 (41/173) bind=null; H position=0.804299967211579 table=0.23049645390070922; L position=0.8100970873786407 table=0.40522875816993464; Adapt position=0.7871840094062317 table=0.21153846153846154
-S6 arms: Z/Adapt all arms changed=0; H P2/A changed=2 repair=0 harm=6 critical_harm=2 delta_pp=-0.02810436086 RR=0.00034942636; all other arms changed=0
-S7: Adapt pages=47 (38 with GT tables) groups=34 tables=52 cells=3402; modifications=0/3; wall=79.298491s/120min; V0 screen fail; V*=V0 failure-diagnostic locked; adapt_lock=78907e10...; reuse V0 card explicitly
-RR: Z/H/L V0/V* vs P0R all harm=0 repair=0 RR=0; bootstrap 10000/seed=20261231 delta_pp CI=[0,0], RR CI=[0,0]; source upper Z=0.02839 H=0.02132 L=0.04189 Adapt=0.09211
-metrics judge: PASS; assertions=235; value_comparisons=1182; mismatches=0; report_sha256=74e7d55934d241dbff97e03bc785970c79cd77665ee5aba081bf1866832a38fe
+ledger: claims=1849 results=1848 traces=1848; claims_by_prefix warmup=3 five=5 retry=5 five-extra=5 full=180 full2=1651
+requests: total_http=32700 cli_compat=8 total_generation=32708 extra=42 retry_attempts_gt1=16 skipped=49
+five retry: final ok=1 natural_empty=2 error=2; empty proof=not issued
+full2: 1651 pages; first 138 wall=537.558129s; cont elapsed=10988.450091s cont timestamp wall=11005.718058s diff=17.267967s
+identity: 1646/1646 P0==P0R; 1651/1651 sealed P0R == exported; page138: 21 regions, 21 unique request IDs, 21 unique response hashes, 0 unresolved
+Z attempts: Z-01 mtime=12:16:06.762627Z sha=e2ede1f2...be96 changed_cells=72(all arms); Z-02/Z-03 sha=6d8bedf8...9e71c changed_cells=0; core ZG equal
+headroom totals: loose_extra=2265 span_extra=2116 row_span_extra=55; exact/loose/span/row full tables=179/181/179/179
+B rejects=2 tables (width 21 components, clusters 21 components); F/V/F+recheck/V0 glyph real calls=0; D tables=22 candidate_glyph_rejections=427 accepted=0
+official P0R/V0: page_count=1651 cdm_samples=2352 teds_samples=665 timeouts/errors/exceptions=0; six metrics identical; Overall=96.7441064706112
+tests: full=318 skipped=5 passed=313; support=47 OK; closeout=5 OK; paired_metrics=PASS
 ```
+
+审计命令退出码 0；完整套件退出码 0；support 退出码 0；原五页首验/复验/追加轮退出码分别为 2/2/0，`full-01` 1，`full-02` 0。上述命令全部离线，不消耗模型或评分额度。
+
+## 3. 配对结果
+
+S0 的 P0 结果未变（合成夹具，不是真实成绩）：A1/A2 Overall 100/100，B Overall 41.8415、Text Edit 0.256198、Order Edit 0.5、CDM 26.7、TEDS 24.4444、TEDS-S 44.4444；gate `dbd5380a…b68992` 保持。真实五页按轮次不拼轮：首验 1/5（4 error）、复验 1 ok+2 natural_empty（当时未证明）+2 error、追加轮 3 ok+2 natural_empty（独立证明）=5/5；仅追加轮通过。
+
+官方全量三版六项（P0R 与 V0 为各自独立评分，预测与统计相同；V* 复用 V0，不另造数值）：
+
+| 版本 | Overall ↑ | Text Edit ↓ | Order Edit ↓ | CDM ↑ | TEDS ↑ | TEDS-S ↑ | 预测/统计 SHA-256 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| P0R | 96.744106 | 0.034942 | 0.117731 | 97.017091 | 96.709430 | 98.435676 | 预测 `5916b9a0…fa3c`；stats `7cffc7c4…0c10` |
+| V0 | 96.744106 | 0.034942 | 0.117731 | 97.017091 | 96.709430 | 98.435676 | 与 P0R 相同；独立 REVIEWED 卡 `4dc93492…d62c7` |
+| V*（=V0，0 修改失败诊断） | 96.744106 | 0.034942 | 0.117731 | 97.017091 | 96.709430 | 98.435676 | 显式复用 V0 卡；非独立评分 |
+
+Overall 复算 `((1−0.03494202259695728)×100 + 96.70943045193734 + 97.01709121959196)/3 = 96.7441064706112`，与 reported 一致。S6 九臂首轮输出（`P0` 显示为 `P0R 恒等回放`）在 Z、Adapt 全为 0 改动；H 只有 P2/A 两个表发生修改，6 个原正确格变错（含 2 个关键格）、修复 0、相对 P0R 关键格损害 2；其余 B/F/V/F+recheck/V0/D 0 改动；全部九臂 `model_calls=0`。真实表规模：匹配 656/660、额外预测 110、原正确 36,049/43,568、原全对 179/660。D 的 22 表/427 个字形验证候选全部拒绝，0 采纳；F/V 路径无真实字形调用。
+
+三项研究指标只能作负向观察：ZG-position Z=88.9346%、ZG-table=23.6994%、ZG-bind 不可估计；Adapt 0/3 次策略修改、79.298 s，V0 未达门槛，V*=V0，无合格版本；P0R→V0 在 Z/H/L/Adapt 的预测相同，零修复、零损害，Regression Rate 0 的区间 [0,0] 仅描述同输出。由于 Z-01 可见与裁判修改，不能把这些数值称为隔离认证的首次迁移；H/L 上 P2/A 的 6 格损害仍是明确负向反例，不能部署。
+
+## 4. 本轮验收
+
+- **工程里程碑：** S0 PASS；S1 分组锁定并完成；S2 第三轮 5/5（第二轮 2 个自然空有终态、无当时独立证明，已单列）；S3 `full-02` 1,651 页、最终 0 失败、1,646 原生页字节恒等、第 138 页 21 区域唯一绑定；S4 baseline_gate PASS、P0R/V0 REVIEWED、2 个封存后独立空证明。
+- **研究里程碑：** S5 **NOT_COMPLETED**（无事前 120 来源 S）；S6/S7 仅冻结输出的负向观察，Adapt 无合格版本；整体 **PARTIAL**。Z 隔离不认证；没有代签 ACCEPT。
+- **交接四项：** `baseline_trusted=true`（原图清单、P0R、恢复闭合、六项评分与封存 gate 均可核）；`ledger_reconciled=true`（1,849 槽位、1,848 结果、1,848 trace、请求/恢复调用逐阶段闭合）；`lineage_checked=true`（PR #9 的 base/head 与当前分支直系关系已核，无强推或改写）；`pr9_verified=true`（本报告将由 `task/sync_pr_body.py --write` 发布并回读为 VERIFIED）。另单列 `isolation_certified=false`，不冒充隔离背书。
+- **预算：** 实际 1,849 页槽位；总授权上限 3,320；未再消耗任何模型/官方评分额度；未合并、未修改 P0 默认、未启动 R008。
+- **摘要校验：** 本报告只改 `reports/r006/REVIEW.md` 与 `results.json`；原采集 SHA、原 measured、原实测日志及失败原件保留。`results.json` 顶层 `status=PARTIAL`、`measured_sha=ee1a914…7dc`、`base_sha=8609dc19…efc3`。
+
+## 5. 复现与原始证据摘录
+
+所有收尾实验都是离线、只读或仅写私有审计输出；没有调用 PaddleOCR-VL、没有启动模型服务、没有运行官方评分、没有改策略或数据。私有根目录/路径用 `$J`、`$GT`、`$P0R`、`$WSL_REPO` 等占位，不在公开正文给出本机路径。
+
+1. 用干净 worktree 在 `experiment/r006-xtx` 上提交 `ee1a914`（`scripts/r006/closeout.py` 与 `tests/test_r006_closeout.py`），随后在干净树运行本报告第 2 节列出的 audit/tests/support/paired 命令；审计输入均来自原 `full-02` evidence、`sealed-full2/P0R`、`full2-*-card/review/run/artifacts`、`full2-offline-arms-01/table_records.jsonl`、`full2-three-metrics.json` 和 WSL 官方 GT 只读副本。
+2. 台账与请求的复算函数只枚举 `ledger/slots`、`ledger/results`、`ledger/events.jsonl` 和每个 trace 的 `resolved`/`primary`/`recovery` 字段；没有从报告文字反推计数。`events.jsonl` 中的 `request.begin` 与 trace 中的 CLI/resume 收据分开，避免把“请求事件数”当成“模型调用数”。
+3. 表格上限函数只使用官方 GT HTML 与封存 P0R 输出：先按 P0R 表块多边形与原表匹配，再对匹配表计算整串多集、跨度签名、固定行和跨度签名的逐级上界；4 个漏配表与 110 个额外预测块不混入匹配表分母。
+4. 旧官方评分/封存 gate/空页 proof 未重跑；核验的是原凭据（卡、运行记录、stage_execution、artifact 哈希、封存索引），以免用新评分替换旧结果。
+5. 测试证据：`python -B -X utf8 -m unittest discover -s tests -p test_*.py` 在 `ee1a914` 上 318 run、5 skipped、313 passed；`support` 47 OK；`closeout` 5 OK；`paired_metrics.py --test` PASS。原 `7e687ba` 的测量结果仍保存在 `results.json.tests_at_original_measured_sha`。
+
+关键复算式：`Σ min(count_pred(v),count_gt(v)) − 36,049` 的逐切片结果相加为 2,265；再限制相同跨度签名为 2,116，再限制同行同跨度为 55；原全对表 179，宽松上限 181，收紧后仍 179。第 138 页绑定摘要为 `7d32d62d…c19b`，1,646 个 identity 页的 `uid:md_sha256` 聚合摘要为 `92dc92b4…f296`。
 
 ## 6. 失败与反例
 
-**工程失败与恢复（`full-01`/`full-02`）。** `full-01` 因 recorder 重复对象 schema 失败（`$/objects: items not unique`）停止，失败页没有发送模型请求；`874145d` 去重对象并在后续 recorder schema 失败后停止，历史 180 槽位/179 trace 保留。`full-02` 第 138 页因 r12/r18 重复 crop+prompt 归因错误无 trace，已由用户授权用既有 21 个完整响应离线重建归因并补齐台账（0 模型调用，原始事件/对象/P0.md/result.json 未改），随后同一 `full-02` 只用 `--resume` 追加 1,513 个未占用槽位；完整 1,651 页、0 失败。两条失败链的失败原件、原始退出码与停止偏差均保留。
+**原报告算术错误（已修）。** 旧表 `3+5+5+5+180+1,651` 实际等于 1,849，原稿写 1,854；持久台账没有第 5 个额外组、没有未启动全量被重复用掉。此错误是报告层算术错误，不归咎于模型或策略；本次不重跑补数。
 
-**评分调用失败。** P0R 官方评分第一次 `score-01` 因未设置 `OMNIDOCBENCH_ROCM_DATA` 在评分阶段 `PermissionError` 失败（exit 1），另一次包装命令因 PATH 中找不到 `git` 而未生成输出目录；这些失败目录/错误保留，未覆盖。设置 `OMNIDOCBENCH_ROCM_DATA` 后新目录成功，独立复核后生成 `REVIEWED` 卡；V0 以唯一 basename 独立评分。S0 的 48 个 fixture 文件和旧结果目录未改动。
+**Z-01 前移可见与裁判变化（已降级）。** Z-01 在 12:16:06 产生可见汇总/日志，Z-02 在 12:27:30，Z-03 在 12:27:39；Z-01 把所有臂的 changed-cell 误报为 72 格/1 表，Z-02/03 同一指标为 0；核心 ZG 数值未变，Z-02 与 Z-03 summary 同哈希。没有读访问日志，无法证明开发端未看 Z-01；因此“只在 Z-03 首次揭盲”的陈述撤回，Z 首次迁移/适应证据降级为描述性负向观察。V0 官方评分卡在 Z-01 后才生成也被披露。
 
-**表格研究裁判的限制。** 裁判基于官方 GT HTML 与封存 P0R/臂 Markdown HTML，自建 lxml 表格解析（thead/th、rowspan/colspan、锚点）、冻结 P0R 表块与 GT `poly` 的 polygon IoU 一对一匹配、位置/跨度/文本格状态和 ZG-position/ZG-table；只统计 Z/H/L/Adapt（X 的 5 个 GT 表未纳入研究指标），独立指标裁判复核了 1,182 项数值和 235 项断言但未改变裁判算法。预测 HTML 没有任何 th/thead/scope/headers（0/766），GT 仅 33/660 有表头证据，故 ZG-bind 按协议写“不可估计”，不声称语义归属；`zg_bind=null`。判定为精确表的口径是 GT 每个锚点 C 且无额外预测锚点；4 个未匹配 GT 表和 110 个额外预测表块分别披露，不隐藏。
+**五页与全量事故留痕。** `full-01` recorder 重复对象 schema 失败，保留 180 槽/179 trace/178 ok/1 error/1 无 trace；`full-02` 第 138 页重复 crop 请求归因失败，先停 138 槽/137 trace，后按用户方案 1 以 21 个既有完整响应做 0 模型调用离线修复并只续跑 1,513 槽；`full-02` 的两个自然空页是在封存后由独立 proof 核对为无可评内容，不是用空字符串绕过失败。
 
-**源域 S 与有限适应。** 本会话未生成事前冻结的 120 个源域 S 来源；由于目标 Z 已被揭示，事后生成 S 不能作为事前资格检查，故 sim2real gap 记录 N/A 而未用 R005 历史 81.16% 或 97% 替代。Adapt 反馈只以去标识汇总查看（34 来源组、38 个有表的 Adapt 页、52 表、3,402 格；无原始 GT 文本），0 次策略修改；V0 未满足 Adapt 正净增筛选，V*=V0 作为最后一个可执行候选的失败诊断并复用 V0 官方收据。该零修改结果不能证明主动表格修复规则的泛化安全性。
+**S5 缺口与负向表格反例。** 120 个新来源 S 未在 Z 前生成，sim2real 不可估计，ZG-bind 因预测表头证据为 0 不可估计；H 上 P2/A 造成 6 个原正确格（含 2 个关键格）损害、0 修复，不能上线；L 与 Z/Adapt 无改动。F/V/灰度回查在真实集没有到达验证的样本；D 的 22 表/427 候选验证全部拒绝。没有像素扰动负控，不能声称已对真实图片验证字形容错。
 
-**负向反例与损害。** H 上 P2/A 修改 2 个表（644 个 GT 格实例所在表），产生 6 个 C→W 损害（2 个关键格），修复 0，关键格 RR 0.000199，总体 RR 0.000349（95% CI [0, 0.000879]）、delta −0.028104 pp（CI [−0.070343, 0]）；虽表级完全正确数仍为 65/282、表级损失 0，该候选未被选为 V* 且不能称为收益。D 在真实表上因 unsupported_shape_or_merged / no_candidate_verified 未产生可采纳修改；B/F/V/F+recheck/V0 拒绝全部提案。所有未修复错误和零字节自然空页均保留在固定分母中。
+**表格上限边界。** 4 个 GT 表漏配，87 个 GT 格不进入匹配表上限；2,265/2,116/55 都是裁判上限，不是可实现修复数，不是模型收益；110 个额外预测块也不是可判负例；重复配对 879 只是歧义上界，不能唯一归因。
 
-**披露边界。** 研究结果为负：ZG 改善 0、Adaptation Cost 0 次修改/无合格 V*、RR 0 仅因未改变预测。官方 P0R 与 V0 分数相同是因为 1,651 个预测与统计哈希完全相同，不是因为复用历史数值；V* 只在零修改且哈希核对一致时复用 V0 卡。官方六项原始分数、独立卡与失败日志均留在私有目录；公开报告只含聚合数值、计数、摘要与脱敏证据。
+**未做与未测。** 无新模型推理、无新官方评分、无训练/调参、无对 H/L 的事后改策略；token/人时/CPU 秒未仪器化，保持 null；原评分器未在本轮重新执行，只读核验原凭据；未合并、未改默认、未切到 R008。
 
 ## 7. 结论与下一步
 
-按计划交付的证据链完整：S0 本机官方评分器通过；S1 分组锁定；五页独立 5/5；`full-02` 1,651 页、0 失败并封存；`baseline_gate` 通过；P0R 与 V0 官方六项 REVIEWED（Overall 96.744106、Text Edit 0.034942、Order Edit 0.117731、CDM 97.017091、TEDS 96.709430、TEDS-S 98.435676）；V*=V0 零修改复用 V0 卡；三项研究指标经独立指标裁判 PASS 复核。**研究假设被否证**：表格策略在真实 Z/H/L/Adapt 上没有产生修复，P2/A 在 H 上造成 6 格损害，ZG-bind 不可估计、sim2real N/A、Adapt 无合格修改版，Regression Rate 的 0 仅来自零差异预测。状态 COMPLETE 仅表示按计划交付证据，不表示表格策略有效或官方分数为独立榜单成绩。
+工程结论保持可保留：本机官方 P0R/V0 评分卡可核且一致（Overall 96.744106、Text Edit 0.034942、Order Edit 0.117731、CDM 97.017091、TEDS 96.709430、TEDS-S 98.435676）；`full-02` 1,651 页、0 最终失败、1,646 原字节与第 138 页 21 区绑定均有封存证据；持久台账实耗是 1,849 页槽位。
 
-未合并 PR，P0 默认路径未改；正式采集结束后模型保持关闭，后续只读评分/评测不调用模型。建议主审基于私有 P0R/V0 卡、`baseline_gate`、空页 proof、九臂首遍输出、Adapt 锁与指标裁判报告作出裁决。下轮唯一假设（不自行执行）：先冻结新的源域 S（120 个独立来源）并实现能处理合并/多行表头的受约束候选生成器；若在 S 上不能达到净正确格增量为正、零新增关键格损害且零原全对表退化，则否证该假设，不进入目标域。
+研究结论降级为 **PARTIAL**：源域 S 未完成，ZG-bind 不可估计，Adapt 0/3 次修改且无合格版本，表格九臂在 H 只有 P2/A 的 6 格损害、无修复；Z-01 可见与裁判修改使隔离不能认证。该结果只能说明“当前冻结表格策略未在这批真实输入上产生修复，较激进的 P2/A 造成损害”，不能否定字形核验、合并表头修复或后续独立布局研究。
+
+下一步仅按用户本次派工在 R007 任务分支开展独立的 PP-DocLayoutV4 教师 Layout Learning；R006 本 PR 不合并、不启动 R008、不改 P0 默认。等待主审对 PARTIAL 收尾作出裁决。
