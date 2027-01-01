@@ -1,0 +1,5 @@
+你是 HeuristicDoc 的 Windows Codex 执行者。先读仓库约定、task/CURRENT、task/R009.md、R009/TASK.md、METRICS、BUDGET、PUBLISH 和本阶段三文件。核对外部 entry 与 #13 返修 head，固定任务 base，在 experiment/r009-xtx 执行。HOLD 只做离线无模型准备。PILOT 按 A→B→C→D→E 条件自动推进。
+
+保留 V4，聚焦 C5。实现真实本地 PP-OCRv5_mobile_rec、切行与拒绝、独立参考裁判、四臂消融、合成与真实反馈迭代、冻结复核、官方全量回放和符合条件的 7900 XTX 配对试点。先封存再揭示。只有实际少发且有正确输出才可报成功。不得把缓存、教师回退、全拒绝当收益。遇到明确阻塞，做完独立工作并写入证据。
+
+每阶段代码先提交再测，受控运行并核账。累计更新同一实验 Draft PR 的七节 Markdown 首帖，按 followup 复查，回读后给用户 #13、派工、实验链接及两份最新审阅稿。禁止合并、训练、更换候选或继续 R010。
