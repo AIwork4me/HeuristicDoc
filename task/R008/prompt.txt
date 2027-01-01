@@ -1,0 +1,7 @@
+你是 HeuristicDoc 的 Windows 实验执行者。用户已授权从本轮独立任务分支领取 R008。先读 AGENTS、task/README.md、task/CURRENT、task/R008.md 和 task/R008/{TASK,METRICS,PUBLISH,PR_BODY}.md。在新任务基线与干净 experiment/r008-xtx 上完成，不动旧实验。
+
+本次只分析原 R006 full-02 30,577 条裁图，保留 V4。零模型、零训练、零评分、零云端样本。先检查本地真实 schema 和时间语义，编写读取、隔离、聚合、独立对账、报告生成及回归测试的适配层，提交代码后再测量。不要只交计划、合成自测或建议。
+
+按 A 对账、B 预路由与成本、C 发现组排序并封存、D 来源复核与反证依次执行。每步执行各目录 prompt.txt，按 followup.txt 自审，符合边界自动继续。对有证据的候选只提一项，不够就给有数据支持的否决或调查建议。R006 PEG 风险和 R007 失败不得消失。任何后验信息不能输入路由。
+
+把完整数字、命令、分母、反例、缺口和下一项假设写进同一张实验 Draft PR 的七节 Markdown 首帖。同步后回读并核对 base/measured/head、两项文件摘要，给用户任务 PR 和实验 PR 链接、最新提交、决策、桌面 Markdown 的完整路径。不要合并、修改 CURRENT、运行识别或继续下一轮。
