@@ -1,0 +1,419 @@
+{
+  "a": {
+    "GT_counts": {
+      "layout_known": 1651,
+      "layout_unknown": 0,
+      "single_column": 887,
+      "single_with_any_body_raw": 757
+    },
+    "continuation": {
+      "continuation_finished_utc": "2026-12-31T11:33:25.198595+00:00",
+      "continuation_started_utc": "2026-12-31T08:29:59.480537+00:00",
+      "finished_utc": "2026-12-31T11:33:29.274807+00:00",
+      "pages_reused": 138,
+      "pages_this_continuation": 1513,
+      "pages_total": 1651,
+      "run_id": "3d6f6a0a36776c1224914cec352f86e53e726936c8d9b96dda51196216e77c38",
+      "started_utc": "2026-12-31T04:56:28.939871+00:00"
+    },
+    "locked_keys": {
+      "bytes": 218136,
+      "rows": 1651,
+      "sha256": "4e8a890f3ce02d07fcf9f5d47eaff7b92f7a068a588b658a0d892995e0d41039"
+    },
+    "manifest": {
+      "gt_pages": 1651,
+      "gt_sha256": "a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496",
+      "missing_or_extra": 0,
+      "pages": 1651,
+      "pages_by_split": {
+        "Adapt": 47,
+        "H": 739,
+        "L": 419,
+        "X": 64,
+        "Z": 382
+      },
+      "sources": 933,
+      "sources_by_split": {
+        "Adapt": 34,
+        "H": 397,
+        "L": 200,
+        "X": 4,
+        "Z": 298
+      },
+      "sources_crossing_splits": 0,
+      "unique_names": 1651,
+      "unique_uids": 1651
+    },
+    "schema": "hd.r007.a_inventory.v1",
+    "scope": "private evaluator-only aggregate; never page identities",
+    "scope_counts_HL": {
+      "active": {
+        "A_body": {
+          "pages": 11,
+          "sources": 2
+        },
+        "B_body_page_number": {
+          "pages": 12,
+          "sources": 3
+        },
+        "C_body_page_title_header_footer": {
+          "pages": 137,
+          "sources": 32
+        }
+      },
+      "raw": {
+        "A_body": {
+          "pages": 11,
+          "sources": 2
+        },
+        "B_body_page_number": {
+          "pages": 12,
+          "sources": 3
+        },
+        "C_body_page_title_header_footer": {
+          "pages": 137,
+          "sources": 32
+        }
+      }
+    },
+    "scope_counts_all": {
+      "active": {
+        "A_body": {
+          "pages": 11,
+          "sources": 2
+        },
+        "B_body_page_number": {
+          "pages": 12,
+          "sources": 3
+        },
+        "C_body_page_title_header_footer": {
+          "pages": 213,
+          "sources": 51
+        }
+      },
+      "raw": {
+        "A_body": {
+          "pages": 11,
+          "sources": 2
+        },
+        "B_body_page_number": {
+          "pages": 12,
+          "sources": 3
+        },
+        "C_body_page_title_header_footer": {
+          "pages": 213,
+          "sources": 51
+        }
+      }
+    },
+    "scope_timing": {
+      "active_A_body": {
+        "e2e_ms_sum": 34843.93329979786,
+        "e2e_p50_ms": 3002.9768999738144,
+        "e2e_p95_ms": 4588.661599976358,
+        "e2e_timing_pages": 11,
+        "layout_ms_sum": 19344.0,
+        "layout_p50_ms": 1766.0,
+        "layout_p95_ms": 1844.0,
+        "layout_timing_pages": 11,
+        "pages": 11
+      },
+      "active_B_body_page_number": {
+        "e2e_ms_sum": 37606.20899983581,
+        "e2e_p50_ms": 2951.4433000032514,
+        "e2e_p95_ms": 4588.661599976358,
+        "e2e_timing_pages": 12,
+        "layout_ms_sum": 20953.0,
+        "layout_p50_ms": 1765.0,
+        "layout_p95_ms": 1844.0,
+        "layout_timing_pages": 12,
+        "pages": 12
+      },
+      "active_C_body_page_title_header_footer": {
+        "e2e_ms_sum": 892876.8722994649,
+        "e2e_p50_ms": 3756.571799937853,
+        "e2e_p95_ms": 7520.212200089069,
+        "e2e_timing_pages": 213,
+        "layout_ms_sum": 354017.0,
+        "layout_p50_ms": 1656.0,
+        "layout_p95_ms": 1813.0,
+        "layout_timing_pages": 213,
+        "pages": 213
+      },
+      "raw_A_body": {
+        "e2e_ms_sum": 34843.93329979786,
+        "e2e_p50_ms": 3002.9768999738144,
+        "e2e_p95_ms": 4588.661599976358,
+        "e2e_timing_pages": 11,
+        "layout_ms_sum": 19344.0,
+        "layout_p50_ms": 1766.0,
+        "layout_p95_ms": 1844.0,
+        "layout_timing_pages": 11,
+        "pages": 11
+      },
+      "raw_B_body_page_number": {
+        "e2e_ms_sum": 37606.20899983581,
+        "e2e_p50_ms": 2951.4433000032514,
+        "e2e_p95_ms": 4588.661599976358,
+        "e2e_timing_pages": 12,
+        "layout_ms_sum": 20953.0,
+        "layout_p50_ms": 1765.0,
+        "layout_p95_ms": 1844.0,
+        "layout_timing_pages": 12,
+        "pages": 12
+      },
+      "raw_C_body_page_title_header_footer": {
+        "e2e_ms_sum": 892876.8722994649,
+        "e2e_p50_ms": 3756.571799937853,
+        "e2e_p95_ms": 7520.212200089069,
+        "e2e_timing_pages": 213,
+        "layout_ms_sum": 354017.0,
+        "layout_p50_ms": 1656.0,
+        "layout_p95_ms": 1813.0,
+        "layout_timing_pages": 213,
+        "pages": 213
+      }
+    },
+    "segments": {
+      "first138": {
+        "conversion_truncated_pages": 75,
+        "crop_entries_total": 1124,
+        "end_to_end_ms_total": 510332.1989993932,
+        "end_to_end_timing_available": 138,
+        "input_shape_available": 138,
+        "layout_ms_total": 213582.0,
+        "layout_timing_available": 138,
+        "merged_zero_block_pages": 0,
+        "missing_post_merge_blocks": 0,
+        "missing_raw_boxes": 0,
+        "order_blocks_total": 1163,
+        "pages": 138,
+        "post_merge_blocks_total": 1163,
+        "raw_boxes_total": 1907,
+        "raw_zero_box_pages": 0,
+        "use_layout_deform_true": 138,
+        "warp_nonzero_pages": 138,
+        "warp_params_present": 138
+      },
+      "remaining1513": {
+        "conversion_truncated_pages": 867,
+        "crop_entries_total": 29453,
+        "end_to_end_ms_total": 10666391.161701022,
+        "end_to_end_timing_available": 1513,
+        "input_shape_available": 1513,
+        "layout_ms_total": 2552754.0,
+        "layout_timing_available": 1513,
+        "merged_zero_block_pages": 1,
+        "missing_post_merge_blocks": 0,
+        "missing_raw_boxes": 0,
+        "order_blocks_total": 33100,
+        "pages": 1513,
+        "post_merge_blocks_total": 33159,
+        "raw_boxes_total": 45104,
+        "raw_zero_box_pages": 1,
+        "use_layout_deform_true": 1513,
+        "warp_nonzero_pages": 1513,
+        "warp_params_present": 1513
+      }
+    },
+    "selected_scope": {
+      "active_A_sources_HL": 2,
+      "active_B_sources_HL": 3,
+      "name": "A_body",
+      "raw_A_sources_HL": 2,
+      "raw_B_sources_HL": 3,
+      "reason": "rule default A",
+      "scale_limited": true,
+      "selection_uses_overall_metadata_only": true
+    },
+    "teacher_fields": {
+      "case_counts": {
+        "EMPTY_RESPONSE": 1,
+        "IGNORED_ONLY": 1,
+        "NO_BOX": 1,
+        "OK": 1646,
+        "PEG_500": 2
+      },
+      "crop_entries_total": 30577,
+      "e2e_timing_pages": 1651,
+      "input_shape_pages": 1651,
+      "layout_timing_pages": 1651,
+      "merge_layout_blocks_true_pages": 1651,
+      "merged_field_counts": {
+        "boxes": 34322,
+        "labels": 34322,
+        "quads": 34322
+      },
+      "merged_zero_block_pages": 1,
+      "missing_fields_pages": {
+        "crop_entries": 0,
+        "end_to_end_ms": 0,
+        "layout_ms": 0,
+        "order_blocks": 2,
+        "post_merge_blocks": 0,
+        "raw_boxes": 0
+      },
+      "order_blocks_total": 34263,
+      "pages": 1651,
+      "post_merge_blocks_total": 34322,
+      "raw_boxes_total": 47011,
+      "raw_field_counts": {
+        "coordinates": 47011,
+        "labels": 47011,
+        "orders": 39626,
+        "quads": 47011,
+        "scores": 47011
+      },
+      "raw_zero_box_pages": 1,
+      "terminal_counts": {
+        "natural_empty": 2,
+        "ok": 1649
+      },
+      "use_layout_deform_true_pages": 1651,
+      "warp_nonzero_pages": 1651,
+      "warp_params_pages": 1651
+    },
+    "timing": {
+      "E_complete": true,
+      "L_complete": true,
+      "Ls_over_E": 0.001730739804119817,
+      "Ls_over_L": 0.006992642976124375,
+      "all_e2e_ms_sum": 11176723.360700404,
+      "all_layout_ms_sum": 2766336.0,
+      "all_pages": 1651,
+      "per_page_ms_budget": 11.716535433070867,
+      "selected_e2e_ms_sum": 34843.93329979786,
+      "selected_e2e_p50_ms": 3002.9768999738144,
+      "selected_e2e_p95_ms": 4588.661599976358,
+      "selected_e2e_timing_pages": 11,
+      "selected_layout_ms_sum": 19344.0,
+      "selected_layout_p50_ms": 1766.0,
+      "selected_layout_p95_ms": 1844.0,
+      "selected_layout_timing_pages": 11,
+      "selected_pages": 11
+    }
+  },
+  "base_sha": "00fbddbcfcf4c73cbf0f568ab0b51fa0a5103db6",
+  "budget": {
+    "A_0_9B_calls": 0,
+    "A_new_inference": 0,
+    "A_official_scoring_calls": 0,
+    "A_v4_calls": 0
+  },
+  "measured_sha": "8c36c40af1c716aefa4b4371caa73433b79fc02a",
+  "next_stage_contract": {
+    "B_datasets": {
+      "S_negative_sources": 60,
+      "S_new_sources": 120,
+      "S_positive_sources": 60,
+      "dev_max_pages": 240
+    },
+    "B_negative_cases": [
+      "double_column",
+      "aligned_borderless_table",
+      "thin_line_table",
+      "title_header_footer",
+      "inline_formula",
+      "image_text",
+      "skew_perspective",
+      "independent_display_formula"
+    ],
+    "B_positive_condition": "single_column and raw/active body-only text_block; no page_number/title/header/footer allowed in positives",
+    "B_positive_scope": "A_body",
+    "B_teacher": "PP-DocLayoutV4"
+  },
+  "r006_handoff": {
+    "baseline_trusted": true,
+    "isolation_certified": false,
+    "ledger_reconciled": true,
+    "lineage_checked": true,
+    "note": "PR #9 second submission verified; Z-01 visibility and judge change remain disclosed; R006 PARTIAL is not ACCEPT.",
+    "pr9_head": "00fbddbcfcf4c73cbf0f568ab0b51fa0a5103db6",
+    "pr9_status": "PARTIAL",
+    "pr9_verified": true
+  },
+  "round": 1,
+  "schema": "hd.r007.results.v1",
+  "stage": "A",
+  "stages": [
+    {
+      "costs": {
+        "Ls_over_E": 0.001730739804119817,
+        "Ls_over_L": 0.006992642976124375,
+        "all_e2e_ms": 11176723.360700404,
+        "all_layout_ms": 2766336.0,
+        "per_page_ms_budget": 11.716535433070867,
+        "selected_layout_ms": 19344.0
+      },
+      "counts": {
+        "e2e_timing_pages": 1651,
+        "layout_timing_pages": 1651,
+        "pages": 1651,
+        "selected_scope_pages": 11,
+        "selected_scope_sources_HL": 2,
+        "sources": 933
+      },
+      "evidence_digest": "7fed54f0dcbd84e5fc12e72fd52a2f5c917d319815f31832fd03edc3a719157d",
+      "failures": [
+        "selected range is scale-limited: only 2 H/L sources in raw A body-only scope; scope B has 3 sources, still below 30"
+      ],
+      "id": "R007-A",
+      "input_digest": "4e8a890f3ce02d07fcf9f5d47eaff7b92f7a068a588b658a0d892995e0d41039",
+      "limitations": [
+        "metadata proxy only; not a prediction or an achieved saving",
+        "layout_ms is from R006 event layout begin/ok; e2e_ms from pages.jsonl; both complete for 1651 pages",
+        "order present on 39,626 of 47,011 raw boxes; two pages lack an order event",
+        "R004 57.74% is a 12-page exploration figure and was not used"
+      ],
+      "measured_sha": "8c36c40af1c716aefa4b4371caa73433b79fc02a",
+      "model_calls": {
+        "V4": 0,
+        "official_score": 0,
+        "paddleocr_vl_0_9B": 0
+      },
+      "next_action": "B synthetic learning with V4 teacher and new-source S; no real model calls in A",
+      "policy_digest": "A_body",
+      "state": "COMPLETE",
+      "status": "COMPLETE"
+    }
+  ],
+  "status": "PARTIAL",
+  "task": "R007",
+  "tests": {
+    "inventory_official_gt": {
+      "command": "python -B -X utf8 task/R007/support/inventory.py --gt $GT",
+      "exit_code": 0,
+      "pages": 1651,
+      "raw_A_B_C_pages": [
+        11,
+        12,
+        213
+      ],
+      "single_column": 887
+    },
+    "inventory_self_test": {
+      "command": "python -B -X utf8 task/R007/support/inventory.py --self-test",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    "inventory_unit": {
+      "command": "python -B -X utf8 -m unittest tests.test_r007_inventory",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 3
+    },
+    "paired_support": {
+      "command": "python -B -X utf8 task/R007/support/test_paired.py",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 8
+    },
+    "support_suite": {
+      "command": "python -B -X utf8 -m unittest discover -s task/R007/support -p test_*.py",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 19
+    }
+  }
+}
