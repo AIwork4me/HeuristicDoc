@@ -320,7 +320,7 @@ def build(state, out_dir, base_sha, measured_sha):
     lines.append("| 合成 S0 过严、S2 降低门 | S0/S1 正例 0 接受；S2 接受 88 正例全错 +7 负例 | 选择 S0 为 V0，不用 S2；保留高置信拒绝 |")
     lines.append("| 裁切内白边实验 | 仅收紧策略切块白边；正例仍 0 正确并接受 6 负例 | 不采用该工程分支；最终 V0 用原策略切块 |")
     lines.append(f"| 恢复页缺少原始 result.json | {rl['missing_original_result']} 页无法逐字节重放 | 重放 {rl['byte_identical']}/{rl['pages']}；不伪造原始输出 |")
-    lines.append("| 无可靠非空 RM 接管 | HL A_q=0 | 决策 NO_TAKEOVER；官方/E NOT_RUN |")
+    lines.append(no_takeover_row(aq, decision))
     lines.append("| 模型在小图/中文行上错误 | 合成高置信下仍有误识别 | 不用教师补字符、不按文本结果选路 |")
     lines.append("")
     lines.append("## 7. 结论与下一步")
@@ -340,6 +340,20 @@ def build(state, out_dir, base_sha, measured_sha):
 
 def N_of(evalr, name):
     return evalr["views"][name]["counts"]["N"] if evalr["views"].get(name) else 0
+
+
+def no_takeover_row(aq, decision):
+    """Render the old contradiction without ever reviving its false claim.
+
+    The first delivered generator hard-coded an A_q=0 / NO_TAKEOVER row even
+    when the sealed evaluation had A_q=167.  Keep the historical conflict
+    visible, but make the row a function of the same aggregate used for the
+    decision and every other table.
+    """
+    if aq == 0:
+        return "| 无可靠非空 RM 接管 | HL A_q=0 | 决策 NO_TAKEOVER；官方/E NOT_RUN |"
+    return ("| 旧稿失败行一致性修正 | 封存 HL A_q=%d；旧稿曾残留零接管行 | "
+            "由同一聚合对象生成；实际决策 %s；官方/E NOT_RUN |" % (aq, decision))
 
 
 def top_reason(reasons):
