@@ -220,9 +220,18 @@ def repair_binding(page_dir):
     require(apply.get("schema") == "hd.r006.repair-apply.v1"
             and apply.get("status") == "APPLIED"
             and apply.get("confirmation") == "APPLY_OFFLINE_ATTRIBUTION_REPAIR"
-            and apply.get("evidence_modified") is False
             and apply.get("events_jsonl_modified") is False
             and apply.get("model_calls") == 0, "unrecognized repair receipt")
+    repair_path = page_dir / "repair-receipt.json"
+    require(sha256_file(repair_path) == apply.get("proposal_receipt_sha256"),
+            "proposal receipt digest differs from apply receipt")
+    require(sha256_file(page_dir / "trace.json") == apply.get("proposal_trace_sha256"),
+            "proposal trace digest differs from apply receipt")
+    proposal = read_json(repair_path)
+    require(proposal.get("schema") == "hd.r006.repair-proposal.v1"
+            and proposal.get("status") == "PROPOSAL_ONLY_NOT_APPLIED"
+            and proposal.get("evidence_modified") is False
+            and proposal.get("no_model_calls") is True, "unrecognized proposal receipt")
     repaired_path = page_dir / "repaired-events.jsonl"
     require(sha256_file(repaired_path) == apply.get("written_files", {}).get("repaired-events.jsonl"),
             "repaired event digest differs")

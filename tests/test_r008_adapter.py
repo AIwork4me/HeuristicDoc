@@ -134,11 +134,19 @@ class RepairTests(unittest.TestCase):
                          "regions": ["r12"], "request_id": "q1116", "attempt": 1, "trial": 1}]
             raw = ("".join(json.dumps(e) + "\n" for e in repaired)).encode()
             (page / "repaired-events.jsonl").write_bytes(raw)
+            trace_raw = b"{}\n"
+            (page / "trace.json").write_bytes(trace_raw)
+            proposal = {"schema": "hd.r006.repair-proposal.v1",
+                        "status": "PROPOSAL_ONLY_NOT_APPLIED",
+                        "evidence_modified": False, "no_model_calls": True}
+            proposal_raw = json.dumps(proposal).encode()
+            (page / "repair-receipt.json").write_bytes(proposal_raw)
             receipt = {"schema": "hd.r006.repair-apply.v1", "status": "APPLIED",
                        "confirmation": "APPLY_OFFLINE_ATTRIBUTION_REPAIR",
-                       "evidence_modified": False, "events_jsonl_modified": False,
-                       "model_calls": 0, "written_files": {
-                           "repaired-events.jsonl": sha(raw)}}
+                       "events_jsonl_modified": False, "model_calls": 0,
+                       "proposal_receipt_sha256": sha(proposal_raw),
+                       "proposal_trace_sha256": sha(trace_raw),
+                       "written_files": {"repaired-events.jsonl": sha(raw)}}
             (page / "apply-receipt.json").write_text(json.dumps(receipt), encoding="utf-8")
             result = evidence.repair_binding(page)
             self.assertEqual(result["binding"], {"p1t1s33": ["r12"]})
