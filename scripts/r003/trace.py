@@ -44,12 +44,43 @@ def write(path, data):
 class ObjectStore:
     """Write-once content-addressed store. Re-putting the same bytes is a no-op."""
 
-    def __init__(self, root):
+    def __init__(self, root, resume=False):
         self.root = Path(root)
-        self.root.mkdir(parents=True, exist_ok=False)
         self._lock = threading.Lock()
         self.roles = {}
         self.sizes = {}
+        if resume:
+            if not self.root.is_dir() or self.root.is_symlink():
+                raise RecorderError("Resume requires the existing object directory")
+            for entry in self.root.iterdir():
+                if entry.is_symlink() or not entry.is_file():
+                    raise RecorderError("Unexpected object store entry: " + entry.name)
+        else:
+            self.root.mkdir(parents=True, exist_ok=False)
+
+    def load_events(self, events, verify=True):
+        """Rebuild the store index from an existing event log, checking every object."""
+        sizes, roles = {}, {}
+        for event in events:
+            for ref in event.get("objects", []):
+                sha, size, role = ref["sha256"], ref["bytes"], ref["role"]
+                path = self.root / sha
+                if not path.is_file() or path.is_symlink():
+                    raise RecorderError("Missing object for resume: " + sha)
+                if path.stat().st_size != size:
+                    raise RecorderError("Object size mismatch: " + sha)
+                if verify and digest(path.read_bytes()) != sha:
+                    raise RecorderError("Object digest mismatch: " + sha)
+                if sha in sizes and sizes[sha] != size:
+                    raise RecorderError("Conflicting object size: " + sha)
+                sizes[sha] = size
+                roles.setdefault(sha, set()).add(role)
+        present = {entry.name for entry in self.root.iterdir()}
+        if present != set(sizes):
+            extra = sorted(present - set(sizes))[:3]
+            missing = sorted(set(sizes) - present)[:3]
+            raise RecorderError(f"Object store mismatch extra={extra} missing={missing}")
+        self.sizes, self.roles = sizes, roles
 
     def put(self, data, role, fmt):
         if role not in ROLES or fmt not in FORMATS:
@@ -80,18 +111,68 @@ class ObjectStore:
 class Recorder:
     """Emits validated events for one page attempt at a time (pages run serially)."""
 
-    def __init__(self, run_dir, schema):
+    def __init__(self, run_dir, schema, resume=False, expected_run_id=None, verify_objects=True):
         self.dir = Path(run_dir)
         self.schema = schema
-        self.store = ObjectStore(self.dir / "objects")
         self._lock = threading.RLock()
-        self._events = (self.dir / "events.jsonl").open("xb")
         self.count = 0
         self.bytes = 0
         self.ctx = None
         self.terminals = []
         self.run_meta = None
         self.page_overhead_ns = 0
+        if resume:
+            events_path = self.dir / "events.jsonl"
+            if (not self.dir.is_dir() or self.dir.is_symlink() or not events_path.is_file()
+                    or events_path.is_symlink()):
+                raise RecorderError("Resume requires an existing events.jsonl")
+            raw = events_path.read_bytes()
+            if raw and not raw.endswith(b"\n"):
+                raise RecorderError("events.jsonl ends with a partial line")
+            events, sources = [], {}
+            for line in raw.split(b"\n"):
+                if not line:
+                    continue
+                try:
+                    event = json.loads(line)
+                except Exception as exc:
+                    raise RecorderError(f"Invalid existing event JSON: {exc!r}") from exc
+                if not isinstance(event, dict):
+                    raise RecorderError("Existing event is not an object")
+                try:
+                    validate(event, self.schema)
+                except ValueError as exc:
+                    raise RecorderError(f"Existing event violates schema: {exc}") from exc
+                if expected_run_id is not None and event.get("run_id") != expected_run_id:
+                    raise RecorderError("Existing event run_id mismatch")
+                events.append(event)
+                if event.get("stage") == "input" and event.get("state") == "begin":
+                    for ref in event.get("objects", []):
+                        if ref.get("role") == "pixels" and ref.get("format") == "json":
+                            try:
+                                pixels = json.loads((self.dir / "objects" / ref["sha256"]).read_bytes())
+                            except Exception as exc:
+                                raise RecorderError(f"Unreadable pixels metadata: {exc!r}") from exc
+                            sources[(event["page_id"], event["trial"])] = pixels.get("source")
+                            break
+            if events and events[-1].get("stage") != "terminal":
+                raise RecorderError("Existing event log ends outside a terminal")
+            for event in events:
+                if event.get("stage") == "terminal":
+                    key = (event["page_id"], event["trial"])
+                    self.terminals.append({"page_id": event["page_id"], "trial": event["trial"],
+                                           "source": sources.get(key), "event_id": event["event_id"],
+                                           "state": event["state"],
+                                           "failure_stage": event.get("failure_stage"),
+                                           "reason": event.get("reason")})
+            self.store = ObjectStore(self.dir / "objects", resume=True)
+            self.store.load_events(events, verify=verify_objects)
+            self._events = events_path.open("ab")
+            self.count = len(events)
+            self.bytes = len(raw)
+        else:
+            self.store = ObjectStore(self.dir / "objects")
+            self._events = (self.dir / "events.jsonl").open("xb")
 
     def close(self):
         with self._lock:

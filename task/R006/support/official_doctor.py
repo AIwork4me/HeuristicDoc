@@ -40,8 +40,15 @@ def fixture():
                 ("equation_isolated","latex","$$"+formula+"$$"),("text_block","text",t2),
                 ("table","html",html),("text_block","text",t3)],1):
         y=140*i
-        blocks.append({"category_type":category,"poly":[50,y,920,y,920,y+96,50,y+96],
-            "ignore":False,"order":i,"anno_id":i,key:value,"attribute":{},"line_with_spans":[]})
+        block={"category_type":category,"poly":[50,y,920,y,920,y+96,50,y+96],
+            "ignore":False,"order":i,"anno_id":i,key:value,"attribute":{},"line_with_spans":[]}
+        # Upstream 2b161d0 match_gt2pred_simple drops pred_position for the first
+        # matched table (opendatalab/OmniDocBench issue #273). The synthetic S0
+        # fixture therefore keeps the table out of the reading-order ground truth;
+        # the official scorer, thresholds and real GT are untouched.
+        if category=="table":
+            block.pop("order")
+        blocks.append(block)
     gt=[{"page_info":{"image_path":"s0.png","width":1000,"height":900,"page_no":0,
                        "page_attribute":{}},"layout_dets":blocks,"extra":{"relation":[]}}]
     def md(items):
