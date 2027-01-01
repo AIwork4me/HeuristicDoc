@@ -216,7 +216,7 @@ def page_structure(events, page_dir, uid, keys, slot_entries):
     page_path = Path(page_dir)
     repair = E.repair_binding(page_path) if (page_path / "apply-receipt.json").exists() else None
     binding = repair["binding"] if repair else None
-    paired = E.pair_attempts(page_events)
+    paired = E.pair_attempts(page_events, repair.get("pairs") if repair else None)
     attempts = []
     for a in paired["attempts"]:
         regions = list(a["regions"])

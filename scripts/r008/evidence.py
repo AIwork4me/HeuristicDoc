@@ -158,8 +158,13 @@ def detect_quantum(events_by_page):
             "gap_distribution_checked": True}
 
 
-def pair_attempts(events):
-    """Pair physical request.begin and response events by explicit parent links."""
+def pair_attempts(events, pair_override=None):
+    """Pair physical request.begin and response events by explicit parent links.
+
+    The sealed page-138 repair supplies two explicit begin/response pairs because
+    the recorder had attached both duplicate responses to the first begin.
+    The override re-pairs existing physical events only; it never adds one.
+    """
     by_id = {}
     for e in events:
         eid = e.get("event_id")
@@ -169,19 +174,36 @@ def pair_attempts(events):
     responses = [e for e in events if e.get("stage") == "response"]
     response_by_parent = defaultdict(list)
     orphan_responses = []
+    response_by_id = {r.get("event_id"): r for r in responses}
+    override_responses = set()
+    override_pairs = {}
+    if pair_override:
+        for begin_id, response_id in pair_override.items():
+            require(begin_id in by_id and response_id in response_by_id,
+                    "repair pair refers to a missing physical event")
+            require(by_id[begin_id].get("stage") == "request"
+                    and by_id[begin_id].get("state") == "begin", "repair pair begin mismatch")
+            require(response_by_id[response_id].get("stage") == "response",
+                    "repair pair response mismatch")
+            override_pairs[begin_id] = response_id
+            override_responses.add(response_id)
     for r in responses:
         parents = [p for p in (r.get("parents") or []) if p in by_id]
         b = [p for p in parents
              if by_id[p].get("stage") == "request" and by_id[p].get("state") == "begin"]
         if len(b) == 1:
-            response_by_parent[b[0]].append(r)
+            if r.get("event_id") not in override_responses:
+                response_by_parent[b[0]].append(r)
         else:
             orphan_responses.append(r.get("event_id"))
     attempts = []
     unpaired_begins = []
     multiple_responses = []
     for b in begins:
-        rs = response_by_parent.get(b["event_id"], [])
+        if b["event_id"] in override_pairs:
+            rs = [response_by_id[override_pairs[b["event_id"]]]]
+        else:
+            rs = response_by_parent.get(b["event_id"], [])
         if len(rs) != 1:
             if not rs:
                 unpaired_begins.append(b["event_id"])
@@ -207,7 +229,8 @@ def pair_attempts(events):
     return {"attempts": attempts, "unpaired_begins": unpaired_begins,
             "orphan_responses": orphan_responses,
             "multiple_responses": multiple_responses,
-            "begins": len(begins), "responses": len(responses)}
+            "begins": len(begins), "responses": len(responses),
+            "repair_pair_overrides": len(override_pairs)}
 
 
 def repair_binding(page_dir):
@@ -238,6 +261,12 @@ def repair_binding(page_dir):
     for name, digest in (apply.get("written_files") or {}).items():
         require(regular_file(page_dir / name) and sha256_file(page_dir / name) == digest,
                 "repair written file differs: " + name)
+    pairs = {}
+    for item in (proposal.get("correction") or {}).get("pairs") or []:
+        begin_id, response_id = item.get("begin_event_id"), item.get("response_event_id")
+        require(isinstance(begin_id, str) and isinstance(response_id, str),
+                "repair pair schema differs")
+        pairs[begin_id] = response_id
     repaired = read_jsonl(repaired_path)
     binding = {}
     for e in repaired:
@@ -245,4 +274,5 @@ def repair_binding(page_dir):
             binding[e.get("event_id")] = list(e.get("regions") or [])
     return {"binding": binding, "apply_utc": apply.get("applied_utc"),
             "proposal_sha": apply.get("proposal_receipt_sha256"),
-            "written_files": len(apply.get("written_files") or {})}
+            "written_files": len(apply.get("written_files") or {}),
+            "pairs": pairs}

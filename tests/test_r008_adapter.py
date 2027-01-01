@@ -123,6 +123,21 @@ class AttemptPairTests(unittest.TestCase):
         self.assertEqual(paired["unpaired_begins"], ["b1"])
         self.assertEqual(paired["orphan_responses"], ["r2"])
 
+    def test_sealed_pair_override_repairs_duplicate_parent(self):
+        events = [
+            self.event("b1", "request", "begin", 100, "s1", "q1", 1),
+            self.event("b2", "request", "begin", 200, "s1", "q1", 1),
+            self.event("r1", "response", "ok", 150, "b1", "q1", 1),
+            self.event("r2", "response", "ok", 250, "b1", "q1", 1),
+        ]
+        normal = evidence.pair_attempts(events)
+        self.assertEqual(normal["unpaired_begins"], ["b2"])
+        fixed = evidence.pair_attempts(events, {"b1": "r1", "b2": "r2"})
+        self.assertEqual(len(fixed["attempts"]), 2)
+        self.assertEqual(fixed["unpaired_begins"], [])
+        self.assertEqual(fixed["attempts"][1]["response_event"], "r2")
+        self.assertEqual(fixed["repair_pair_overrides"], 2)
+
 
 class RepairTests(unittest.TestCase):
     def test_sealed_reattribution_is_read_without_adding_requests(self):
