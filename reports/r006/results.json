@@ -1,5 +1,5 @@
 {
-  "audit_measured_sha": "ee1a91421b54aa728e3cca9456191434473817dc",
+  "audit_measured_sha": "65081ec16483a2f102ad51b76bd9b6a716a92385",
   "base_sha": "8609dc19ffd8616f084c127857990f4d0de7efc3",
   "budget": {
     "capture_process_invocations": 7,
@@ -2459,6 +2459,7 @@
     "explicit_confirm_apply_tool": "e016d1696085193b5b82375a7affccfaf3ac47a3",
     "offline_closeout_audit": "ee1a91421b54aa728e3cca9456191434473817dc: scripts/r006/closeout.py + tests/test_r006_closeout.py (offline audit only; no inference, scoring or strategy change)",
     "offline_repair_proposal_tool": "a2877872006d998ca1eeaebaf2caa193a67e1b22",
+    "offline_revision_audit": "65081ec16483a2f102ad51b76bd9b6a716a92385: scripts/r006/revision_audit.py + tests/test_r006_revision_audit.py (offline audit only; no inference or scoring)",
     "offline_table_arms_and_s6_runner_merge": "b9f3d86ceb7534f47a05e472a29e52f0611e2b02",
     "peg_all_obligation_fix_unrun_live": "c700333c86a03c6acc498c516b508485b61f7ebf",
     "prereg_recovery_v2": "cae48c71857082ed1bd56f24cec976d079d7030c",
@@ -2466,7 +2467,7 @@
     "recovery_v2": "7bb394d",
     "s0_fixture": "ff7b88200b7ab69940210e0a33744ac9c77fb169"
   },
-  "conclusion": "Engineering baseline evidence is credible: full-02 covers 1,651 pages with 0 final failures, 1,646 native pages remain byte-identical, 1,651 sealed exports match, page 138 has 21 uniquely bound complete responses, and official P0R/V0 cards are REVIEWED with six identical metrics. The persistent ledger proves 1,849 page slots were claimed, correcting the prior report arithmetic by -5. Research remains PARTIAL: S5/S qualification was never completed; S6/S7 are negative frozen-output observations only. Z-01 exposed Z metrics at 12:16:06 UTC before the official Z-03 lock and its changed-cell judge output was corrected afterward, so isolation is not certified; no strategy outputs changed after the arms lock, but the first-migration and adaptation evidence cannot be called protocol-clean. No merge and no P0 default change.",
+  "conclusion": "Engineering baseline artifact identity is now internally consistent: the P0R normalized prediction digest is 5916b9a0...2d87 across sealed export, actual P0R and V0 scoring inputs, cards, runs and V* reference; the old fa3c suffix was a report typo. The 1,651 scored pages, 1,646 native byte-identical pages, 1,651 sealed exports, page-138 21-region binding, baseline gate and official P0R/V0 cards remain intact. The newly audited PEG raw stdout shows invalid UTF-8 raw content and lossy replacement decoding (1/2 U+FFFD), so recovery flow closure is not byte-lossless; PEG#1 is an ignored header and PEG#2 is included in the final Markdown with 2 U+FFFD. Event-level skipped requests are 49, not 50; total generation attempts remain 32,708 with HTTP/CLI split 32,702/6. P2/A set counts and raw VRAM (8,091.87109375 MiB) are corrected. Research remains PARTIAL: S5 was never completed, Z-01 visibility and judge change prevent isolation certification, and no new model/scoring/strategy run occurred.",
   "first_review": {
     "decision": "REVISE",
     "engineering": "accepted as reference with missing evidence supplied",
@@ -2576,14 +2577,17 @@
     "full2_start": "cbda5ebeca511df85d87d03d95657c3ea49901e3",
     "warmup_and_first_five": "ff7b88200b7ab69940210e0a33744ac9c77fb169"
   },
-  "measured_scope": "new offline closeout audit code at ee1a914 only; no new model inference, no new official scoring, no strategy or data change. Original acquisition, capture, table-judge and scoring evidence remain pinned to their historical commits.",
-  "measured_sha": "ee1a91421b54aa728e3cca9456191434473817dc",
+  "measured_scope": "Post-review offline verification only: scripts/r006/revision_audit.py reads sealed R006 artifacts and original scoring inputs; no PaddleOCR-VL call, no official scorer execution, no training or tuning. The report commit only changes reports/r006/.",
+  "measured_sha": "65081ec16483a2f102ad51b76bd9b6a716a92385",
+  "no_data_change_during_revision": true,
   "no_model_calls_after_capture_completion": true,
   "no_model_calls_after_full2_stop": true,
   "no_model_calls_after_full_stop": true,
   "no_model_calls_during_closeout": true,
   "no_model_calls_during_offline_s6_s7": true,
+  "no_model_calls_during_revision": true,
   "no_official_scoring_during_closeout": true,
+  "no_official_scoring_during_revision": true,
   "official_full": {
     "baseline_gate": {
       "file": "full2-baseline-gate.json",
@@ -3141,6 +3145,7 @@
       "These are failed acceptance runs, not official-full performance measurements."
     ]
   },
+  "previous_closeout_audit_sha": "ee1a91421b54aa728e3cca9456191434473817dc",
   "research_metrics": [
     {
       "adaptation_cost": {
@@ -3339,6 +3344,13 @@
     "P0-3": "headroom and per-stage table counts added; B rejects both P2/A candidates; F/V reach glyph on 0 real images; D accepts 0; synthetic tests not real-image validation",
     "P1": "score card sample counts/timeouts/errors, two-segment timing, source-group denominators, byte identity and page-138 21-region binding added"
   },
+  "review_response_2027_01_01": {
+    "counts": "Event-level skipped 49 (0+12+12+12+0+13); 1,849 claims/1,848 results; attempts HTTP 32,702 + CLI 6 = 32,708; 32,675 success, 32 failed, 1 unclosed in full-01; 16 SDK retries. P2/A sets corrected.",
+    "peg": "Raw stdout exists for both cases in five-03 and full-02; frames valid; strict UTF-8 fails with replace U+FFFD count 1/2; literal EF BF BD 0; PEG#1 is ignored header, PEG#2 is text and appears in final Markdown with 2 U+FFFD. No byte-lossless claim.",
+    "prediction_inputs": "P0R full SHA ...2d87 recomputed with original rocm_score inspect_inputs from sealed, actual P0R and actual V0 inputs; all 1,651 files and both stats identical; export/card/run/artifact hashes match; V* points to V0 and has no independent score.",
+    "research": "PARTIAL unchanged; isolation not certified; negative table results and five-page flow facts retained; no new model, scoring, training, D0, D1 or R008 activity.",
+    "vram": "Raw samples produce 8,091.87109375 MiB in the 1,513-page continuation; prior 8,091.96 unsupported by current raw files."
+  },
   "reviewer_authorizations": [
     {
       "authorization": "授权再进行一次完整五页验收轮次, 若达到 5/5，再批准冻结配置执行 1,651 页全量及后续评分、策略对照",
@@ -3358,6 +3370,867 @@
       "executed": "offline closeout audit only; no new model inference, no new official scoring, no strategy tuning, no merge; R007 to follow after PR #9 delivery"
     }
   ],
+  "revision_audit": {
+    "audit_output_sha256": "8f2560f50bb9d46d6411035673955845e6536901d5e4090f117adbc8476fbe9d",
+    "corrections": {
+      "generation_attempts": {
+        "actual_cli": 6,
+        "actual_http": 32702,
+        "finding": "five-01 ran before CLI transport commit 7bb394d; its two compatibility calls went through HTTP /completion. five-02/five-03/full-02 used CLI (6 total). The total 32,708 is unchanged.",
+        "previous_report_cli": 8,
+        "previous_report_http": 32700,
+        "total": 32708
+      },
+      "p2_a_sets": {
+        "action_elements": 153,
+        "action_tables_without_executable": 66,
+        "changed_tables": 2,
+        "executable_tables": 87,
+        "finding": "Both P2 and A are identical: 87 executable tables, all 87 also have one action; 153 action tables total and 153 action elements; 66 action tables are not executable; 2 tables actually changed. All vs research-766 counts are identical because X contributes no executable/action/changed table.",
+        "intersection_executable_and_actions": 87,
+        "tables_with_actions": 153
+      },
+      "peg_content": {
+        "finding": "The old wording 'both retained in final output' is not supported. The raw content is not valid UTF-8 and decoding is lossy; upstream model/CLI origin is unresolved. Flow terminal 5/5 and two natural-empty proofs remain, but content integrity is listed separately.",
+        "peg1": "1 generated token, raw content 1 invalid UTF-8 byte, decode-replace 1 U+FFFD; region r1 label=header; header is in markdown_ignore_labels, final P0R.md contains 0 U+FFFD.",
+        "peg2": "261 generated tokens, raw content 757 bytes with invalid UTF-8, decode-replace 2 U+FFFD; region r21 label=text, final P0R.md contains 2 U+FFFD."
+      },
+      "prediction_sha256": {
+        "finding": "The 64-character field in the export summary, P0R/V0 cards and runs, and recomputed scoring inputs is 5916...2d87. The old fa3c suffix was a report abbreviation error, not a separate object.",
+        "full": "5916b9a0801044dc0c9b714b4efade1796eed77f4ebe2134c1a4213ee3cf2d87",
+        "previous_report_wrong_suffix": "5916b9a0...fa3c"
+      },
+      "request_skipped": {
+        "event_level_actual": 49,
+        "finding": "The second-submission table wrote 13 for five-extra; original request.skipped events are 12. The old total 49 is correct and the reviewer's sum 50 is based on the erroneous cell.",
+        "per_stage_actual": {
+          "five-01": 12,
+          "five-02": 12,
+          "five-03": 12,
+          "full-01": 0,
+          "full-02": 13,
+          "warmup-01": 0
+        },
+        "previous_report_total": 49,
+        "reviewer_table_sum": 50
+      },
+      "vram": {
+        "finding": "The current raw samples and summary support 8,091.87109375 MiB (peak_dedicated_bytes 8,484,941,824 / 1,048,576); the old 8,091.96 has no matching raw sample and is retained only as a previous-report value, not a second measurement.",
+        "first_segment_peak_MiB": 4913.3515625,
+        "previous_report_MiB": 8091.96,
+        "raw_recomputed_MiB": 8091.87109375
+      }
+    },
+    "peg": {
+      "markdown_ignore_labels": [
+        "aside_text",
+        "footer",
+        "footer_image",
+        "footnote",
+        "header",
+        "header_image",
+        "number"
+      ],
+      "rows": [
+        {
+          "chat_input_tokens_detail": 187,
+          "classification": "raw_content_invalid_utf8_decode_is_lossy",
+          "cli_generated_tokens_detail": 1,
+          "cli_generated_tokens_stderr": 1,
+          "cli_prompt_tokens_detail": 187,
+          "cli_prompt_tokens_stderr": 187,
+          "content_normalized_bytes": 1,
+          "content_normalized_sha256": "591b7cc95037822dec5a4d593a2e2e8b19c07ddd2570e5699003d17f14c440a6",
+          "content_segment_bytes": 1,
+          "content_segment_sha256": "591b7cc95037822dec5a4d593a2e2e8b19c07ddd2570e5699003d17f14c440a6",
+          "content_sha256_detail_match": true,
+          "decoded_text_sha256_detail_match": true,
+          "exit_code_inferred_from_ok_path": 0,
+          "exit_code_recorded": null,
+          "frame_nl": "0d0a",
+          "frame_ok": true,
+          "frame_parser_agreement": true,
+          "frame_reason": null,
+          "generated_below_n_predict": true,
+          "ignored_by_markdown": true,
+          "label": "header",
+          "log_bytes": 305514,
+          "log_sha256": "59b44d39cf07d18acdef608284b71dd4268bc89ac769505a5df67b04cc36ea23",
+          "md_expected_replacement_if_not_ignored": 0,
+          "md_replacement_matches_expectation": true,
+          "md_replacement_units": 0,
+          "md_sha256": "6963a4a2c454513c73cdd4d086373b11b4246a083dc95efacb7197446a3d5e6a",
+          "md_sha_matches_trace": true,
+          "n_predict": 4096,
+          "native_efbfbd_in_content": 0,
+          "native_efbfbd_in_stdout": 0,
+          "region": "r1",
+          "replacement_chars_detail": 1,
+          "replacement_units": 1,
+          "resolved_text_sha_match": true,
+          "response_sha_detail_match": true,
+          "stage": "five-03",
+          "stdout_bytes": 44,
+          "stdout_sha256": "026639b638b46908c811131cd9ab9dfe132fd0589f621c049623945db6aebc1a",
+          "stop_reason_recorded": null,
+          "strict_utf8": false,
+          "valid_utf8_detail": false
+        },
+        {
+          "chat_input_tokens_detail": 473,
+          "classification": "raw_content_invalid_utf8_decode_is_lossy",
+          "cli_generated_tokens_detail": 261,
+          "cli_generated_tokens_stderr": 261,
+          "cli_prompt_tokens_detail": 473,
+          "cli_prompt_tokens_stderr": 473,
+          "content_normalized_bytes": 757,
+          "content_normalized_sha256": "6ca1326cfe0986fcce671dddcdb54bf5026ecf299e3bed0ef144df9b77daa391",
+          "content_segment_bytes": 757,
+          "content_segment_sha256": "6ca1326cfe0986fcce671dddcdb54bf5026ecf299e3bed0ef144df9b77daa391",
+          "content_sha256_detail_match": true,
+          "decoded_text_sha256_detail_match": true,
+          "exit_code_inferred_from_ok_path": 0,
+          "exit_code_recorded": null,
+          "frame_nl": "0d0a",
+          "frame_ok": true,
+          "frame_parser_agreement": true,
+          "frame_reason": null,
+          "generated_below_n_predict": true,
+          "ignored_by_markdown": false,
+          "label": "text",
+          "log_bytes": 316101,
+          "log_sha256": "0ea189cb94d3bc15d64b6f61469613084edd31895d51fd9304dcddb686bf5b45",
+          "md_expected_replacement_if_not_ignored": 2,
+          "md_replacement_matches_expectation": true,
+          "md_replacement_units": 2,
+          "md_sha256": "bd9852324a8fe37c49134bad059853ccb621485e32651214ad7d7e772481d234",
+          "md_sha_matches_trace": true,
+          "n_predict": 4096,
+          "native_efbfbd_in_content": 0,
+          "native_efbfbd_in_stdout": 0,
+          "region": "r21",
+          "replacement_chars_detail": 2,
+          "replacement_units": 2,
+          "resolved_text_sha_match": true,
+          "response_sha_detail_match": true,
+          "stage": "five-03",
+          "stdout_bytes": 800,
+          "stdout_sha256": "f991d37ca2ff1eef0ada0a6f6fe889283b8433441bda9560395b549dde9e0df2",
+          "stop_reason_recorded": null,
+          "strict_utf8": false,
+          "valid_utf8_detail": false
+        },
+        {
+          "chat_input_tokens_detail": 187,
+          "classification": "raw_content_invalid_utf8_decode_is_lossy",
+          "cli_generated_tokens_detail": 1,
+          "cli_generated_tokens_stderr": 1,
+          "cli_prompt_tokens_detail": 187,
+          "cli_prompt_tokens_stderr": 187,
+          "content_normalized_bytes": 1,
+          "content_normalized_sha256": "591b7cc95037822dec5a4d593a2e2e8b19c07ddd2570e5699003d17f14c440a6",
+          "content_segment_bytes": 1,
+          "content_segment_sha256": "591b7cc95037822dec5a4d593a2e2e8b19c07ddd2570e5699003d17f14c440a6",
+          "content_sha256_detail_match": true,
+          "decoded_text_sha256_detail_match": true,
+          "exit_code_inferred_from_ok_path": 0,
+          "exit_code_recorded": null,
+          "frame_nl": "0d0a",
+          "frame_ok": true,
+          "frame_parser_agreement": true,
+          "frame_reason": null,
+          "generated_below_n_predict": true,
+          "ignored_by_markdown": true,
+          "label": "header",
+          "log_bytes": 305514,
+          "log_sha256": "aa0220d34e30f51182f5f23984776f8aa63989a2e351af70a11429e0c197f082",
+          "md_expected_replacement_if_not_ignored": 0,
+          "md_replacement_matches_expectation": true,
+          "md_replacement_units": 0,
+          "md_sha256": "6963a4a2c454513c73cdd4d086373b11b4246a083dc95efacb7197446a3d5e6a",
+          "md_sha_matches_trace": true,
+          "n_predict": 4096,
+          "native_efbfbd_in_content": 0,
+          "native_efbfbd_in_stdout": 0,
+          "region": "r1",
+          "replacement_chars_detail": 1,
+          "replacement_units": 1,
+          "resolved_text_sha_match": true,
+          "response_sha_detail_match": true,
+          "stage": "full-02",
+          "stdout_bytes": 44,
+          "stdout_sha256": "026639b638b46908c811131cd9ab9dfe132fd0589f621c049623945db6aebc1a",
+          "stop_reason_recorded": null,
+          "strict_utf8": false,
+          "valid_utf8_detail": false
+        },
+        {
+          "chat_input_tokens_detail": 473,
+          "classification": "raw_content_invalid_utf8_decode_is_lossy",
+          "cli_generated_tokens_detail": 261,
+          "cli_generated_tokens_stderr": 261,
+          "cli_prompt_tokens_detail": 473,
+          "cli_prompt_tokens_stderr": 473,
+          "content_normalized_bytes": 757,
+          "content_normalized_sha256": "6ca1326cfe0986fcce671dddcdb54bf5026ecf299e3bed0ef144df9b77daa391",
+          "content_segment_bytes": 757,
+          "content_segment_sha256": "6ca1326cfe0986fcce671dddcdb54bf5026ecf299e3bed0ef144df9b77daa391",
+          "content_sha256_detail_match": true,
+          "decoded_text_sha256_detail_match": true,
+          "exit_code_inferred_from_ok_path": 0,
+          "exit_code_recorded": null,
+          "frame_nl": "0d0a",
+          "frame_ok": true,
+          "frame_parser_agreement": true,
+          "frame_reason": null,
+          "generated_below_n_predict": true,
+          "ignored_by_markdown": false,
+          "label": "text",
+          "log_bytes": 316101,
+          "log_sha256": "af47f031e774b7cb94946d8c17e7ab70b23d634679fd36ab771cbb4059706eb6",
+          "md_expected_replacement_if_not_ignored": 2,
+          "md_replacement_matches_expectation": true,
+          "md_replacement_units": 2,
+          "md_sha256": "bd9852324a8fe37c49134bad059853ccb621485e32651214ad7d7e772481d234",
+          "md_sha_matches_trace": true,
+          "n_predict": 4096,
+          "native_efbfbd_in_content": 0,
+          "native_efbfbd_in_stdout": 0,
+          "region": "r21",
+          "replacement_chars_detail": 2,
+          "replacement_units": 2,
+          "resolved_text_sha_match": true,
+          "response_sha_detail_match": true,
+          "stage": "full-02",
+          "stdout_bytes": 800,
+          "stdout_sha256": "f991d37ca2ff1eef0ada0a6f6fe889283b8433441bda9560395b549dde9e0df2",
+          "stop_reason_recorded": null,
+          "strict_utf8": false,
+          "valid_utf8_detail": false
+        }
+      ],
+      "summary": {
+        "classification_counts": {
+          "raw_content_invalid_utf8_decode_is_lossy": 4
+        },
+        "content_sha_mismatches": 0,
+        "decoded_sha_mismatches": 0,
+        "exit_code_records": 0,
+        "frame_parser_mismatches": 0,
+        "frames_ok": 4,
+        "md_replacement_mismatches": 0,
+        "md_sha_mismatches": 0,
+        "native_efbfbd_total": 0,
+        "objects": 4,
+        "replacement_units_total": 6,
+        "resolved_text_sha_mismatches": 0,
+        "response_sha_mismatches": 0,
+        "stop_reason_records": 0,
+        "strict_utf8_ok": 0
+      }
+    },
+    "prediction_chain": {
+      "baseline_gate": {
+        "card_sha256": "2be2793125946becf11149400f5895f005f6262b0e011bfd156e335de555b260",
+        "p0r_card_sha_matches": true,
+        "status": "BASELINE_EVIDENCE_CHECKED",
+        "unchanged_native": 1646,
+        "verified_empty": 2
+      },
+      "card_vs_scoring_input": {
+        "P0R": {
+          "inputs_equal": true
+        },
+        "V0": {
+          "inputs_equal": true
+        }
+      },
+      "export_checks": {
+        "pages": true,
+        "predictions_sha256": true,
+        "stats_sha256": true
+      },
+      "export_summary": {
+        "empty": 2,
+        "fallback": 5,
+        "ok": 1646,
+        "pages": 1651,
+        "predictions_sha256": "5916b9a0801044dc0c9b714b4efade1796eed77f4ebe2134c1a4213ee3cf2d87",
+        "rows_sha256": "75f3c9c3d24dec7e0f7e23d2b22d53cd5f9482bc20f1d1f4a287a2c8c5a93831",
+        "stats_sha256": "7cffc7c452e2e45d854359c7be313e67b27a4f69878308023246908adbe10c10"
+      },
+      "inputs": {
+        "p0r_scoring_input": {
+          "dataset_revision": "d386947f7fc3bafdcd756c8485845a2f43a19875",
+          "empty": 2,
+          "empty_list_sha256": "fd41bb8990645f0a0f1f8bd5bdbd87386d7d0d39e718536edf168dae5e85dcd9",
+          "fallback": 5,
+          "gt_sha256": "a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496",
+          "pages": 1651,
+          "predictions_sha256": "5916b9a0801044dc0c9b714b4efade1796eed77f4ebe2134c1a4213ee3cf2d87",
+          "raw_tree": {
+            "algorithm": "sha256(name_utf8 + NUL + raw_bytes + NUL; sorted by name)",
+            "files": 1651,
+            "raw_tree_sha256": "5010314e734d08d78dd20efe734ec01eba0df217f2d916ec4c0dded0880a7169",
+            "total_bytes": 8523207
+          },
+          "stats_sha256": "7cffc7c452e2e45d854359c7be313e67b27a4f69878308023246908adbe10c10"
+        },
+        "sealed_p0r": {
+          "dataset_revision": "d386947f7fc3bafdcd756c8485845a2f43a19875",
+          "empty": 2,
+          "empty_list_sha256": "fd41bb8990645f0a0f1f8bd5bdbd87386d7d0d39e718536edf168dae5e85dcd9",
+          "fallback": 5,
+          "gt_sha256": "a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496",
+          "pages": 1651,
+          "predictions_sha256": "5916b9a0801044dc0c9b714b4efade1796eed77f4ebe2134c1a4213ee3cf2d87",
+          "raw_tree": {
+            "algorithm": "sha256(name_utf8 + NUL + raw_bytes + NUL; sorted by name)",
+            "files": 1651,
+            "raw_tree_sha256": "5010314e734d08d78dd20efe734ec01eba0df217f2d916ec4c0dded0880a7169",
+            "total_bytes": 8523207
+          },
+          "stats_sha256": "7cffc7c452e2e45d854359c7be313e67b27a4f69878308023246908adbe10c10"
+        },
+        "v0_scoring_input": {
+          "dataset_revision": "d386947f7fc3bafdcd756c8485845a2f43a19875",
+          "empty": 2,
+          "empty_list_sha256": "fd41bb8990645f0a0f1f8bd5bdbd87386d7d0d39e718536edf168dae5e85dcd9",
+          "fallback": 5,
+          "gt_sha256": "a45cd84b04ad8b793e775089640e6b681209abea33ead54c1828ddca35fae496",
+          "pages": 1651,
+          "predictions_sha256": "5916b9a0801044dc0c9b714b4efade1796eed77f4ebe2134c1a4213ee3cf2d87",
+          "raw_tree": {
+            "algorithm": "sha256(name_utf8 + NUL + raw_bytes + NUL; sorted by name)",
+            "files": 1651,
+            "raw_tree_sha256": "5010314e734d08d78dd20efe734ec01eba0df217f2d916ec4c0dded0880a7169",
+            "total_bytes": 8523207
+          },
+          "stats_sha256": "7cffc7c452e2e45d854359c7be313e67b27a4f69878308023246908adbe10c10"
+        }
+      },
+      "normalization": {
+        "hash": "sha256(UTF-8 JSON bytes)",
+        "json": {
+          "allow_nan": false,
+          "encoding": "utf-8",
+          "ensure_ascii": false,
+          "indent": 2,
+          "sort_keys": true,
+          "trailing_newline": true
+        },
+        "key": "filename.md",
+        "official_hash_implementation": "task/R006/support/rocm_score.py inspect_inputs()",
+        "raw_bytes_split": "Audit-only raw_tree_sha256 is separate from the official normalized predictions_sha256.",
+        "value": "sha256 of raw file bytes"
+      },
+      "p0r_vs_v0_input": {
+        "different_files": 0,
+        "equal_files": 1651,
+        "files_a": 1651,
+        "files_b": 1651,
+        "same_names": true,
+        "total_bytes_a": 8523207,
+        "total_bytes_b": 8523207
+      },
+      "score_cards": {
+        "P0R": {
+          "artifact_hashes": {
+            "metric_result": "a32f48c6c20fa949c1f3cea64dae561654626ca3a5f410be8e4abc36fe17e3aa",
+            "run_summary": "ee7cbfae08f454c6801cd4ac9b47ed1d48dcc6f25755d19fc86693c4ea53b2b4",
+            "stage_execution": "0081f3621a03b577ab312e6e7fa3c71fe44c97ea1126f482d9f6fdccde328a58"
+          },
+          "artifact_hashes_match_card": true,
+          "card_inputs_equal_run_inputs": true,
+          "card_review_hash_matches": true,
+          "card_run_hash_matches": true,
+          "card_sha256": "2be2793125946becf11149400f5895f005f6262b0e011bfd156e335de555b260",
+          "log_sha256": "7d5821c53a5f32829e5a0d808feb50883bfb1d747a612d19b3d6abf37faac404",
+          "page_count": 1651,
+          "quick_match_timeout_count": 1,
+          "review_sha256": "46748a8484a65fdcb1a04a450063cfb174bfe9a11dac97fc31bbef19ac641c36",
+          "run_exit_code": 0,
+          "run_log_hash_matches": true,
+          "run_sha256": "946e8e78ee13f37161e934f2408107dacdb86c6eb1e64934fea7aed5fb54ef99",
+          "sample_counts": {
+            "cdm": 2352,
+            "teds": 665
+          },
+          "status": "REVIEWED"
+        },
+        "V0": {
+          "artifact_hashes": {
+            "metric_result": "a32f48c6c20fa949c1f3cea64dae561654626ca3a5f410be8e4abc36fe17e3aa",
+            "run_summary": "ddb0b2bf84afe5fa1c0867cc9826032ffd170fe083d30f8ada13ad9d5251c7aa",
+            "stage_execution": "0081f3621a03b577ab312e6e7fa3c71fe44c97ea1126f482d9f6fdccde328a58"
+          },
+          "artifact_hashes_match_card": true,
+          "card_inputs_equal_run_inputs": true,
+          "card_review_hash_matches": true,
+          "card_run_hash_matches": true,
+          "card_sha256": "4dc9349260c045c775de4971fcfc7268f49d73e5233bd8090cce4e4bcecd62c7",
+          "log_sha256": "4cd66ff03dd33d54fb1868bfe170ebbe92abd3907fa5aa6445337b6d2b03fc60",
+          "page_count": 1651,
+          "quick_match_timeout_count": 1,
+          "review_sha256": "9ff7ea26f008fe0a1cae6c3d1413009a801b70221cc61a280a7687af6b85526a",
+          "run_exit_code": 0,
+          "run_log_hash_matches": true,
+          "run_sha256": "607184fb90846a9e9d5a7f5bd635fdb08f3e175f869fb16f821b57ee4428afb2",
+          "sample_counts": {
+            "cdm": 2352,
+            "teds": 665
+          },
+          "status": "REVIEWED"
+        }
+      },
+      "sealed_vs_p0r_input": {
+        "different_files": 0,
+        "equal_files": 1651,
+        "files_a": 1651,
+        "files_b": 1651,
+        "same_names": true,
+        "total_bytes_a": 8523207,
+        "total_bytes_b": 8523207
+      },
+      "vstar_reference": {
+        "adapt_lock_sha256": "78907e1073245e9ad0d99aaa95774d691bb83edf113818788af2c5ea854470e4",
+        "independent_vstar_score": false,
+        "src": {
+          "name": "V0",
+          "output_hash_check_equal": true,
+          "predictions_sha256": "5916b9a0801044dc0c9b714b4efade1796eed77f4ebe2134c1a4213ee3cf2d87",
+          "reason": "V0 did not meet the Adapt screen (net correct-cell gain not positive); no executable qualifying modification was applied within the frozen rule set; V0 is locked as the last executable candidate for failure diagnostics.",
+          "reuse_v0_official_receipt": true,
+          "same_strategy_as_v0": true,
+          "strategy_modification_count": 0,
+          "v0_official_card_sha256": "4dc9349260c045c775de4971fcfc7268f49d73e5233bd8090cce4e4bcecd62c7"
+        },
+        "status": "VSTAR_LOCKED_FAILURE_DIAGNOSTIC",
+        "v0_card_sha_matches_lock": true
+      }
+    },
+    "request_attempts": {
+      "full01_unclosed_detail": [
+        {
+          "page_has_trace": false,
+          "request_begins": 10,
+          "responses_error": 0,
+          "responses_ok": 9,
+          "unclosed_requests": 1
+        }
+      ],
+      "ledger": {
+        "claim_events": 1849,
+        "claim_events_by_meta_stage": {
+          "five": 5,
+          "five-extra": 5,
+          "full": 180,
+          "full2": 1651,
+          "retry": 5,
+          "warmup": 3
+        },
+        "claimed_by_prefix": {
+          "five": 5,
+          "five-extra": 5,
+          "full": 180,
+          "full2": 1651,
+          "retry": 5,
+          "warmup": 3
+        },
+        "finish_events": 1848,
+        "finished_by_prefix": {
+          "five": 5,
+          "five-extra": 5,
+          "full": 179,
+          "full2": 1651,
+          "retry": 5,
+          "warmup": 3
+        },
+        "total_claimed": 1849,
+        "total_finished": 1848,
+        "unique_claimed_slots": 1849
+      },
+      "primary_state_counts_final_traces": {
+        "aborted": 4,
+        "ok": 32628,
+        "peg500": 8,
+        "skipped": 48
+      },
+      "skip_event_pages": 5,
+      "skip_event_resolution": {
+        "resolved_resume": 24,
+        "resolved_reuse": 1,
+        "unresolved_terminal_error_state_skipped": 24
+      },
+      "skipped_dedup_key": "stage + run_id + event_id (event_id already encodes page/trial/seq)",
+      "stages": [
+        {
+          "cli_compat_attempts": 0,
+          "commit": "ff7b88200b7ab69940210e0a33744ac9c77fb169",
+          "compat_attempts_inferred_from_primary_peg500": 0,
+          "compat_method": null,
+          "compat_successes": 0,
+          "completed_attempts": 3,
+          "event_request_starts": 3,
+          "extra_attempts_beyond_primary": 0,
+          "failed_attempts": 0,
+          "http_compat_attempts": 0,
+          "http_response_error": 0,
+          "http_response_ok": 3,
+          "http_unclosed": 0,
+          "is_cli_transport_ancestor": false,
+          "primary_event_request_starts": 3,
+          "request_skipped_events": 0,
+          "request_skipped_unique": 0,
+          "resume_attempts": 0,
+          "resume_successes": 0,
+          "retry_attempts_gt1": 0,
+          "skip_events_unique_event_ids": 0,
+          "stage": "warmup-01",
+          "successful_attempts": 3,
+          "total_generation_attempts": 3,
+          "total_generation_attempts_cli": 0,
+          "total_generation_attempts_http": 3,
+          "trial2_recovery_http": 0,
+          "unknown_unclosed_attempts": 0
+        },
+        {
+          "cli_compat_attempts": 0,
+          "commit": "ff7b88200b7ab69940210e0a33744ac9c77fb169",
+          "compat_attempts_inferred_from_primary_peg500": 2,
+          "compat_method": "http",
+          "compat_successes": 0,
+          "completed_attempts": 35,
+          "event_request_starts": 33,
+          "extra_attempts_beyond_primary": 4,
+          "failed_attempts": 9,
+          "http_compat_attempts": 2,
+          "http_response_error": 7,
+          "http_response_ok": 26,
+          "http_unclosed": 0,
+          "is_cli_transport_ancestor": false,
+          "primary_event_request_starts": 31,
+          "request_skipped_events": 12,
+          "request_skipped_unique": 12,
+          "resume_attempts": 0,
+          "resume_successes": 0,
+          "retry_attempts_gt1": 4,
+          "skip_events_unique_event_ids": 12,
+          "stage": "five-01",
+          "successful_attempts": 26,
+          "total_generation_attempts": 35,
+          "total_generation_attempts_cli": 0,
+          "total_generation_attempts_http": 35,
+          "trial2_recovery_http": 2,
+          "unknown_unclosed_attempts": 0
+        },
+        {
+          "cli_compat_attempts": 2,
+          "commit": "cae48c71857082ed1bd56f24cec976d079d7030c",
+          "compat_attempts_inferred_from_primary_peg500": 2,
+          "compat_method": "cli",
+          "compat_successes": 0,
+          "completed_attempts": 35,
+          "event_request_starts": 33,
+          "extra_attempts_beyond_primary": 4,
+          "failed_attempts": 9,
+          "http_compat_attempts": 0,
+          "http_response_error": 7,
+          "http_response_ok": 26,
+          "http_unclosed": 0,
+          "is_cli_transport_ancestor": true,
+          "primary_event_request_starts": 31,
+          "request_skipped_events": 12,
+          "request_skipped_unique": 12,
+          "resume_attempts": 0,
+          "resume_successes": 0,
+          "retry_attempts_gt1": 4,
+          "skip_events_unique_event_ids": 12,
+          "stage": "five-02",
+          "successful_attempts": 26,
+          "total_generation_attempts": 35,
+          "total_generation_attempts_cli": 2,
+          "total_generation_attempts_http": 33,
+          "trial2_recovery_http": 2,
+          "unknown_unclosed_attempts": 0
+        },
+        {
+          "cli_compat_attempts": 2,
+          "commit": "f4e78a0f1efe7c8fc9dc82a980ce340f397fd75e",
+          "compat_attempts_inferred_from_primary_peg500": 2,
+          "compat_method": "cli",
+          "compat_successes": 2,
+          "completed_attempts": 48,
+          "event_request_starts": 33,
+          "extra_attempts_beyond_primary": 17,
+          "failed_attempts": 7,
+          "http_compat_attempts": 0,
+          "http_response_error": 7,
+          "http_response_ok": 26,
+          "http_unclosed": 0,
+          "is_cli_transport_ancestor": true,
+          "primary_event_request_starts": 31,
+          "request_skipped_events": 12,
+          "request_skipped_unique": 12,
+          "resume_attempts": 13,
+          "resume_successes": 13,
+          "retry_attempts_gt1": 4,
+          "skip_events_unique_event_ids": 12,
+          "stage": "five-03",
+          "successful_attempts": 41,
+          "total_generation_attempts": 48,
+          "total_generation_attempts_cli": 2,
+          "total_generation_attempts_http": 46,
+          "trial2_recovery_http": 2,
+          "unknown_unclosed_attempts": 0
+        },
+        {
+          "cli_compat_attempts": 0,
+          "commit": "f4e78a0f1efe7c8fc9dc82a980ce340f397fd75e",
+          "compat_attempts_inferred_from_primary_peg500": 0,
+          "compat_method": null,
+          "compat_successes": 0,
+          "completed_attempts": 2000,
+          "event_request_starts": 2001,
+          "extra_attempts_beyond_primary": 0,
+          "failed_attempts": 0,
+          "http_compat_attempts": 0,
+          "http_response_error": 0,
+          "http_response_ok": 2000,
+          "http_unclosed": 1,
+          "is_cli_transport_ancestor": true,
+          "primary_event_request_starts": 2001,
+          "request_skipped_events": 0,
+          "request_skipped_unique": 0,
+          "resume_attempts": 0,
+          "resume_successes": 0,
+          "retry_attempts_gt1": 0,
+          "skip_events_unique_event_ids": 0,
+          "stage": "full-01",
+          "successful_attempts": 2000,
+          "total_generation_attempts": 2001,
+          "total_generation_attempts_cli": 0,
+          "total_generation_attempts_http": 2001,
+          "trial2_recovery_http": 0,
+          "unknown_unclosed_attempts": 1
+        },
+        {
+          "cli_compat_attempts": 2,
+          "commit": "cbda5ebeca511df85d87d03d95657c3ea49901e3",
+          "compat_attempts_inferred_from_primary_peg500": 2,
+          "compat_method": "cli",
+          "compat_successes": 2,
+          "completed_attempts": 30586,
+          "event_request_starts": 30571,
+          "extra_attempts_beyond_primary": 17,
+          "failed_attempts": 7,
+          "http_compat_attempts": 0,
+          "http_response_error": 7,
+          "http_response_ok": 30564,
+          "http_unclosed": 0,
+          "is_cli_transport_ancestor": true,
+          "primary_event_request_starts": 30569,
+          "request_skipped_events": 13,
+          "request_skipped_unique": 13,
+          "resume_attempts": 13,
+          "resume_successes": 13,
+          "retry_attempts_gt1": 4,
+          "skip_events_unique_event_ids": 13,
+          "stage": "full-02",
+          "successful_attempts": 30579,
+          "total_generation_attempts": 30586,
+          "total_generation_attempts_cli": 2,
+          "total_generation_attempts_http": 30584,
+          "trial2_recovery_http": 2,
+          "unknown_unclosed_attempts": 0
+        }
+      ],
+      "totals": {
+        "cli_compat_attempts": 6,
+        "compat_attempts_inferred_from_primary_peg500": 8,
+        "compat_successes": 4,
+        "completed_attempts": 32707,
+        "event_request_starts": 32674,
+        "extra_attempts_beyond_primary": 42,
+        "failed_attempts": 32,
+        "http_compat_attempts": 2,
+        "http_response_error": 28,
+        "http_response_ok": 32645,
+        "http_unclosed": 1,
+        "primary_event_request_starts": 32666,
+        "request_skipped_events": 49,
+        "request_skipped_unique": 49,
+        "resume_attempts": 26,
+        "resume_successes": 26,
+        "retry_attempts_gt1": 16,
+        "successful_attempts": 32675,
+        "total_generation_attempts": 32708,
+        "total_generation_attempts_cli": 6,
+        "total_generation_attempts_http": 32702,
+        "trial2_recovery_http": 8,
+        "unknown_unclosed_attempts": 1
+      }
+    },
+    "schema": "hd.r006.revision_audit.v1",
+    "scope": "read-only offline audit; no model or scorer call",
+    "table_sets": {
+      "A_all771": {
+        "action_elements": 153,
+        "action_tables_by_abstain": {
+          "abstain_none": 87,
+          "abstain_nonnull": 66
+        },
+        "action_tables_without_executable": 66,
+        "changed_is_subset_of_actions": true,
+        "changed_is_subset_of_executable": true,
+        "changed_tables": 2,
+        "executable_tables": 87,
+        "executable_tables_without_actions": 0,
+        "intersection_executable_and_actions": 87,
+        "max_actions_per_table": 1,
+        "records": 771,
+        "tables_with_actions": 153
+      },
+      "A_research766": {
+        "action_elements": 153,
+        "action_tables_by_abstain": {
+          "abstain_none": 87,
+          "abstain_nonnull": 66
+        },
+        "action_tables_without_executable": 66,
+        "changed_is_subset_of_actions": true,
+        "changed_is_subset_of_executable": true,
+        "changed_tables": 2,
+        "executable_tables": 87,
+        "executable_tables_without_actions": 0,
+        "intersection_executable_and_actions": 87,
+        "max_actions_per_table": 1,
+        "records": 766,
+        "tables_with_actions": 153
+      },
+      "P2_all771": {
+        "action_elements": 153,
+        "action_tables_by_abstain": {
+          "abstain_none": 87,
+          "abstain_nonnull": 66
+        },
+        "action_tables_without_executable": 66,
+        "changed_is_subset_of_actions": true,
+        "changed_is_subset_of_executable": true,
+        "changed_tables": 2,
+        "executable_tables": 87,
+        "executable_tables_without_actions": 0,
+        "intersection_executable_and_actions": 87,
+        "max_actions_per_table": 1,
+        "records": 771,
+        "tables_with_actions": 153
+      },
+      "P2_research766": {
+        "action_elements": 153,
+        "action_tables_by_abstain": {
+          "abstain_none": 87,
+          "abstain_nonnull": 66
+        },
+        "action_tables_without_executable": 66,
+        "changed_is_subset_of_actions": true,
+        "changed_is_subset_of_executable": true,
+        "changed_tables": 2,
+        "executable_tables": 87,
+        "executable_tables_without_actions": 0,
+        "intersection_executable_and_actions": 87,
+        "max_actions_per_table": 1,
+        "records": 766,
+        "tables_with_actions": 153
+      },
+      "x_contribution": {
+        "changed": 0,
+        "executable": 0,
+        "with_actions": 0
+      },
+      "x_scope_records_per_arm": 5
+    },
+    "vram": {
+      "observed_peak_MiB_across_segments": 8091.87109375,
+      "previous_8_091_96_value": {
+        "note": "The earlier report's 8,091.96 MiB is not reproduced by the current raw samples or summary; the same object converts to 8,091.87109375 MiB.",
+        "raw_sample_support_found_in_current_evidence": false
+      },
+      "segments": {
+        "first138": {
+          "active_samples": 5302,
+          "active_samples_from_raw": 5302,
+          "adapter": "AMD Radeon RX 7900 XTX",
+          "capacity_bytes": 25728102400,
+          "dxgi_index": 0,
+          "idle_median_MiB": 1422.62109375,
+          "idle_median_bytes": 1491726336.0,
+          "idle_samples": 50,
+          "idle_samples_from_raw": 50,
+          "max_gap_ms": 105.9003,
+          "median_sample_interval_ms": 100.333,
+          "peak_MiB": 4913.3515625,
+          "peak_bytes_match": true,
+          "peak_delta_bytes": 3660296192.0,
+          "raw_peak_dedicated_bytes": 5152022528,
+          "raw_peak_phase": "active",
+          "sample_interval_ms": 100,
+          "samples_bytes": 770588,
+          "samples_file": "samples.jsonl",
+          "samples_sha256": "f3265310a0afe485d2612421f0eff6861084caf2369890ce4743e5a80c391aef",
+          "samples_sha256_matches_summary": true,
+          "scope": "adapter_dedicated_sampled",
+          "status": "completed",
+          "summary_peak_dedicated_bytes": 5152022528,
+          "warnings": [
+            "variable_idle"
+          ]
+        },
+        "remaining1513": {
+          "active_samples": 109470,
+          "active_samples_from_raw": 109470,
+          "adapter": "AMD Radeon RX 7900 XTX",
+          "capacity_bytes": 25728102400,
+          "dxgi_index": 0,
+          "idle_median_MiB": 1441.4453125,
+          "idle_median_bytes": 1511464960.0,
+          "idle_samples": 50,
+          "idle_samples_from_raw": 50,
+          "max_gap_ms": 124.0265,
+          "median_sample_interval_ms": 100.3392,
+          "peak_MiB": 8091.87109375,
+          "peak_bytes_match": true,
+          "peak_delta_bytes": 6973476864.0,
+          "raw_peak_dedicated_bytes": 8484941824,
+          "raw_peak_phase": "active",
+          "sample_interval_ms": 100,
+          "samples_bytes": 15770780,
+          "samples_file": "samples.jsonl",
+          "samples_sha256": "50f4aefb5cb4b23a8b503dd543d7dc0bffb721569cf86e834e24f2468bb5b397",
+          "samples_sha256_matches_summary": true,
+          "scope": "adapter_dedicated_sampled",
+          "status": "completed",
+          "summary_peak_dedicated_bytes": 8484941824,
+          "warnings": [
+            "variable_idle"
+          ]
+        }
+      },
+      "whole_run_sampling_continuous": false
+    }
+  },
+  "revision_evidence": {
+    "artifact_card_run_review_hash_checks": true,
+    "baseline_trusted_historical": true,
+    "content_integrity_caveat": "PEG#1 header response is ignored in final Markdown; PEG#2 final Markdown retains 2 U+FFFD; no claim of lossless or fully correct OCR.",
+    "isolation_certified": false,
+    "natural_empty_flow_unchanged": true,
+    "p0r_and_v0_scoring_inputs_identical": true,
+    "p0r_export_summary_checks": true,
+    "p0r_input_identity_verified": true,
+    "prediction_digest": "5916b9a0801044dc0c9b714b4efade1796eed77f4ebe2134c1a4213ee3cf2d87",
+    "stats_digest": "7cffc7c452e2e45d854359c7be313e67b27a4f69878308023246908adbe10c10",
+    "vstar_reuses_v0": true
+  },
   "round": 2,
   "s0": {
     "cards": {
@@ -4877,25 +5750,24 @@
   "status": "PARTIAL",
   "task": "R006",
   "tests_at_measured_sha": {
-    "closeout_subset": {
-      "command": "python -B -X utf8 -m unittest tests.test_r006_closeout",
-      "exit_code": 0,
-      "result": "OK",
-      "tests": 5
-    },
     "full_suite": {
       "command": "python -B -X utf8 -m unittest discover -s tests -p test_*.py",
       "exit_code": 0,
-      "passed": 313,
+      "passed": 318,
       "result": "OK",
       "skipped": 5,
-      "tests": 318
+      "tests": 323
     },
-    "note": "Original measured commit 7e687ba tests remain in tests_at_original_measured_sha; new audit commit reran the full suite (318 run, 5 skipped, 313 passed), support (47), closeout subset (5) and paired_metrics self-test.",
+    "note": "Full suite includes the new 5 revision-audit tests. Historical closeout audit tests in tests_at_previous_closeout_audit_sha used 318 run/5 skipped/313 passed; original 7e687ba measurement remains in tests_at_original_measured_sha.",
     "paired_metrics_self_test": {
       "command": "python -B -X utf8 task/R006/support/paired_metrics.py --test",
       "exit_code": 0,
       "result": "PASS"
+    },
+    "revision_audit_cli": {
+      "command": "python -B -X utf8 -m scripts.r006.revision_audit --judge-root J --gt GT --sealed-p0r J/sealed-full2/P0R --p0r-input P0R_INPUT --p0r-stats P0R_STATS --v0-input V0_INPUT --v0-stats V0_STATS --repo-root REPO --out J/revise-audit.json",
+      "exit_code": 0,
+      "result": "OK"
     },
     "support": {
       "command": "python -B -X utf8 -m unittest discover -s task/R006/support -p test_*.py",
@@ -4953,6 +5825,35 @@
       "exit_code": 0,
       "result": "OK",
       "tests": 42
+    },
+    "tree_clean": true
+  },
+  "tests_at_previous_closeout_audit_sha": {
+    "closeout_subset": {
+      "command": "python -B -X utf8 -m unittest tests.test_r006_closeout",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 5
+    },
+    "full_suite": {
+      "command": "python -B -X utf8 -m unittest discover -s tests -p test_*.py",
+      "exit_code": 0,
+      "passed": 313,
+      "result": "OK",
+      "skipped": 5,
+      "tests": 318
+    },
+    "note": "Original measured commit 7e687ba tests remain in tests_at_original_measured_sha; new audit commit reran the full suite (318 run, 5 skipped, 313 passed), support (47), closeout subset (5) and paired_metrics self-test.",
+    "paired_metrics_self_test": {
+      "command": "python -B -X utf8 task/R006/support/paired_metrics.py --test",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    "support": {
+      "command": "python -B -X utf8 -m unittest discover -s task/R006/support -p test_*.py",
+      "exit_code": 0,
+      "result": "OK",
+      "tests": 47
     },
     "tree_clean": true
   }
