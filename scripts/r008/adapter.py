@@ -742,11 +742,13 @@ def build(args):
                 else:
                     if pass_index == 0:
                         it0 = time.perf_counter_ns()
-                        res = route_rgb(**item)
+                        res = route_rgb(label=item["label"], scheduled=True,
+                                        rgb=item["rgb"], w=item["w"], h=item["h"])
                         item_ns = time.perf_counter_ns() - it0
                         p["item_scan_ns"].append(item_ns)
                     else:
-                        res = route_rgb(**item)
+                        res = route_rgb(label=item["label"], scheduled=True,
+                                        rgb=item["rgb"], w=item["w"], h=item["h"])
                         item_ns = 0
                 results.append((item.get("slot"), res.code, res.reason, res.bands))
             # an empty page still pays an inbound check/lookup
