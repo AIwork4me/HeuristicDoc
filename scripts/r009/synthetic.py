@@ -151,6 +151,7 @@ def run(out, policy_names=("s0", "v1")):
             lines if c["kind"] in ("two_columns", "table_3col") else
             [x[0] for x in lines])
         text, line_boxes = draw_case(path, c["kind"], draw_lines, font_path,
+                                     width=1100 if c["kind"] == "single_column" else 640,
                                      truncated=c["kind"] == "truncated",
                                      rotate=c["kind"] == "rotated")
         c.update(index=i, image=fn, family=family, text=text,

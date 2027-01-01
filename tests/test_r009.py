@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-from scripts.r009 import policy_s0, policy_v1, policy_open
+from scripts.r009 import policy_s0, policy_v1, policy_v2, policy_open
 from scripts.r009.common import sha, text_ok
 from scripts.r009.predict import equal_slices
 
@@ -21,6 +21,8 @@ class PolicyTests(unittest.TestCase):
         v1 = (ROOT / "scripts/r009/policy_v1.py").read_text("utf-8")
         op = (ROOT / "scripts/r009/policy_open.py").read_text("utf-8")
         self.assertEqual(v1, s0.replace("not .97<=p<=1", "not .90<=p<=1"))
+        v2 = (ROOT / "scripts/r009/policy_v2.py").read_text("utf-8")
+        self.assertEqual(v2, s0.replace("not .97<=p<=1", "not .50<=p<=1"))
         self.assertEqual(op, s0.replace(
             "if type(p) not in (int,float) or not math.isfinite(p) or not .97<=p<=1:\n"
             '            return None,"low_confidence"',
@@ -32,6 +34,7 @@ class PolicyTests(unittest.TestCase):
         decoded = [("abc", 0.90), ("def", 0.95)]
         self.assertEqual(policy_s0.decide(plan, decoded), (None, "low_confidence"))
         self.assertEqual(policy_v1.decide(plan, decoded)[0], "abc def")
+        self.assertEqual(policy_v2.decide(plan, decoded)[0], "abc def")
         self.assertEqual(policy_open.decide(plan, decoded)[0], "abc def")
         # Hard checks remain active in the open variant.
         bad = policy_open.decide(plan, [("a=b", 0.99), ("def", 0.99)])

@@ -11,7 +11,7 @@ import sys
 from PIL import Image
 
 from scripts.r008.pixels import rgb_to_gray
-from . import policy_s0, policy_v1, policy_open
+from . import policy_s0, policy_v1, policy_v2, policy_open
 from .common import read_jsonl, sha, text_ok, write_json, write_jsonl
 from .recog import Ledger, Recognizer
 from .synthetic import line_quality
@@ -67,11 +67,13 @@ def run(cases_path, model_dir, out, ledger_path=None, identity=None, binding=Non
         if not plan.boxes:
             s0_dec = (None, plan.risk)
             v1_dec = (None, plan.risk)
+            v2_dec = (None, plan.risk)
         elif rej:
-            s0_dec = v1_dec = (None, rej)
+            s0_dec = v1_dec = v2_dec = (None, rej)
         else:
             s0_dec = policy_s0.decide(plan, dec)
             v1_dec = policy_v1.decide(plan, dec)
+            v2_dec = policy_v2.decide(plan, dec)
         open_dec = policy_open.decide(plan, dec) if plan.boxes and not rej else (None, plan.risk if not plan.boxes else rej)
         # M direct: one forward on the whole region.
         try:
@@ -92,12 +94,14 @@ def run(cases_path, model_dir, out, ledger_path=None, identity=None, binding=Non
                    "text": s0_dec[0], "reason": s0_dec[1]},
             "v1": {"state": "accept" if v1_dec[0] is not None else "abstain",
                    "text": v1_dec[0], "reason": v1_dec[1]},
+            "v2": {"state": "accept" if v2_dec[0] is not None else "abstain",
+                   "text": v2_dec[0], "reason": v2_dec[1]},
             "open": {"state": "accept" if open_dec[0] is not None else "abstain",
                      "text": open_dec[0], "reason": open_dec[1]},
             "M": {"state": m_state, "text": m_text},
             "line_quality": q,
         }
-        for name in ("s0", "v1", "open"):
+        for name in ("s0", "v1", "v2", "open"):
             if c["negative"]:
                 counts[name + "_negative_c5_accept"] += int(row[name]["state"] == "accept")
                 counts[name + "_negative_c5_reject"] += int(row[name]["state"] != "accept")
