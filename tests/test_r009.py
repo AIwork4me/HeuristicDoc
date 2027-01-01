@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 from scripts.r009 import policy_s0, policy_v1, policy_v2, policy_open
-from scripts.r009.common import sha, text_ok
+from scripts.r009.common import sha, text_ok, tight_vertical_box
 from scripts.r009.predict import equal_slices
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +49,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(box[0], (0, 0, 80, 20))
         self.assertEqual(box[1], (0, 20, 80, 40))
         self.assertIsNone(equal_slices(bytes([255]) * w * h, w, h))
+        self.assertEqual(tight_vertical_box(pixels, w, h, (0, 0, w, 40)), (0, 5, w, 35))
 
     def test_text_ok(self):
         self.assertTrue(text_ok("净重 3.0 kg"))

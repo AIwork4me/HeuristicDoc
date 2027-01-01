@@ -42,3 +42,18 @@ def text_ok(text):
     except UnicodeError:
         return False
     return "\x00" not in text and "\ufffd" not in text
+
+
+def tight_vertical_box(gray, w, h, box, pad=3):
+    """Trim only white rows inside a policy cut; preserve the full original width."""
+    x0, y0, x1, y1 = [int(v) for v in box]
+    y0, y1 = max(0, y0), min(h, y1)
+    lo, hi = min(gray), max(gray)
+    if hi - lo < 48:
+        return (x0, y0, x1, y1)
+    threshold = (lo + hi) // 2
+    rows = [y for y in range(y0, y1)
+            if min(gray[y * w + x0:y * w + x1]) < threshold]
+    if not rows:
+        return (x0, y0, x1, y1)
+    return (x0, max(y0, rows[0] - pad), x1, min(y1, rows[-1] + 1 + pad))

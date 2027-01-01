@@ -11,7 +11,7 @@ from PIL import Image
 
 from scripts.r008.pixels import rgb_to_gray
 from . import policy_s0, policy_v1, policy_open
-from .common import read_jsonl, sha, text_ok, write_json, write_jsonl
+from .common import read_jsonl, sha, text_ok, tight_vertical_box, write_json, write_jsonl
 from .recog import Ledger, Recognizer
 
 
@@ -66,7 +66,7 @@ def run(work_path, model_dir, out, version, *, ledger_path=None, identity=None,
         if plan.boxes:
             for bi, box in enumerate(plan.boxes):
                 x0, y0, x1, y1 = box
-                crop = rgb_im.crop((x0, y0, x1, y1))
+                crop = rgb_im.crop(tight_vertical_box(gray, w, h, box))
                 buf = BytesIO()
                 crop.save(buf, format="PNG")
                 try:
@@ -108,7 +108,7 @@ def run(work_path, model_dir, out, version, *, ledger_path=None, identity=None,
             boxes = equal_slices(gray, w, h)
             if boxes:
                 for bi, (x0, y0, x1, y1) in enumerate(boxes):
-                    crop = rgb_im.crop((x0, y0, x1, y1))
+                    crop = rgb_im.crop(tight_vertical_box(gray, w, h, (x0, y0, x1, y1)))
                     buf = BytesIO()
                     crop.save(buf, format="PNG")
                     try:
