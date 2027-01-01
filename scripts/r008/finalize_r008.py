@@ -603,8 +603,15 @@ def build_receipt(args):
                 "request_overlap_pairs": proof.get("concurrency", {}).get("overlap_pairs"),
                 "same_tick_touching_boundaries":
                     proof.get("concurrency", {}).get("same_tick_touching_boundaries"),
-                "overrun_pages": proof.get("containment", {}).get("overrun_pages"),
-                "missing_attempt_pages": proof.get("containment", {}).get("missing_attempt_pages"),
+                "overrun_pages": proof.get("containment", {}).get("overrun_count"),
+                "overrun_by_group": dict(Counter(
+                    x["group"] for x in proof.get("containment", {}).get("overrun_pages", []))),
+                "missing_attempt_pages": proof.get("containment", {}).get("missing_count"),
+                "missing_attempts_total": sum(
+                    x.get("missing_attempts", 0)
+                    for x in proof.get("containment", {}).get("missing_attempt_pages", [])),
+                "missing_by_group": dict(Counter(
+                    x["group"] for x in proof.get("containment", {}).get("missing_attempt_pages", []))),
                 "all_effects": strict["views"]["ALL"]["effects"],
                 "disc_effects": strict["views"]["DISC"]["effects"],
                 "hl_effects": strict["views"]["HL"]["effects"],
