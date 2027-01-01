@@ -111,6 +111,8 @@ def build(state, out_dir, base_sha, measured_sha):
         group_table.append((name, c["N_pages"], c["Q"], c["Q_sources"],
                             c["RM"]["A"], c["RM"]["A_q"], dict(reasons)))
     model_info = predict.get("model") or synth.get("model")
+    synth_public = json.loads(json.dumps(synth, ensure_ascii=False))
+    (synth_public.get("model") or {}).pop("model_dir", None)
     result = {
         "schema": "hd.r009.report.v1", "task": "R009", "stage": "D",
         "status": status, "decision": decision,
@@ -118,7 +120,7 @@ def build(state, out_dir, base_sha, measured_sha):
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "entry": {"mode": "PILOT", "parent": "8de5bf90472c40b59a4360dd866498e9ad5f2ce4",
                   "gate_sha256": "f64da4e1de0aeeb79af1afed092e5fd5bb4cf30af457aa1775d66e02b3f9d88e"},
-        "index": idx, "replay": replay, "synthetic": synth, "predict": predict,
+        "index": idx, "replay": replay, "synthetic": synth_public, "predict": predict,
         "evaluation": evalr, "ledger_usage": usage,
         "model": {"source": "PaddlePaddle/PP-OCRv5_mobile_rec_onnx",
                   "revision": "ed152b8b495f84de93cda5709d768548a9127622",
@@ -167,7 +169,7 @@ def build(state, out_dir, base_sha, measured_sha):
     lines.append(f"| base_sha | `{base_sha}`（R009 任务提交） |")
     lines.append(f"| measured_sha | `{measured_sha}`（最后一次干净运行代码随后只改报告） |")
     lines.append("| R008 | #13 严格时钟修订 `8de5bf90…`；entry=PILOT；gate SHA `f64da4e1…`；"
-                 "DISCOVERY/确认/时钟六项检查均通过 |")
+                 "发现/确认/时钟六项检查均通过 |")
     lines.append("| 环境与依赖 | Windows-10-10.0.26300-SP0；Python 3.11.18/3.12.10；"
                  "PP-OCRv5_mobile_rec 官方 ONNX，`CPUExecutionProvider`，Pillow/numpy/onnxruntime，"
                  "单进程单线程；PaddleOCR-VL-0.9B 未加载 |")
@@ -228,7 +230,8 @@ def build(state, out_dir, base_sha, measured_sha):
                  "单栏正例 2/3/4 行，负例六类）结果显示：S0 与 S1 在正例上 0 正确、0 错误，但 S2 接受 88 个正例全部错误且接受 7 个负例；"
                  "按“硬错误最少→正确接管最多→新增时长→更早版本”选择 S0 为 V0，未采用 S1/S2。")
     lines.append("")
-    lines.append("**真实反馈修改 0 次，V*=V0。** 理由是：V0 在独立参考上未形成可接受接管（见 D），"
+    lines.append("**真实反馈修改 0 次，V*=V0。** 理由是：V0 未达到 E 的接管与正确门槛"
+                 "（HL A_q=167，U/Q=2.62%，lost=33，critical_lost=23；见 D），"
                  "降低置信门已被合成保留组证明只增加错误接管；没有可靠证据支持修改到 V1/V2。"
                  "原模型输出、解码和拒绝原因保留，未按 H/L 调阈值。")
     lines.append("")
