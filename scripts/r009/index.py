@@ -139,6 +139,7 @@ def build(r008_private, full2, gt_path, out):
     out.mkdir(parents=False)
     (out / "crops").mkdir()
     screen_mismatch = 0
+    mismatch_examples = []
     screen_counts = Counter()
     c5_work, teacher_rows, ref_rows, manifest_rows = [], [], [], []
     for uid, row in rows.items():
@@ -184,6 +185,14 @@ def build(r008_private, full2, gt_path, out):
                 screen_counts[code] += 1
             if code != crop["code"]:
                 screen_mismatch += 1
+                if len(mismatch_examples) < 10:
+                    mismatch_examples.append({
+                        "group": row["group"], "slot": crop["slot"],
+                        "expected": crop["code"], "actual": code,
+                        "raw_label": ent["raw_label"], "prompt": ent["prompt"],
+                        "coarse": ent["coarse"], "size": [w, h] if decoded else None,
+                        "reason": (result.reason if decoded else "decode"),
+                    })
             if code != "C5":
                 continue
             if decoded is None:
@@ -219,7 +228,8 @@ def build(r008_private, full2, gt_path, out):
                                   part=row["part"], crops=len(row["crops"]),
                                   c5=len(page_c5), gt_page=page_rows[uid]["name"]))
     if screen_mismatch:
-        raise ValueError("C5 bucket reproduction mismatch: %d" % screen_mismatch)
+        raise ValueError("C5 bucket reproduction mismatch: %d %r"
+                         % (screen_mismatch, mismatch_examples))
     if len(c5_work) != 4887 or len(ref_rows) != 4887 or len(teacher_rows) != 4887:
         raise ValueError("C5 inventory mismatch")
     # Key C5 reference rows by the anonymous model-visible slot key.
