@@ -158,8 +158,8 @@ def build(r008_private, full2, gt_path, out):
                         settings = obj
         if transform is None or settings is None:
             raise ValueError("missing transform/assembly for page")
-        block_crops = {int(x["j"]): x["crop_sha256"] for x in transform.get("block_crops") or []}
         entry_map = {int(x["j"]): x for x in settings["entries"]}
+        block_crops = {j: x["crop_sha256"] for j, x in entry_map.items()}
         geo = {"blocks": transform["post_merge_blocks"], "entries": entry_map}
         gt_row = gt_rows.get(page_rows[uid]["name"])
         if gt_row is None:
