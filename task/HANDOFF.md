@@ -1,43 +1,67 @@
-<!-- HD-R010-CHAIN -->
-> **当前任务 R010**　先读 [R010 主任务](R010/TASK.md)、[prompt](R010/prompt.txt)、[followup](R010/followup.txt) 与 [发布](R010/PUBLISH.md)。R009 已由项目负责人指定完成 R009-REVISE-02 收尾，最终 head 为 `6e83b3916c2e0071d2bd6ce94bc49fbfc3a3ed2a`；其状态 `PARTIAL / QUALITY_HOLD` 保留。
+<!-- HD-R011-CHAIN -->
+> **当前任务 R011**　先读 [R011 主任务](R011/TASK.md)、[prompt](R011/prompt.txt)、
+> [followup](R011/followup.txt)、[实验协议](R011/EXPERIMENT_PROTOCOL.md) 与
+> [发布](R011/PUBLISH.md)。R010 已收尾并回读，R011 由用户本轮明确授权，从 R010 最终实验
+> head 继续。R011 的交付是真实实验与 Draft PR，不是任务文件本身。
 
-# Windows 交接 · R010 Document Simulator 与 Heuristic Learning
+# Windows 交接 · R011 Document Reading Order
 
 ## 1. 版本链
 
-- R009 最终实验 head：`6e83b3916c2e0071d2bd6ce94bc49fbfc3a3ed2a`（`experiment/r009-xtx`，PR #15）。
-- 任务分支：`docs/r010`，直接父提交为上述 R009 最终 head；只改 `task/`。
-- 任务 Draft PR：`docs/r010 → experiment/r009-xtx`。
-- 任务提交完成后，`docs/r010` 的实际 HEAD 记为 `R010_BASE_SHA`；禁止在未知时编造或预填。
-- 实验分支：`experiment/r010-xtx`，直接父提交为 `R010_BASE_SHA`；实验 Draft PR：`experiment/r010-xtx → docs/r010`。
-- 若分支/PR 已存在，先核对父提交和内容，合法则复用；不重复创建、不覆盖已有工作。不得改变 main，不合并 PR，不强推。
+- R009 最终 head：`6e83b3916c2e0071d2bd6ce94bc49fbfc3a3ed2a`（PR #15，保持不改）。
+- R010 原始 measured：`7578653d90f57aead9437908b445a94c9c576b85`；REVISE-01 代码 measured
+  `7e1c42c8af139b49b2dbb59c1109217fff161a70`；报告生成提交 `1ffcd266…`；最终发布/回读 head
+  `0912896e8bcebe4ca2bb1e27038f081053893ed0`（PR #17，Draft，保持）。
+- 任务分支：`docs/r011`，直接父提交为 R010 上述最终 head；只改 `task/`。任务提交完成后
+  `docs/r011` 实际 HEAD 为 `R011_BASE_SHA`，不预填。
+- 任务 Draft PR：标题 `R011 | Heuristic Learning for Document Reading Order — Task Dispatch`，
+  `docs/r011 → experiment/r010-xtx`，正文 `task/R011/PR_BODY.md`。
+- 实验分支：`experiment/r011-xtx`，从任务分支实际 head 建立；实验 Draft PR：
+  `experiment/r011-xtx → docs/r011`，标题
+  `R011 | Learning to Read Without Reading — Heuristic Learning for Document Reading Order`。
+- 已有分支/PR 先验证父提交、作者、Draft、正文；合法则复用，不覆盖。
 
-## 2. 环境与数据
+## 2. 环境与本机数据
 
-本机：Windows、AMD Radeon RX 7900 XTX、既有 Python/ROCm/PaddleOCR/ONNX Runtime 环境、R006–R009 本地封存轨迹。R010 新增预算中模型 inference、训练、GPU/NPU 推理、外部云模型 inference 与官方评分全部为 0。禁止为冒烟或调试加载模型。
+Windows、Python 3.12（当前环境已装 Pillow/fontTools/NumPy/SciPy/OpenCV/psutil；R010 原始测量
+环境为 Python 3.11.18，不能混作同一包锁）。普通 CPU，模型/训练/GPU/NPU/外部云/官方评分
+计划为 0；不加载 PaddleOCR/PaddleX/0.9B。本机有：
 
-R010 新策略/生成器开发只允许 Z+Adapt（N=1255，Q=566）。H/L/X 已曝光，禁止用于新拟合、阈值、生成器选择或策略；其历史结果只在 R009 收尾中保留。真实数据留在仓库外的非同步盘，公开输出只含脱敏聚合。
+- OmniDocBench v1.6_full 1,651 页图像与标注：`HeuristicDoc/data/omni16/`（私有只读，GT/图像
+  不入库）；其中 1,651 图像存在、32,798 个标注区域、4,507 个 `order=None` 原始标注。
+- R006 full-02 封存输出：`%LOCALAPPDATA%/HeuristicDoc/r006-judge/full-02/`，当前扫描到
+  1,646 个 `result.json`，46,907 个原始 V4 框、34,261 个 merged 块；这是历史输出，不是
+  新模型调用。真实图片路径/逐页文件名不得进入报告。
+- 可用状态目录由 `R011_STATE` 等环境变量或安全默认解析；原始生成、逐页/逐样本、完整
+  trials、freeze receipt 与审计读入记录在仓库外。公开报告只有聚合/合成材料。
 
 ## 3. 执行顺序
 
-1. 读取并核验 R009 最终 head、task/CURRENT 与 docs/r010。
-2. 建立 R010 任务文件并先提交，发布任务 Draft PR；记录 `R010_BASE_SHA`。
-3. 从 `R010_BASE_SHA` 建 `experiment/r010-xtx`，实现测试并通过后提交。
-4. 第一阶段：A 原子模拟器与 Balanced Challenge Set；先锁保留配方，再提交代码、干净树运行、封存原始证据。
-5. 第二阶段：B 可逆逻辑文本与 Oracle 1，再做 B0–B4 独立组装；只允许反馈驱动的单机制修订并保留旧版本。
-6. 第三阶段：C 只用 Real-Fit 画像，G0 初版、最多两次单机制修订 G1/G2，按预注册规则选 G*；此时不打开 Real-Audit。
-7. 第四阶段：D 实现隔离前置过滤；用 R009 原始逐槽记录做离线反事实回放、真实 CPU 计时和最多两次反馈修订。
-8. 在访问任何保留组/Real-Audit 前统一冻结 A–D 代码、配置、输入、种子和对照；写仓库外不可覆盖回执。然后独立裁判一次性揭示 Balanced holdout、Natural holdout、Real-Audit 与全部冻结对照。
-9. 用同一 aggregate 生成 `reports/r010/results.json` 与 `reports/r010/REVIEW.md`，同步实验 Draft PR 首帖并回读；保留失败版本和反例。
+1. 读 `AGENTS.md`、`task/README.md`、`task/CURRENT`、`task/R011/*` 和当前阶段文件。
+2. 完成 R011 任务派工、任务 Draft PR 创建与回读；记录真实任务 head。
+3. 建 `experiment/r011-xtx`，提交实现/测试；干净树测 A：预检、真实角色来源冻结、接口 trace、
+   R006 逐页对账、L1/L2/L3 环境、匹配/指标/基线/测试；不读 Real-Audit 质量。
+4. B：逻辑树→最小 World W0/W1/W2、故障、≥10 对不可辨识反例、四合成角色与预算账本；
+   W2 可受控子集，保留模板配方先锁定。
+5. C：在 1000 页快速开发集真实执行 loop next→Agent 改源码→Git commit→evaluate→compare，
+   四路线（本会话单上下文时 SHARED_CONTEXT）、结构/参数/工程分离、失败/回滚、简化、
+   自动 ledger/曲线、`Vsim` 选优冻结。
+6. D：Vsim 在 Real-Z 首测；只在 Real-Adapt 最多 5 次真实反馈修改；统一冻结后 independent
+   audit 一次读 Synthetic-Holdout/Real-Audit/合法 Chunkr；L3 只有完整合法等价重放才评分，
+   否则 `NOT_RUN/INSUFFICIENT_REPLAY`。
+7. E：文档/demo/reproduce/verify、图/HTML/动画、社区草稿、隐私许可扫描、测试、最终报告；
+   同步同一实验 PR、回读、桌面/剪贴板。
 
-## 4. 证据与版本规则
+## 4. 证据与发布规则
 
-每个检查点都遵循：提交实现 → 干净树记录实际 measured SHA → 执行 → 封存原始证据 → 聚合 → 单独提交报告 → 更新同一 PR 首帖 → 回读。不得所有阶段都写最后一个报告 SHA。优先复用 `scripts.submit_task`、`task/sync_pr_body.py`、已有私有验证逻辑；旧 R009 的导出器只支持 R008/R009，R010 必须实现独立兼容的导出/回读验证器，不得省略验证。
+每个检查点：提交实现/测试 → 干净树记录实际 measured SHA → 运行 → 仓库外封存原件与回执 →
+同源 aggregate → 单独报告 commit → push → 旧/新 PR 首帖同步 → GitHub 实际回读。不得将最后
+报告 commit 写成所有阶段 measured；不得把 REAL 与合成、GT 与检测、反事实与真实调用混写。
 
-R010 最终建议至少保留这些检查点：`R010 task dispatch`、`R010-A initial simulator`、`R010-A validated simulator`、`R010-B oracle and assembly`、`R010-C G0`、`R010-C G*`、`R010-D initial gate`、`R010-D final gate`、`R010 unified freeze`、`R010 independent audit`、`R010 final report`。只提交真实执行过的检查点。
+报告必须保持七节：版本与范围、上轮意见处理、配对结果、本轮验收、复现与原始证据摘录、
+失败与反例、结论与下一步。首屏列 KPI/分母/对照/限制；PR 正文≤60,000 UTF-16 单位；完整
+机器可读结果和脱敏学习历史进仓库，关键结论不能只在外部链接/评论/附件。
 
-## 5. 发布
-
-任务 PR 建好后，用 `gh pr view docs/r010 --json number,url,headRefOid,baseRefName` 核对。实验 PR 永远只有一个累计首帖；标题为 `R010 | Real-World-Aligned Document Simulator and Heuristic Learning for Regional OCR`。`task/sync_pr_body.py` 校验七节标题、SHA、状态、正文与代码变更范围；最终回读正文和 `results.json` SHA-256，桌面保存 R009/R010 最新正文，并把回读验证成功的 R010 完整 Markdown 放入 Windows 剪贴板。
-
-不修改 R009 历史原始输出、账本、旧策略、冻结摘要或任务定义。R009 原 PR #15 只保留其修订报告；R010 不将 R009 的负结果重命名为成功。
+最终桌面 `HeuristicDoc_R010_FINAL.md` 与 `HeuristicDoc_R011_LATEST.md` 来自 GitHub 实际回读；
+R011 完整正文写 Windows 剪贴板并回读字节/字符/UTF-16/SHA-256/七节一致。完成后停止等待
+主审；不合并、不改 main、不强推、不启动 R012、不向外部仓库提交、不发布社交媒体。

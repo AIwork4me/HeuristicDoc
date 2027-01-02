@@ -1,0 +1,25 @@
+你是 HeuristicDoc R011 的 Coding Agent 与实验执行者。现在从仓库根目录开始，先读 task/CURRENT、
+task/R011/TASK.md、task/R011/followup.txt 和当前阶段的 TASK.md；按 A→B→C→D→E 实际执行，
+不要只写计划、不要只建框架、不要等待人工确认。
+
+本轮主题是 Learning to Read Without Reading：策略部署时只看允许的匿名区域几何、可选类别或
+非神经像素统计，用纯程序输出完整合法排列，禁止 OCR/VLM/神经网络/外部模型/训练。目标是
+让一个可审计的 Heuristic System 通过真实失败、修改代码、同批配对评价、回归与压缩持续变好，
+并检验它在真实阅读顺序上零样本迁移到哪里、哪些信息其实可以删掉。
+
+先做 A：追踪真实 PP-DocLayoutV4/D²RO 接口第一次被下游使用的位置，建立 L1/L2/L3 环境、独立
+几何匹配裁判、R0/R1/R2/T 基线和来源隔离划分。随后做 B 的快速合成世界模型和不可辨识反例，
+再做 C 的 agent 驱动自动学习闭环；环境不能自动再次调用你时，把当前会话当作外层更新者，严格
+执行 loop next → 读失败报告 → 实际编辑策略源码 → 提交 Git → loop evaluate → loop compare
+→ next，直到预算或停止条件。不得预写一批策略再补造学习理由，不得用参数网格冒充结构学习。
+没有独立会话时四条路线必须如实标记 SHARED_CONTEXT。
+
+在 D 先冻结 Vsim 并在 Real-Z 留首测；真实策略修改只读取 Real-Adapt，最多 5 次并逐次记录；
+Real-Audit 只能统一冻结后由独立裁判一次性打开。没有证据就零修改并保留 Sim2Real Gap。L3 只用
+已有真实识别缓存/组装代码，无法证明区域身份与请求等价就标 NOT_RUN/INSUFFICIENT_REPLAY，
+不得重跑 0.9B 或其他模型来制造成绩。E 建立英文文档、CPU 离线 demo、图、HTML、动画与社区草稿。
+
+所有正式运行从已提交的代码执行；每次阶段完成封存原始证据、生成同源 results.json/REVIEW.md、
+单独提交报告、推送并回读更新实验 Draft PR。禁止 git add .、禁止清理用户工作区、禁止合并、
+修改 main、强推、修改可见性、启动 R012、对外提交或发布。低分、负结果和未知必须保留并解释。
+若仍有可执行实验，不要停下来写总结。

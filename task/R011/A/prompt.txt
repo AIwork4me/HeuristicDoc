@@ -1,0 +1,6 @@
+执行 R011-A。读取 task/R011/A/TASK.md、A/followup.txt、DATA_CONTRACT、METRICS、EXPERIMENT_PROTOCOL。
+先确认实验 PR/分支和 R010 父版本，再静态追踪本地真实 PP-DocLayoutV4/D²RO 首次下游使用点，
+冻结 Real-Z/Real-Adapt/Real-Audit/Real-X 角色和 L2 输入过滤合约。建立 L1/L2/L3 评测、
+独立几何匹配裁判、R0/R1/R2/T 基线和完整测试。不得读取 Real-Audit 策略质量、不得运行模型。
+缺少某层数据时保留覆盖限制并继续可执行层。真实执行所有命令，保存聚合与证据，提交、回读、
+更新同一实验 PR，然后自动进入 B。

@@ -1,0 +1,6 @@
+执行 R011-D。先用已冻结 Vsim 在 Real-Z 首测并保存，不用 Real-Z 调策略；只在 Real-Adapt
+读真实失败、做最多 5 次真实反馈驱动修订并逐次记录机制/代码/同批修复损坏/旧合成回归，零
+修改也如实保留。统一冻结 Vsim/V*、所有对照/输入/裁判/预算/指标后，由独立入口一次性揭示
+Synthetic-Holdout、Real-Audit 与合法可用 Chunkr，算来源聚类 Bootstrap、分桶、Fixed/Lost/
+Regression、MATCH_V4/BEAT_V4/BEAT_XYCUT。L3 只复用真实识别缓存，证不出等价就
+NOT_RUN/INSUFFICIENT_REPLAY，不调用模型或官方评分器。实际执行、封存、报告、回读，然后 E。
