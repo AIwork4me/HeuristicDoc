@@ -40,37 +40,9 @@ def _split(regions, axis, boundary):
             [r for r in regions if (r.y0 + r.y1) / 2 > boundary])
 
 
-def _wide_separator_order(regions, width, height):
-    """Order around page-spanning separators, then recurse inside narrow bands."""
-    wide = sorted(
-        [region for region in regions if (region.x1 - region.x0) >= width * 0.6],
-        key=_geom,
-    )
-    if not wide:
-        return None
-    wide_ids = {id(region) for region in wide}
-    narrow = [region for region in regions if id(region) not in wide_ids]
-    buckets = [[] for _ in range(len(wide) + 1)]
-    for region in narrow:
-        center = (region.y0 + region.y1) / 2
-        bucket = sum(1 for separator in wide if center > separator.y0)
-        buckets[bucket].append(region)
-    result = []
-    for index, separator in enumerate(wide):
-        if buckets[index]:
-            result.extend(_decompose(buckets[index], width, height))
-        result.append(separator)
-    if buckets[-1]:
-        result.extend(_decompose(buckets[-1], width, height))
-    return result
-
-
 def _decompose(regions, width, height):
     if len(regions) <= 1:
         return list(regions)
-    separated = _wide_separator_order(regions, width, height)
-    if separated is not None:
-        return separated
     x_gaps = _gaps(regions, "x", max(0.5, width * 0.004))
     y_gaps = _gaps(regions, "y", max(0.5, height * 0.004))
     if not x_gaps and not y_gaps:
@@ -125,7 +97,7 @@ def predict_order(observation):
 
 def decision_trace(observation):
     return {
-        "policy": "candidate_a-v4-wide-separators-plus-recursive-gaps",
-        "rule": "wide (>=60% page width) separators define horizontal bands; recurse on gaps inside bands; then bubble tiny top-band boxes to their top-edge position",
+        "policy": "candidate_a-v3-recursive-gaps-plus-top-micro",
+        "rule": "recursively cut on the largest page-normalized x/y projection gap, then bubble tiny top-band boxes to their top-edge position",
         "order": predict_order(observation),
     }
