@@ -89,6 +89,35 @@ def _g0_layout():
             "context_pad": 0, "rotation_deg": 0.0}
 
 
+def _g1_layout(plan, profile, layout_rng):
+    """G1: calibrate layout geometry/typography from Real-Fit conditional quantiles."""
+    n = int(plan["line_count"])
+    cond = profile["conditional_by_band"].get(str(n))
+    if not cond or not cond.get("width_px"):
+        cond = profile["conditional_by_band"].get("2")
+    u_w, u_h, u_eff = layout_rng.random(), layout_rng.random(), layout_rng.random()
+    width = int(round(_quantile(cond["width_px"], u_w)))
+    height = int(round(_quantile(cond["height_px"], u_h)))
+    eff = float(_quantile(cond["effective_char_height_px"], u_eff))
+    width = max(120, width)
+    height = max(32, height)
+    font_size = max(11, min(48, int(round(eff / 0.95))))
+    padding_x = 4
+    padding_y = 3
+    paragraph_gap = max(1.0, min(6.0, font_size * .25))
+    if n > 1:
+        usable = max(8.0, height - 2 * padding_y - font_size * .98 - (n - 1) * paragraph_gap)
+        line_spacing = max(1.02, min(1.9, usable / ((n - 1) * font_size + 1e-9)))
+    else:
+        line_spacing = 1.2
+    return {"width": width, "height": height, "font_size": font_size,
+            "font_style": "normal", "line_spacing": line_spacing,
+            "paragraph_gap": paragraph_gap, "letter_spacing": 0.0,
+            "padding_x": padding_x, "padding_y": padding_y, "alignment": "left",
+            "dpi": 150, "background": [252, 251, 247], "foreground": [18, 18, 18],
+            "context_pad": 0, "rotation_deg": 0.0}
+
+
 def generate_natural(split: str, version: str, profile: dict, plans: dict, out_dir: Path,
                      *, root: Path, seed: int = NATURAL_SEED):
     out_dir = Path(out_dir)
@@ -103,6 +132,9 @@ def generate_natural(split: str, version: str, profile: dict, plans: dict, out_d
         layout_rng = random.Random(_stream_seed(seed, split, i, "layout"))
         if version == "G0":
             layout = _g0_layout()
+            degradations = []
+        elif version == "G1":
+            layout = _g1_layout(plan, profile, layout_rng)
             degradations = []
         else:
             raise ValueError("natural generator version not yet implemented: " + version)
