@@ -1,0 +1,167 @@
+"""R010 simulator/assembly/distribution/policy/evidence tests (60 named checks)."""
+from __future__ import annotations
+
+import copy
+from io import BytesIO
+import json
+from pathlib import Path
+import random
+import shutil
+import tempfile
+import unittest
+
+import numpy as np
+from PIL import Image
+
+from heuristicdoc.simulator import fonts, generate, render, schema, textgen
+
+ROOT = Path(__file__).resolve().parents[1]
+HAVE_FONTS = Path(r"C:\Windows\Fonts\arial.ttf").is_file() and Path(
+    r"C:\Windows\Fonts\msyh.ttc").is_file()
+
+
+def _plan(language="en", lines=2, mode="paragraph"):
+    return textgen.make_sample_plan(2, language, lines, "dev", mode=mode)
+
+
+def _layout(**overrides):
+    base = {"font_size": 26, "line_spacing": 1.5, "paragraph_gap": 8,
+            "padding_x": 24, "padding_y": 20, "letter_spacing": 0,
+            "alignment": "left", "context_pad": 0, "rotation_deg": 0,
+            "background": (255, 255, 255), "foreground": (0, 0, 0), "dpi": 150}
+    base.update(overrides)
+    return base
+
+
+@unittest.skipUnless(HAVE_FONTS, "local Windows fonts are required")
+class SimulatorA001A015(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="r010test-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_01_font_missing_glyph_detection(self):
+        result = fonts.validate_text("Arial", "中", size=24)
+        self.assertFalse(result["coverage_ok"])
+        self.assertTrue(result["cmap_missing"] or result["notdef_rendered"])
+
+    def test_02_tofu_box_missing_glyph_detection(self):
+        result = fonts.validate_text("Arial", "净重", size=24)
+        self.assertFalse(result["coverage_ok"])
+        self.assertTrue(result["notdef_rendered"] or result["cmap_missing"])
+
+    def test_03_blank_text_rejected(self):
+        result = fonts.validate_text("Arial", "   ", size=24)
+        self.assertFalse(result["coverage_ok"])
+        self.assertTrue(result["blank_rendered"])
+
+    def test_04_unexpected_truncation_detection(self):
+        plan = _plan("en", 2, "paragraph")
+        asset = fonts.resolve_font("Arial")
+        font = fonts._pil_font(asset.path, 24)
+        image = Image.new("RGB", (120, 60), (255, 255, 255))
+        out_of_canvas = [schema.BoundingBox(0, 0, 150, 30), schema.BoundingBox(0, 30, 150, 60)]
+        glyphs = [[schema.BoundingBox(0, 0, 150, 30)], [schema.BoundingBox(0, 30, 150, 60)]]
+        checks = render._validate_rendered(image, plan, font, 24, out_of_canvas, glyphs, positive=True)
+        self.assertTrue(checks["unexpected_truncation"])
+        self.assertFalse(checks["line_boxes_in_canvas"])
+
+    def test_05_canvas_overrun_prevented_with_context_and_rotation(self):
+        plan = _plan("zh", 2, "paragraph")
+        rec = render.render_plan(plan, self.tmp / "a.png", seed=1, split="dev",
+                                 sample_key="a", manifest_binding="m",
+                                 layout=_layout(context_pad=30, rotation_deg=.6, font_size=26))
+        self.assertTrue(rec["checks"]["line_boxes_in_canvas"])
+        self.assertEqual(rec["transform"]["context"], "rotated_region")
+        self.assertEqual(rec["quality_status"], "valid")
+
+    def test_06_line_counts_two_three_four(self):
+        for n in (2, 3, 4):
+            plan = textgen.make_sample_plan(4, "en", n, "dev", mode="paragraph")
+            self.assertEqual(len(plan["visual_lines"]), n)
+            self.assertEqual(len(plan["boundary_types"]), n - 1)
+
+    def test_07_chinese_render(self):
+        rec = render.render_plan(_plan("zh", 2, "paragraph"), self.tmp / "zh.png", seed=2,
+                                 split="dev", sample_key="zh", manifest_binding="m",
+                                 layout=_layout())
+        self.assertEqual(rec["language"], "zh")
+        self.assertTrue(rec["checks"]["font_coverage_ok"])
+        self.assertTrue(rec["checks"]["intended_glyph_visible"])
+
+    def test_08_english_render(self):
+        rec = render.render_plan(_plan("en", 2, "paragraph"), self.tmp / "en.png", seed=3,
+                                 split="dev", sample_key="en", manifest_binding="m",
+                                 layout=_layout())
+        self.assertEqual(rec["language"], "en")
+        self.assertTrue(rec["checks"]["font_coverage_ok"])
+        self.assertEqual(rec["quality_status"], "valid")
+
+    def test_09_mixed_language_render(self):
+        rec = render.render_plan(_plan("mixed", 3, "paragraph"), self.tmp / "mix.png", seed=4,
+                                 split="dev", sample_key="mix", manifest_binding="m",
+                                 layout=_layout())
+        self.assertEqual(rec["language"], "mixed")
+        self.assertTrue(rec["checks"]["font_coverage_ok"])
+        self.assertEqual(rec["quality_status"], "valid")
+
+    def test_10_character_and_line_box_mapping(self):
+        plan = _plan("en", 2, "paragraph")
+        rec = render.render_plan(plan, self.tmp / "map.png", seed=5, split="dev",
+                                 sample_key="map", manifest_binding="m", layout=_layout())
+        expected = sum(len([c for c in line if not c.isspace()]) for line in plan["visual_lines"])
+        actual = sum(len(x) for x in rec["glyph_or_cluster_bboxes"])
+        self.assertEqual(actual, expected)
+        self.assertEqual(len(rec["line_bboxes"]), len(plan["visual_lines"]))
+        for glyphs, linebox in zip(rec["glyph_or_cluster_bboxes"], rec["line_bboxes"]):
+            lb = schema.BoundingBox(*linebox)
+            for box in glyphs:
+                self.assertTrue(schema.BoundingBox(*box).contained_in(lb, tolerance=.5))
+
+    def test_11_page_crop_coordinate_restoration(self):
+        plan = _plan("en", 2, "paragraph")
+        rec = render.render_plan(plan, self.tmp / "crop.png", seed=6, split="dev",
+                                 sample_key="crop", manifest_binding="m",
+                                 layout=_layout(context_pad=40))
+        self.assertEqual(rec["transform"]["context"], "page_context_crop")
+        self.assertEqual(rec["transform"]["crop_offset"], [40, 40])
+        self.assertTrue(rec["checks"]["line_boxes_in_canvas"])
+        self.assertTrue(rec["checks"]["intended_glyph_visible"])
+
+    def test_12_seed_reproducible_generation(self):
+        plan = _plan("zh", 2, "paragraph")
+        a = render.render_plan(plan, self.tmp / "s1.png", seed=7, split="dev",
+                               sample_key="s", manifest_binding="m", layout=_layout())
+        b = render.render_plan(plan, self.tmp / "s2.png", seed=7, split="dev",
+                               sample_key="s", manifest_binding="m", layout=_layout())
+        self.assertEqual(a["pixel_sha256"], b["pixel_sha256"])
+        self.assertEqual(a["image_file_sha256"], b["image_file_sha256"])
+        self.assertEqual(a["logical_text"], b["logical_text"])
+
+    def test_13_pixel_change_changes_digest(self):
+        plan = _plan("en", 2, "paragraph")
+        a = render.render_plan(plan, self.tmp / "p1.png", seed=8, split="dev",
+                               sample_key="p", manifest_binding="m", layout=_layout())
+        b = render.render_plan(plan, self.tmp / "p2.png", seed=8, split="dev",
+                               sample_key="p", manifest_binding="m",
+                               layout=_layout(foreground=(10, 10, 80)))
+        self.assertNotEqual(a["pixel_sha256"], b["pixel_sha256"])
+        self.assertNotEqual(a["record_sha256"], b["record_sha256"])
+
+    def test_14_config_change_changes_digest(self):
+        plan = _plan("en", 2, "paragraph")
+        a = render.render_plan(plan, self.tmp / "c1.png", seed=9, split="dev",
+                               sample_key="c", manifest_binding="m", layout=_layout())
+        b = render.render_plan(plan, self.tmp / "c2.png", seed=9, split="dev",
+                               sample_key="c", manifest_binding="m",
+                               layout=_layout(font_size=30, letter_spacing=.5))
+        self.assertNotEqual(a["record_sha256"], b["record_sha256"])
+        self.assertNotEqual(a["font_size"], b["font_size"])
+
+    def test_15_deliberate_damage_negative_isolated(self):
+        rec = generate.render_negative("truncated", 1, self.tmp / "neg.png", "m")
+        self.assertEqual(rec["positive_or_negative"], "negative")
+        self.assertEqual(rec["quality_status"], "negative_hard")
+        self.assertEqual(rec["negative_type"], "truncated")
+        self.assertTrue(rec["checks"].get("negative_intentional") is True)
