@@ -118,19 +118,27 @@ def _comparison_data(state):
                    metadata={"pages": len(policies), "world": "W1", "seed": 20270116,
                              "policies": sorted(policies)})
     results = {}
+    gt_order = list(record["gt_order"])
+    gt_consecutive = set(zip(gt_order, gt_order[1:]))
     for name, policy in policies.items():
         row = _order_for(policy, record, "W1")
+        order = row.get("prediction") or []
         results[name] = {
-            "order": row.get("prediction") or [], "order_edit": row.get("order_edit"),
+            "order": order, "order_edit": row.get("order_edit"),
             "exact_match": row.get("exact_match"), "pairwise_accuracy": row.get("pairwise_accuracy"),
             "cross_column_jump_error": _cross_column_jumps(record, row.get("prediction") or []),
+            "successor_errors": sum(1 for pair in zip(order, order[1:])
+                                    if pair not in gt_consecutive),
         }
-    gt_order = list(record["gt_order"])
     input_ids = [region["id"] for region in record["candidate_regions"]]
     random.Random(20270116).shuffle(input_ids)
-    results["random_input"] = {"order": input_ids, "order_edit": None, "exact_match": None}
+    results["random_input"] = {
+        "order": input_ids, "order_edit": None, "exact_match": None,
+        "successor_errors": sum(1 for pair in zip(input_ids, input_ids[1:])
+                                if pair not in gt_consecutive),
+    }
     results["gt"] = {"order": gt_order, "order_edit": 0.0, "exact_match": 1,
-                     "cross_column_jump_error": 0}
+                     "cross_column_jump_error": 0, "successor_errors": 0}
     trace_module = __import__("importlib").import_module(
         "heuristicdoc.reading_order.policies.candidate_d")
     observation, _ = observations.anonymize(record, "W1", permutation_seed=20270116)
@@ -164,7 +172,7 @@ def _static_comparison(data, out_dir):
     ):
         item = results[key]
         subtitle = (f"{label}\nOE={item['order_edit']:.3f}  EM={item['exact_match']}  "
-                    f"cross-column errors={item.get('cross_column_jump_error', 'n/a')}")
+                    f"non-GT successor links={item.get('successor_errors', 'n/a')}")
         _draw_page(ax, record, item["order"], subtitle, gt_order=gt)
     axes[7].axis("off")
     trace = data["meta"]["final_policy_trace"]
@@ -184,7 +192,7 @@ def _static_comparison(data, out_dir):
         + "\n".join(_wrap(trace["rule"], 44)) + "\n\n"
         "All panels use the same recorded synthetic page.\n"
         "No real document image, text, OCR or model was used.\n"
-        "Red arrows: predicted successor not equal to GT successor."
+        "Red arrows: predicted successor not equal to GT successor (includes cross-column jumps)."
     )
     axes[7].text(0.0, 1.0, text, va="top", ha="left", fontsize=8.2, family="DejaVu Sans")
     fig.suptitle("HeuristicDoc R011 — Learning to read without reading: one synthetic page across "
@@ -325,7 +333,7 @@ def _interactive_html(data, out_dir):
         "orders": {name: item.get("order") for name, item in results.items()},
         "metrics": {name: {"order_edit": item.get("order_edit"),
                            "exact_match": item.get("exact_match"),
-                           "cross_column_jump_error": item.get("cross_column_jump_error")}
+                           "successor_errors": item.get("successor_errors")}
                     for name, item in results.items()},
         "rule": data["meta"]["final_policy_trace"]["rule"],
     }
@@ -391,7 +399,7 @@ function draw(){
   const m=P.metrics[view]||{};
   document.getElementById("title").textContent="View: "+view;
   document.getElementById("metric").textContent = view==="random_input" ? "Arbitrary random input order" :
-    `Order Edit=${m.order_edit} · EM=${m.exact_match} · cross-column jump errors=${m.cross_column_jump_error}`;
+    `Order Edit=${m.order_edit} · EM=${m.exact_match} · non-GT successor links=${m.successor_errors}`;
   document.getElementById("progress").style.width = (stepIndex<0?0:(stepIndex+1)/order.length*100)+"%";
   document.querySelectorAll("button[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
 }
