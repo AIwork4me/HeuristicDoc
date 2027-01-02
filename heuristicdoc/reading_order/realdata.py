@@ -161,9 +161,11 @@ def build_real_index(state_dir=None):
     pages = load_omni(gt_path)
     records = []
     group_pages = defaultdict(list)
+    boundary_clipped = 0
     for index, page in enumerate(pages):
         info = page["page_info"]
         image_path = images / info["image_path"]
+        page_width, page_height = float(info.get("width", 0)), float(info.get("height", 0))
         source_name = source_group_name(info["image_path"])
         source = "src-" + hashlib.sha256(source_name.encode("utf-8")).hexdigest()[:16]
         dets = []
@@ -171,6 +173,15 @@ def build_real_index(state_dir=None):
             if det.get("ignore", False):
                 continue
             bbox = bbox_from_poly(det["poly"])
+            clipped = [
+                max(0.0, min(page_width, bbox[0])),
+                max(0.0, min(page_height, bbox[1])),
+                max(0.0, min(page_width, bbox[2])),
+                max(0.0, min(page_height, bbox[3])),
+            ]
+            if clipped != bbox:
+                boundary_clipped += 1
+            bbox = clipped
             if bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
                 continue
             dets.append({
@@ -182,7 +193,7 @@ def build_real_index(state_dir=None):
             })
         ordered = sorted([d for d in dets if d["raw_order"] is not None],
                          key=lambda d: (d["raw_order"], d["id"]))
-        valid_l1 = len(ordered) >= 2 and info.get("width", 0) > 0 and info.get("height", 0) > 0
+        valid_l1 = len(ordered) >= 2 and page_width > 0 and page_height > 0
         image_exists = image_path.is_file()
         pixel_sha = sha256_file(image_path) if image_exists else None
         record = {
@@ -301,6 +312,7 @@ def build_real_index(state_dir=None):
         "real_x_reasons": {
             "fewer_than_two_ordered_regions_or_missing_image":
                 sum(not r["valid_l1"] for r in records),
+            "annotation_boxes_clipped_to_page_bounds": boundary_clipped,
         },
         "target_real_z_pages": target_z, "target_real_audit_pages": target_audit,
         "actual_real_z_pages": z_pages, "actual_real_audit_pages": audit_pages,
@@ -441,6 +453,12 @@ def r006_candidate_regions(entry):
             continue
         coord = [float(x) for x in box.get("coordinate", [])]
         if len(coord) != 4 or coord[2] <= coord[0] or coord[3] <= coord[1]:
+            continue
+        coord = [
+            max(0.0, min(width, coord[0])), max(0.0, min(height, coord[1])),
+            max(0.0, min(width, coord[2])), max(0.0, min(height, coord[3])),
+        ]
+        if coord[2] <= coord[0] or coord[3] <= coord[1]:
             continue
         candidates.append({
             "id": f"v{index:04d}", "x0": coord[0], "y0": coord[1],
