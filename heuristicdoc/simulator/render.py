@@ -231,8 +231,8 @@ def _render_lines(image: Image.Image, plan, font, font_size, positions, *, lette
 def _validate_rendered(image, plan, font, font_size, line_boxes, glyph_boxes, *, positive):
     rgb = np.asarray(image.convert("RGB"), dtype=np.uint8)
     h, w = rgb.shape[:2]
-    gray = ((77 * rgb[..., 0].astype(np.uint16) + 150 * rgb[..., 1] +
-             29 * rgb[..., 2] + 128) >> 8).astype(np.uint8)
+    rgbf = rgb.astype(np.uint16)
+    gray = ((77 * rgbf[..., 0] + 150 * rgbf[..., 1] + 29 * rgbf[..., 2] + 128) >> 8).astype(np.uint8)
     lo, hi = int(gray.min()), int(gray.max())
     threshold = (lo + hi) // 2
     checks = {"serialization_exact": serialize(plan["visual_lines"], plan["boundary_types"]) == plan["logical_text"]}

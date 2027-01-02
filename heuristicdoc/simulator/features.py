@@ -27,8 +27,8 @@ PHASES = (
 
 
 def _gray_array(rgb: np.ndarray) -> np.ndarray:
-    return ((77 * rgb[..., 0].astype(np.uint16) + 150 * rgb[..., 1] +
-             29 * rgb[..., 2] + 128) >> 8).astype(np.uint8)
+    a = rgb.astype(np.uint16)
+    return ((77 * a[..., 0] + 150 * a[..., 1] + 29 * a[..., 2] + 128) >> 8).astype(np.uint8)
 
 
 def _runs(values, gap=1):
