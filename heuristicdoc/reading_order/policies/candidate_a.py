@@ -43,6 +43,27 @@ def _split(regions, axis, boundary):
 def _decompose(regions, width, height):
     if len(regions) <= 1:
         return list(regions)
+    wide = sorted(
+        [region for region in regions
+         if (region.x1 - region.x0) >= width * 0.6
+         and region.x0 <= width * 0.15 and region.x1 >= width * 0.85],
+        key=_geom,
+    )
+    if wide:
+        wide_ids = {id(region) for region in wide}
+        narrow = [region for region in regions if id(region) not in wide_ids]
+        buckets = [[] for _ in range(len(wide) + 1)]
+        for region in narrow:
+            center = (region.y0 + region.y1) / 2
+            buckets[sum(1 for separator in wide if center > separator.y0)].append(region)
+        result = []
+        for index, separator in enumerate(wide):
+            if buckets[index]:
+                result.extend(_decompose(buckets[index], width, height))
+            result.append(separator)
+        if buckets[-1]:
+            result.extend(_decompose(buckets[-1], width, height))
+        return result
     x_gaps = _gaps(regions, "x", max(0.5, width * 0.004))
     y_gaps = _gaps(regions, "y", max(0.5, height * 0.004))
     if not x_gaps and not y_gaps:
@@ -97,7 +118,7 @@ def predict_order(observation):
 
 def decision_trace(observation):
     return {
-        "policy": "candidate_a-v3-recursive-gaps-plus-top-micro",
-        "rule": "recursively cut on the largest page-normalized x/y projection gap, then bubble tiny top-band boxes to their top-edge position",
+        "policy": "candidate_a-v5-spanning-separators-plus-recursive-gaps",
+        "rule": "only regions spanning both page sides (<=15% left, >=85% right) act as horizontal separators; recurse on gaps inside bands; then bubble tiny top-band boxes",
         "order": predict_order(observation),
     }
