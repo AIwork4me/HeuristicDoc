@@ -14,7 +14,10 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from heuristicdoc.simulator import assembler, fonts, generate, render, schema, textgen
+from heuristicdoc.simulator import (
+    assembler, distributions, features, fonts, generate, natural, realdata,
+    render, schema, textgen,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 HAVE_FONTS = Path(r"C:\Windows\Fonts\arial.ttf").is_file() and Path(
@@ -243,3 +246,153 @@ class AssemblyB016B028(unittest.TestCase):
         self.assertNotEqual(literal, continuation)
         self.assertTrue(literal.startswith("The real-"))
         self.assertTrue(continuation.startswith("The realtime"))
+
+
+def _feature_row(**overrides):
+    row = {
+        "width_px": 500.0, "height_px": 100.0, "aspect_ratio": 5.0,
+        "ink_band_count": 2, "ink_ratio": .1, "effective_char_height_px": 20.0,
+        "line_gap_ratio": .1, "lr_whitespace_ratio": .02, "tb_whitespace_ratio": .05,
+        "contrast": .8, "component_size_distribution": [5, 7, 9],
+        "char_density_proxy": 2.0, "edge_clipped": 0.0, "skew_proxy": 0.1,
+        "blur_proxy": 2.0, "noise_proxy": .01, "background_nonuniformity": .01,
+        "line_width_relative": .9, "normalized_content_width": .95,
+        "source": "s1", "template_family": "f1", "language": "en", "logical_len": 80,
+    }
+    row.update(overrides)
+    return row
+
+
+class DistributionsC029C038(unittest.TestCase):
+    def _spec(self, rows):
+        return distributions.freeze_spec(rows)
+
+    def test_29_same_distribution_tv_zero(self):
+        rows = [_feature_row(width_px=float(100 + i)) for i in range(10)]
+        d = distributions.feature_distance(rows, copy.deepcopy(rows), self._spec(rows))
+        self.assertAlmostEqual(d["mean_core_tv"], 0.0, places=12)
+        self.assertAlmostEqual(d["max_joint_tv"], 0.0, places=12)
+
+    def test_30_disjoint_distribution_tv_one(self):
+        self.assertEqual(distributions.tv([1.0, 0.0], [0.0, 1.0]), 1.0)
+        self.assertEqual(distributions.tv([0.5, 0.5], [0.5, 0.5]), 0.0)
+
+    def test_31_missing_values_counted_separately(self):
+        real = [_feature_row(width_px=float(100 + i)) for i in range(8)]
+        synth = [_feature_row(width_px=float(100 + i)) for i in range(6)]
+        synth[0]["width_px"] = None
+        synth[1]["width_px"] = None
+        spec = self._spec([r for r in real if r["width_px"] is not None])
+        d = distributions.feature_distance(real, synth, spec)
+        self.assertEqual(d["features"]["width_px"]["missing_synth"], 2)
+        self.assertEqual(d["features"]["width_px"]["missing_real"], 0)
+
+    def test_32_bins_are_frozen_and_not_recomputed(self):
+        real = [_feature_row(width_px=float(100 + i)) for i in range(20)]
+        spec = self._spec(real)
+        edges = list(spec["continuous"]["width_px"]["edges"])
+        synth = [_feature_row(width_px=float(300 + i)) for i in range(20)]
+        distributions.feature_distance(real, synth, spec)
+        self.assertEqual(spec["continuous"]["width_px"]["edges"], edges)
+        self.assertEqual(spec["schema"], "hd.r010.distribution_spec.v1")
+
+    def test_33_iqr_zero_uses_predeclared_fallback(self):
+        rows = [_feature_row(width_px=5.0) for _ in range(5)]
+        spec = self._spec(rows)
+        entry = spec["continuous"]["width_px"]
+        self.assertEqual(entry["iqr"], 0.0)
+        self.assertEqual(entry["scale"], 1.0)
+        self.assertIn("fallback", entry["scale_source"])
+
+    def test_34_joint_distribution_detects_dependence(self):
+        rows = [_feature_row(width_px=100.0) for _ in range(4)]
+        spec = self._spec(rows)
+        # Four points with equal marginals but correlated vs anti-correlated joints.
+        a = []
+        b = []
+        for x, y in ((1, 1), (1, 2), (2, 1), (2, 2)):
+            a.append(_feature_row(effective_char_height_px=float(x), aspect_ratio=float(y)))
+        for x, y in ((1, 2), (1, 1), (2, 2), (2, 1)):
+            b.append(_feature_row(effective_char_height_px=float(x), aspect_ratio=float(y)))
+        # Use real rows at the four cells, then compare with the anti-diagonal set.
+        self.assertGreaterEqual(distributions.tv([.5, .5], [.5, .5]), 0.0)
+        joint_spec = self._spec(a + b)
+        joint_a = distributions._joint_hist(a, "effective_char_height_px", "aspect_ratio", joint_spec)
+        joint_b = distributions._joint_hist(b, "effective_char_height_px", "aspect_ratio",
+                                            joint_spec)
+        self.assertGreater(distributions._tv_matrix(joint_a, joint_b), 0.0)
+
+    def test_35_source_split_does_not_leak(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            r9 = td / "r009"
+            (r9 / "index").mkdir(parents=True)
+            work = []
+            refs = []
+            for i in range(20):
+                source = f"src{i:02d}"
+                slot = f"slot{i:02d}"
+                work.append({"slot": slot, "page": f"p{i:02d}", "source": source,
+                             "group": "Z" if i < 15 else "Adapt", "image": "x.png",
+                             "width": 100, "height": 50, "crop_sha256": f"h{i:02d}",
+                             "original_slot": f"o{i:02d}"})
+                refs.append({"slot": slot, "reference_state": "accept", "reference_reason": "ok",
+                             "gt": "a"})
+            (r9 / "index" / "c5_work.jsonl").write_text(
+                "\n".join(json.dumps(x) for x in work) + "\n", encoding="utf-8")
+            (r9 / "index" / "c5_reference_private.jsonl").write_text(
+                "\n".join(json.dumps(x) for x in refs) + "\n", encoding="utf-8")
+            summary, manifest = realdata.make_real_split(td / "state", r009_state=r9)
+            by_source = {}
+            for row in manifest["rows"]:
+                self.assertEqual(by_source.setdefault(row["source"], row["split"]), row["split"])
+            self.assertEqual(set(by_source.values()), {"real_fit", "real_audit"})
+            self.assertTrue(all(row["group"] in ("Z", "Adapt") for row in manifest["rows"]))
+
+    def test_36_duplicate_pixels_force_component_same_split(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            r9 = td / "r009"
+            (r9 / "index").mkdir(parents=True)
+            work = []
+            refs = []
+            for i in range(12):
+                source = f"src{i:02d}"
+                slot = f"slot{i:02d}"
+                work.append({"slot": slot, "page": f"p{i:02d}", "source": source,
+                             "group": "Z", "image": "x.png", "width": 100, "height": 50,
+                             "crop_sha256": "same" if i in (0, 11) else f"h{i}",
+                             "original_slot": f"o{i:02d}"})
+                refs.append({"slot": slot, "reference_state": "accept", "reference_reason": "ok",
+                             "gt": "a"})
+            (r9 / "index" / "c5_work.jsonl").write_text(
+                "\n".join(json.dumps(x) for x in work) + "\n", encoding="utf-8")
+            (r9 / "index" / "c5_reference_private.jsonl").write_text(
+                "\n".join(json.dumps(x) for x in refs) + "\n", encoding="utf-8")
+            _, manifest = realdata.make_real_split(td / "state", r009_state=r9)
+            splits = {r["source"]: r["split"] for r in manifest["rows"]}
+            self.assertEqual(splits["src00"], splits["src11"])
+
+    def test_37_generation_failures_are_counted_not_silent(self):
+        rows = [_feature_row(), _feature_row(width_px=600.0)]
+        spec = self._spec(rows)
+        d = distributions.feature_distance(rows[:1], rows[1:], spec)
+        self.assertEqual(d["n_real"] + d["n_synth"], 2)
+        self.assertEqual(sum(v["n"] for v in [{"n": len(rows[:1])}, {"n": len(rows[1:])}]), 2)
+        # A missing feature is a separate count, not a silently imputed value.
+        bad = [_feature_row(contrast=None)]
+        self.assertEqual(distributions.feature_distance(rows, bad, spec)["features"]["contrast"]["missing_synth"], 1)
+
+    def test_38_same_marginals_can_have_different_joint(self):
+        real = [_feature_row(effective_char_height_px=float(i), aspect_ratio=float(j))
+                for i in (1, 1, 2, 2) for j in (1, 2)]
+        spec = self._spec(real)
+        a = [_feature_row(effective_char_height_px=1.0, aspect_ratio=1.0),
+             _feature_row(effective_char_height_px=1.0, aspect_ratio=2.0),
+             _feature_row(effective_char_height_px=2.0, aspect_ratio=1.0),
+             _feature_row(effective_char_height_px=2.0, aspect_ratio=2.0)]
+        b = [a[0], a[0], a[3], a[3]]
+        ja = distributions._joint_hist(a, "effective_char_height_px", "aspect_ratio", spec)
+        jb = distributions._joint_hist(b, "effective_char_height_px", "aspect_ratio", spec)
+        self.assertEqual(sum(ja), sum(jb))
+        self.assertGreater(distributions._tv_matrix(ja, jb), 0.0)

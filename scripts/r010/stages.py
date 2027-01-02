@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import numpy as np
+from PIL import Image
 
 from heuristicdoc.simulator import assembler, fonts
 from heuristicdoc.simulator.generate import load_manifest
@@ -110,10 +112,86 @@ def align_stage(split="dev", state_dir=None):
     return payload
 
 
+def _synthetic_feature_rows(state: Path, split: str, version: str):
+    from heuristicdoc.simulator import distributions, features
+    out = state / "natural" / split / version
+    manifest = load_manifest(out / "manifest.jsonl")
+    summary = _json(out / "summary.json")
+    rows = []
+    for rec in manifest:
+        code = (rec.get("screen") or {}).get("code")
+        if code != "C5" or rec.get("image_file_sha256") is None:
+            continue
+        path = out / "images" / (rec["sample_key"] + ".png")
+        with Image.open(path) as image:
+            feat = features.extract_features(image.convert("RGB"))
+        feat["sample_key"] = rec["sample_key"]
+        feat["generator_version"] = version
+        feat["template_family"] = rec.get("template_family")
+        feat["language"] = rec.get("language")
+        feat["logical_len"] = len(rec.get("logical_text") or "")
+        rows.append(feat)
+    return rows, summary
+
+
+def c_evaluate(versions=("G0",), state_dir=None, write=True):
+    from heuristicdoc.simulator import distributions
+    state = _state(state_dir)
+    real = _json(state / "data" / "real_fit_features.json")
+    real_rows = real["rows"]
+    spec = distributions.freeze_spec(real_rows)
+    spec_path = state / "data" / "distribution_spec.json"
+    if not spec_path.exists():
+        _write(spec_path, spec)
+    real_to_real = None
+    if not (state / "stages" / "C_real_to_real.json").exists():
+        real_to_real = distributions.real_to_real_baseline(real_rows, spec, splits=100,
+                                                           seed=20270103)
+        _write(state / "stages" / "C_real_to_real.json", real_to_real)
+    else:
+        real_to_real = _json(state / "stages" / "C_real_to_real.json")
+    results = {}
+    real_q = [r for r in real_rows if r.get("language") is not None
+              and r.get("logical_len") is not None]
+    for version in versions:
+        rows, summary = _synthetic_feature_rows(state, "natural_dev", version)
+        dist = distributions.feature_distance(real_rows, rows, spec,
+                                              include_language_joint=False)
+        # Language x length is restricted to the comparable Q range only.
+        if real_q and rows:
+            p = distributions._joint_hist(real_q, "language", "logical_len", spec)
+            q = distributions._joint_hist(rows, "language", "logical_len", spec)
+            dist["joint_tv"]["language__x__logical_len"] = distributions._tv_matrix(p, q)
+            dist["max_joint_tv"] = max(dist["joint_tv"].values()) if dist["joint_tv"] else None
+        results[version] = {
+            "generator_version": version, "summary": summary,
+            "c5_feature_rows": len(rows), "distribution": dist,
+            "generation_cost_ms": summary.get("generation_time_ms_total"),
+            "hard_quality_all_pass": (
+                summary.get("generation_failed", 1) == 0
+                and summary.get("quality_failed", 1) == 0
+                and summary.get("valid_positives") == summary.get("attempts")),
+        }
+    spec["language_categories"] = sorted({str(r.get("language")) for r in real_q})
+    payload = {"schema": "hd.r010.c.align.v1", "state": "Real-Fit only; Real-Audit not opened",
+               "versions": list(versions), "real_fit_n": len(real_rows),
+               "real_fit_q_n": len(real_q), "distribution_spec_sha256": sha256_json(spec),
+               "real_to_real": real_to_real, "results": results,
+               "measured_code_sha": source_code_sha(),
+               "generated_utc": datetime.now(timezone.utc).isoformat()}
+    if write:
+        name = "C_align_" + "_".join(versions) + ".json"
+        _write(state / "stages" / name, payload)
+        _write(state / "stages" / "C_align.json", payload)
+    return payload
+
+
 def dispatch(args):
     state = getattr(args, "state_dir", None)
     if args.command == "oracle":
         return oracle_stage(getattr(args, "split", None) or "dev", state)
     if args.command == "align":
+        if getattr(args, "version", None) in ("G0", "G1", "G2"):
+            return c_evaluate((args.version,), state)
         return align_stage(getattr(args, "split", None) or "dev", state)
     raise NotImplementedError("stage command not implemented yet: " + args.command)
