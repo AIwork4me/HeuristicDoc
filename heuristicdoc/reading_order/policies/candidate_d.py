@@ -21,7 +21,10 @@ def _spanning(region, width):
 
 def _bottom_micro(region, width, height):
     area = (region.x1 - region.x0) * (region.y1 - region.y0)
-    return region.y0 >= height * 0.9 and area < width * height * 0.003
+    return (region.y0 >= height * 0.9
+            and (region.x1 - region.x0) < width * 0.2
+            and (region.y1 - region.y0) < height * 0.05
+            and area < width * height * 0.003)
 
 
 def _column_boundaries(regions, width):
