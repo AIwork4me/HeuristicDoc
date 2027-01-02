@@ -345,9 +345,27 @@ def render_plan(plan: dict, out_path: Path, *, seed: int, split: str, sample_key
                 alignment=alignment, width=width)
             ink_right, ink_bottom = ink_extent(positions)
             required_height = int(np.ceil(ink_bottom + padding_y + 4))
-        height = target_h
+        height = max(target_h, required_height)
         shrink_note = {"requested_height": target_h, "font_size": font_size,
+                       "expanded_to_height": height,
                        "reason": "fixed natural height"}
+    # If a requested natural width cannot fit the planned text even at the
+    # font-size floor, expand minimally rather than emitting a truncated positive.
+    if "width" in layout:
+        ink_right, _ = ink_extent(positions)
+        required_w = int(np.ceil(ink_right + padding_x + 2))
+        if required_w > width:
+            width = required_w
+            positions, content_bottom = _line_geometry(
+                plan, font, font_size, line_spacing=line_spacing, paragraph_gap=paragraph_gap,
+                padding_x=padding_x, padding_y=padding_y, letter_spacing=letter_spacing,
+                alignment=alignment, width=width)
+            ink_right, ink_bottom = ink_extent(positions)
+            height = max(height, int(np.ceil(ink_bottom + padding_y + 4)))
+            if shrink_note is None:
+                shrink_note = {"requested_width": int(layout["width"]),
+                               "expanded_to_width": width,
+                               "reason": "fixed natural width overflow"}
     # Auto-width still needs the true rendered ink width (font advances are
     # sometimes smaller than the final glyph bbox).
     if "width" not in layout and ink_right + padding_x + 4 > width:
