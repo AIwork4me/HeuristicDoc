@@ -162,7 +162,7 @@ def evaluate_manifest_arm(records, arm):
     region = region_metrics(regions)
     return {
         "arm": arm,
-        **{k: v for k, v in classification.items() if k not in ("labels", "action_labels")},
+        **classification,
         **region,
         "support": {k: v["support"] for k, v in classification["per_class"].items()},
         "predicted_count": {
