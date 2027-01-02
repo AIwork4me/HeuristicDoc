@@ -145,6 +145,15 @@ def main(argv=None):
         elif args.command == "verify":
             from . import verify
             return verify.run(args)
+        elif args.command == "demo":
+            from . import demo
+            return demo.run(args)
+        elif args.command == "reproduce":
+            from . import reproduce
+            return reproduce.run(args)
+        elif args.command == "visualize":
+            from . import visualize
+            return visualize.run(args)
         else:
             raise ValueError("command not implemented yet: " + args.command)
     except Exception as exc:
