@@ -252,8 +252,11 @@ def _validate_rendered(image, plan, font, font_size, line_boxes, glyph_boxes, *,
     glyphs_checked = 0
     for gl in glyph_boxes:
         for gb in gl:
-            x0, y0, x1, y1 = [max(0, int(v)) for v in gb.as_list()]
-            x1, y1 = min(w, x1), min(h, y1)
+            gx0, gy0, gx1, gy1 = gb.as_list()
+            x0 = max(0, int(np.floor(gx0)))
+            y0 = max(0, int(np.floor(gy0)))
+            x1 = min(w, max(x0 + 1, int(np.ceil(gx1))))
+            y1 = min(h, max(y0 + 1, int(np.ceil(gy1))))
             glyphs_checked += 1
             patch = gray[y0:y1, x0:x1]
             if patch.size and int((patch <= threshold).sum()) > 0:
