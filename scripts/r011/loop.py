@@ -118,6 +118,17 @@ def _policy_source_info(route):
     }
 
 
+def _source_info_at(route, sha):
+    files = [POLICY_PATHS[route]] + DEPENDENCY_PATHS[route]
+    bytes_total, lines = 0, 0
+    for relative in files:
+        content = _git_text(["show", f"{sha}:{relative}"])
+        bytes_total += len(content.encode("utf-8"))
+        lines += sum(1 for line in content.splitlines()
+                     if line.strip() and not line.lstrip().startswith("#"))
+    return {"bytes": bytes_total, "nonempty_noncomment_lines": lines, "code_sha": sha}
+
+
 def _policy_callable(route):
     module = importlib.import_module(
         "heuristicdoc.reading_order.policies." + ROUTES[route])
@@ -327,6 +338,15 @@ def _paired_stats(parent_rows, child_rows):
         "regression_rate": (lost / baseline_correct) if baseline_correct else None,
         "by_world": {world: dict(values) for world, values in sorted(by_world.items())},
     }
+
+
+def _predictions_equal(parent_rows, child_rows):
+    parent = {(row["world"], row["page_key"]): row for row in parent_rows}
+    child = {(row["world"], row["page_key"]): row for row in child_rows}
+    if set(parent) != set(child):
+        return False
+    return all(parent[key].get("prediction") == child[key].get("prediction")
+               for key in parent)
 
 
 def _new_state(head):
@@ -663,18 +683,36 @@ def run_compare(args):
     parent_metrics = _primary_metrics(parent_rows)
     child_primary = child_metrics["primary_order_edit"]
     parent_primary = parent_metrics["primary_order_edit"]
-    fast_improved = (
-        child_primary is not None and parent_primary is not None
-        and child_primary < parent_primary - EPS
-        and all(bool(row.get("valid")) for row in child_rows)
-    )
+    change_type = pending["change_type"]
+    simplification = change_type == "POLICY_SIMPLIFICATION"
+    predictions_identical = _predictions_equal(parent_rows, child_rows)
+    parent_source_bytes = _source_info_at(route, route_state["best_code_sha"])["bytes"]
+    current_source_bytes = _policy_source_info(route)["bytes"]
+    if simplification:
+        fast_improved = (
+            all(bool(row.get("valid")) for row in child_rows)
+            and predictions_identical
+            and current_source_bytes < parent_source_bytes
+        )
+    else:
+        fast_improved = (
+            child_primary is not None and parent_primary is not None
+            and child_primary < parent_primary - EPS
+            and all(bool(row.get("valid")) for row in child_rows)
+        )
     regression = None
     decision = "REJECT"
     if not fast_improved:
-        reason = (
-            f"fast-set primary Order Edit {child_primary} is not strictly lower than "
-            f"parent {parent_primary} (or an invalid output exists)"
-        )
+        if simplification:
+            reason = (
+                "simplification did not preserve every fast-set prediction with all outputs "
+                f"valid and a strictly smaller source ({parent_source_bytes}->{current_source_bytes} bytes)"
+            )
+        else:
+            reason = (
+                f"fast-set primary Order Edit {child_primary} is not strictly lower than "
+                f"parent {parent_primary} (or an invalid output exists)"
+            )
     else:
         ledger = BudgetLedger(state / "budget.jsonl")
         (trial_dir / "regression").mkdir(parents=True, exist_ok=True)
@@ -709,6 +747,9 @@ def run_compare(args):
             and child_reg_primary <= parent_reg_primary + EPS
             and all(bool(row.get("valid")) for row in reg_child["rows"])
         )
+        if simplification:
+            regression_ok = (regression_ok and
+                             _predictions_equal(reg_parent_rows, reg_child["rows"]))
         if not regression_ok:
             reason = (
                 f"fast improved {parent_primary:.6f}->{child_primary:.6f}, but comprehensive "
@@ -716,11 +757,17 @@ def run_compare(args):
             )
         else:
             decision = "KEEP"
-            reason = (
-                f"fast primary {parent_primary:.6f}->{child_primary:.6f}; "
-                f"comprehensive regression primary {parent_reg_primary:.6f}->{child_reg_primary:.6f} "
-                "is non-regressing; all outputs valid"
-            )
+            if simplification:
+                reason = (
+                    "simplification preserved identical predictions on fast and comprehensive "
+                    f"regression sets; source {parent_source_bytes}->{current_source_bytes} bytes"
+                )
+            else:
+                reason = (
+                    f"fast primary {parent_primary:.6f}->{child_primary:.6f}; "
+                    f"comprehensive regression primary {parent_reg_primary:.6f}->{child_reg_primary:.6f} "
+                    "is non-regressing; all outputs valid"
+                )
         eval_patch = {
             "regression": regression,
         }
@@ -946,7 +993,9 @@ def run_select(args):
             regression_rows = _parent_rows(state, route_state, "regression")[0]
         initial_reg_rows, _, _ = _parent_rows(
             state, {
-                "best_trial_id": None, "best_code_sha": route_state["initial_code_sha"],
+                "best_trial_id": None,
+                "best_code_sha": route_state["initial_code_sha"],
+                "initial_code_sha": route_state["initial_code_sha"],
                 "policy": route_state["policy"],
             }, "regression")
         regression_paired = _paired_stats(initial_reg_rows, regression_rows)

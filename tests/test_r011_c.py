@@ -81,6 +81,22 @@ class MetricTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             loop._paired_stats(parent, child)
 
+    def test_prediction_equality_requires_exact_orders(self):
+        parent = [
+            {"world": "W0", "page_key": "a", "prediction": ["a", "b"]},
+            {"world": "W0", "page_key": "b", "prediction": ["b", "a"]},
+        ]
+        same = [
+            {"world": "W0", "page_key": "a", "prediction": ["a", "b"]},
+            {"world": "W0", "page_key": "b", "prediction": ["b", "a"]},
+        ]
+        changed = [
+            {"world": "W0", "page_key": "a", "prediction": ["b", "a"]},
+            {"world": "W0", "page_key": "b", "prediction": ["b", "a"]},
+        ]
+        self.assertTrue(loop._predictions_equal(parent, same))
+        self.assertFalse(loop._predictions_equal(parent, changed))
+
 
 class FailureMiningTests(unittest.TestCase):
     def test_page_number_after_title_is_diagnosed(self):
