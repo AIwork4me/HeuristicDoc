@@ -129,9 +129,12 @@ def _g2_layout(plan, profile, layout_rng, tone_rng):
     values = profile.get("contrast_values") or []
     target = _quantile(values, tone_rng.random()) if values else .30
     target = max(.20, min(.40, float(target)))
-    # Background grayscale is about 251; choose foreground to realize target contrast.
-    foreground = max(80, min(210, int(round(251 - target * 255))))
-    layout["background"] = [252, 251, 247]
+    # Real contrast values span 0.46..1.0 after the corrected uint16 gray
+    # conversion.  A white background and a foreground selected from the target
+    # contrast realize the full range without an arbitrary dark-text clamp.
+    target = max(.20, min(1.0, float(target)))
+    foreground = max(0, min(255, int(round(255 * (1.0 - target)))))
+    layout["background"] = [255, 255, 255]
     layout["foreground"] = [foreground, foreground, foreground]
     return layout
 
