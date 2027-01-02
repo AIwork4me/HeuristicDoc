@@ -32,7 +32,8 @@ def _run_policy(policy, observation):
         return [], False, type(exc).__name__ + ": " + str(exc)[:220]
 
 
-def score_records(policy, records, world, *, seed=20270116, slice_fields=()):
+def score_records(policy, records, world, *, seed=20270116, slice_fields=(),
+                  include_predictions=False):
     """Evaluate one policy on in-memory synthetic/L1 cases with paired keys."""
     rows = []
     for record in records:
@@ -55,6 +56,15 @@ def score_records(policy, records, world, *, seed=20270116, slice_fields=()):
             **page,
             "candidate_count": len(record["candidate_regions"]),
         }
+        if include_predictions:
+            # Private development evidence only. Synthetic records are public
+            # by construction; real callers keep this disabled unless the
+            # private state is the destination.
+            reverse = {value: key for key, value in mapping["original_to_anon"].items()}
+            row["prediction"] = ([reverse[token] for token in output]
+                                 if valid else [])
+            row["gt_order"] = list(record["gt_order"])
+            row["template_family"] = record.get("template_family")
         for field in slice_fields:
             row["slice_" + field] = record.get(field)
         rows.append(row)

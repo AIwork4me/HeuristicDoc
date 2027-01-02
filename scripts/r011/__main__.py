@@ -48,7 +48,7 @@ def build_parser():
 
     p = sub.add_parser("loop"); _common_state(p)
     p.add_argument("action", choices=(
-        "next", "evaluate", "compare", "resume", "status", "adapt-real",
+        "init", "next", "evaluate", "compare", "resume", "status", "select", "adapt-real",
     ))
     p.add_argument("--route")
     p.add_argument("--policy")
