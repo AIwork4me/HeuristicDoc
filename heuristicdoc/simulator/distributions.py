@@ -296,7 +296,7 @@ def real_to_real_baseline(features, spec, *, splits=100, seed=20270103, max_n=No
             continue
         left_s = rng.sample(left, n)
         right_s = rng.sample(right, n)
-        dist = feature_distance(left_s, right_s, spec)
+        dist = feature_distance(left_s, right_s, spec, include_language_joint=False)
         runs.append({"mean_core_tv": dist["mean_core_tv"],
                      "max_joint_tv": dist["max_joint_tv"],
                      "core_tv": dist["core_tv"]})
