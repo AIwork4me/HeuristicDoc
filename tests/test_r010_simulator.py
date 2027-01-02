@@ -312,8 +312,7 @@ class DistributionsC029C038(unittest.TestCase):
         b = []
         for x, y in ((1, 1), (1, 2), (2, 1), (2, 2)):
             a.append(_feature_row(effective_char_height_px=float(x), aspect_ratio=float(y)))
-        for x, y in ((1, 2), (1, 1), (2, 2), (2, 1)):
-            b.append(_feature_row(effective_char_height_px=float(x), aspect_ratio=float(y)))
+        b = [a[0], a[0], a[3], a[3]]
         # Use real rows at the four cells, then compare with the anti-diagonal set.
         self.assertGreaterEqual(distributions.tv([.5, .5], [.5, .5]), 0.0)
         joint_spec = self._spec(a + b)

@@ -11,6 +11,7 @@ from typing import Any
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+Image.init()
 
 from . import fonts as fontmod
 from .fonts import font_for, resolve_font
