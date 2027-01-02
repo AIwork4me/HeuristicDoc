@@ -173,8 +173,14 @@ def run(args):
             checks.append(_check("remote_pr_readback", False, completed.stderr[:500]))
         else:
             remote = json.loads(completed.stdout)
+            remote_body = (remote.get("body") or "").replace("\r\n", "\n")
+            local_body = review.replace("\r\n", "\n").rstrip()
+            synced_body_ok = (
+                remote_body.rstrip() == local_body
+                or remote_body.split("\n\n## 提交校验\n")[0].rstrip() == local_body
+            )
             remote_ok = (
-                remote.get("body") == review and
+                synced_body_ok and
                 remote.get("baseRefName") == "docs/r011" and
                 remote.get("isDraft") is True and remote.get("state") == "OPEN" and
                 remote.get("headRefOid") == common.git("rev-parse", "HEAD")
@@ -183,7 +189,7 @@ def run(args):
                 "number": remote.get("number"), "url": remote.get("url"),
                 "head": remote.get("headRefOid"), "base": remote.get("baseRefName"),
                 "isDraft": remote.get("isDraft"), "state": remote.get("state"),
-                "body_equals_local": remote.get("body") == review,
+                "body_equals_local_or_synced": synced_body_ok,
                 "body_sha256": _sha_text(remote.get("body") or ""),
             }))
     payload = {
