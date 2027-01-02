@@ -194,7 +194,7 @@ def make_audit_receipt(state=None, directory=None):
     transfer = read_json(transfer_path)
     adopted_path = state / "real_adapt" / "adopted.json"
     adopted = read_json(adopted_path) if adopted_path.is_file() else None
-    vsim_policy = loop.POLICY_PATHS[loop.ROUTES[vsim["selected_route"]]]
+    vsim_policy = loop.POLICY_PATHS[vsim["selected_route"]]
     vsim_policy_sha = _file_sha(ROOT / vsim_policy)
     if vsim_policy_sha is None:
         # If a real-adapt update changed candidate_d, recover Vsim from git.
