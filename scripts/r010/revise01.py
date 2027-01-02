@@ -608,6 +608,49 @@ def _render(aggregate):
             "没有新的小模型调用。原始报告中的 P2-gate 质量/成本门槛通过，但 P2 的 New Partial Margin 仍为负。"
         ),
         "",
+        "### 3.5 前置过滤经济性的逐槽独立复算",
+        (
+            "公式：W_accept=Σg_i a_i W_i；C_pass=Σg_i c_i；C_future_reject=Σg_i(1−a_i)c_i；"
+            "C_accept=C_pass−C_future_reject；Original=q×W_original_accept−C_all；"
+            "New=q×W_accept−C_pass−G；Incremental=New−Original。"
+            "c_i 只取原 R009/RM 已记录前向+解码成本，W_i 只取 R008 严格历史可归属，原未执行槽 c_i=0；"
+            "G 为 P2 worker 单进程单线程 1 warmup+5 完整遍历的中位墙钟，不含加载。"
+        ),
+        "",
+        _table(
+            ["split", "W_accept ms", "C_pass ms", "C_future_reject ms", "C_accept ms", "G ms", "恒等式"],
+            [[split, _fmt(econ[split]["slot_sums"]["W_accept"], 2),
+              _fmt(econ[split]["slot_sums"]["C_pass"], 2),
+              _fmt(econ[split]["slot_sums"]["C_future_reject"], 2),
+              _fmt(econ[split]["slot_sums"]["C_accept"], 2),
+              _fmt(econ[split]["worker"]["median_full_pass_ms"], 4),
+              econ[split]["cost_by_q"]["75"]["identity_C_pass_eq_C_accept_plus_future"] and
+              econ[split]["cost_by_q"]["75"]["identity_new_eq_formula"]]
+             for split in ("real_fit", "real_audit")],
+        ),
+        "",
+        _table(
+            ["split", "q", "Original Partial Margin ms", "New Partial Margin ms", "Incremental ms", "理论全拒绝免费且G=0 ms", "余下RM盈亏平衡加速× (q75公式)"],
+            [[split, key,
+              _fmt(item["original_partial_margin_ms"], 2),
+              _fmt(item["new_partial_margin_ms"], 2),
+              _fmt(item["incremental_ms"], 2),
+              _fmt(item["theoretical_all_rejects_free_G0_ms"], 2),
+              _fmt(item["break_even_remaining_rm_acceleration"], 2) if key == "75" else "—"]
+             for split in ("real_fit", "real_audit")
+             for key, item in econ[split]["cost_by_q"].items()],
+        ),
+        "",
+        (
+            f"Real-Audit 的 P2 保留 U={econ['real_audit']['counts']['retained_U']}/"
+            f"{econ['real_audit']['counts']['U']}（全部原始正确接管），P2 自主全对 U={econ['real_audit']['counts']['U']}，"
+            f"critical_lost={econ['real_audit']['policy_metrics']['critical_lost']}；"
+            f"P-Random 同覆盖放行 {econ['real_audit']['counts']['g_pass']}/{econ['real_audit']['counts']['N']} 时，"
+            f"同时保留两个原正确候选的组合概率={_pct(econ['real_audit']['random_same_coverage_both_U_probability'], 2)}。"
+            "该概率只说明 P-Random 可能保住两个极小 U 候选，并不构成相对 T 的经济性成功；"
+            "完整 Net Saving 因缺少端到端必需成本组件保持 null。"
+        ),
+        "",
         "## 4. 本轮验收",
         _table(
             ["原判据", "结果", "本轮独立审计后的实际值/限制"],
