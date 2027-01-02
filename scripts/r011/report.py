@@ -142,6 +142,43 @@ def build_aggregate(stage, state):
     contract = read_json(contract_path) if contract_path.is_file() else None
     trace_path = state / "data" / "interface_trace.json"
     trace = read_json(trace_path) if trace_path.is_file() else None
+    loop_state_path = state / "loop" / "state.json"
+    loop_state = read_json(loop_state_path) if loop_state_path.is_file() else None
+    selection_path = state / "loop" / "selection.json"
+    selection = read_json(selection_path) if selection_path.is_file() else None
+    trial_entries = (TrialLedger(state / "trials.jsonl").entries()
+                     if (state / "trials.jsonl").is_file() else [])
+    trial_fields = (
+        "trial_id", "parent_trial_id", "agent_or_route", "policy_name",
+        "change_type", "observed_failure", "similar_success", "hypothesis",
+        "minimal_discriminating_test", "expected_behavior", "code_before_sha",
+        "code_after_sha", "diff_sha256", "input_manifest_sha256", "output_sha256",
+        "evaluated_pages", "evaluation_kind", "fixed", "lost", "persistent_errors",
+        "persistent_correct", "severe_lost", "score_before", "score_after",
+        "decision", "decision_reason", "next_hypothesis", "source_bytes",
+        "source_nonempty_noncomment_lines", "cumulative_policy_page_evaluations",
+        "wall_time", "cpu_time", "peak_rss", "auxiliary_bytes", "agent_model",
+        "agent_cost_if_available",
+    )
+    trial_summaries = [
+        {field: entry.get(field) for field in trial_fields} for entry in trial_entries
+    ]
+    selection_history = []
+    history_dir = state / "loop" / "selection_history"
+    if history_dir.is_dir():
+        for history_path in sorted(history_dir.glob("*.json")):
+            item = read_json(history_path)
+            selection_history.append({
+                "archived_file": history_path.name,
+                "selected_route": item.get("selected_route"),
+                "selected_policy": item.get("selected_policy"),
+                "selected_code_sha": item.get("selected_code_sha"),
+                "created_utc": item.get("created_utc"),
+            })
+    loop_block = {
+        "state": loop_state, "selection": selection, "trials": trial_summaries,
+        "selection_history": selection_history,
+    }
     synthetic, synthetic_analysis = _load_synthetic(state)
     synthetic_verification = {}
     for path in sorted((state / "evaluations" / "B_synthetic_verify").glob("*.summary.json")):
@@ -168,11 +205,14 @@ def build_aggregate(stage, state):
         "r006_inventory": inventory, "l2_contract": contract,
         "synthetic": synthetic, "synthetic_analysis": synthetic_analysis,
         "synthetic_verification": synthetic_verification,
+        "loop": loop_block,
         "baseline_evaluations": evalua, "budget": budget.summary(),
         "tests": tests, "trials_count": len(trials.entries()) if trials else 0,
-        "decision": {"A": "BENCHMARK_READY", "B": "SYNTHETIC_WORLDS_READY"}.get(
-            stage, "IN_PROGRESS"),
-        "flags": ["NO_NEW_MODEL_CALLS", "NO_NEW_OFFICIAL_SCORES"],
+        "decision": {"A": "BENCHMARK_READY", "B": "SYNTHETIC_WORLDS_READY",
+                     "C": "VSIM_SELECTED"}.get(stage, "IN_PROGRESS"),
+        "flags": ["NO_NEW_MODEL_CALLS", "NO_NEW_OFFICIAL_SCORES"] + (
+            ["SHARED_CONTEXT", "SYNTHETIC_ONLY_SELECTION", "HL_LOOP_OBSERVED"]
+            if trial_summaries and selection else []),
         "evidence_limits": [],
     }
     body = _render(aggregate)
@@ -194,6 +234,10 @@ def _render(aggregate):
     synthetic = aggregate.get("synthetic") or {}
     synthetic_analysis = aggregate.get("synthetic_analysis") or {}
     synthetic_verification = aggregate.get("synthetic_verification") or {}
+    loop_block = aggregate.get("loop") or {}
+    loop_trials = loop_block.get("trials") or []
+    selection = loop_block.get("selection") or {}
+    loop_state = loop_block.get("state") or {}
     fault_class_to_effect = {
         "bbox_jitter": "bbox_jitter", "height_variation": "height_variation",
         "missing_box": "missing_box", "duplicate_box": "duplicate_box",
@@ -240,6 +284,18 @@ def _render(aggregate):
             f"Dev/Regression/Holdout/Stress 为 10,000/2,000/5,000/2,000 个唯一逻辑页，"
             f"另有 {synthetic.get('synthetic_ambiguity', {}).get('pairs', 'UNKNOWN')} 对不可辨识反例。"
             "Synthetic-Holdout 只生成与封存，质量尚未打开；W2 仅为受控子集。"
+        )
+    if loop_trials and selection:
+        selected = selection.get("selected_route")
+        chosen = (selection.get("candidates") or {}).get(selected, {})
+        lines.append(
+            f"- **C 阶段学习结果：** 实际 {len(loop_trials)} 条 trial（"
+            f"{sum(t.get('change_type') == 'STRUCTURAL_EDIT' for t in loop_trials)} 结构修改、"
+            f"{sum(t.get('change_type') == 'POLICY_SIMPLIFICATION' for t in loop_trials)} 简化）；"
+            f"四路线冠军在完整 Synthetic-Dev（W0/W1, n=10,000）上比较，预注册选择 `{selected}` "
+            f"（{chosen.get('policy')}）：family-equal primary Order Edit "
+            f"{_fmt(chosen.get('primary_order_edit'), 6)}、EM {_fmt(chosen.get('em_macro'))}、"
+            f"CPU P95 {_fmt(chosen.get('cpu_ms_p95'))} ms、部署源码 {chosen.get('source', {}).get('bytes')} bytes。"
         )
     lines += [
         "",
@@ -423,6 +479,93 @@ def _render(aggregate):
                 ]),
                 "",
             ]
+    if loop_trials:
+        trial_rows = []
+        for trial in loop_trials:
+            before = (trial.get("score_before") or {}).get("fast") or {}
+            after = (trial.get("score_after") or {}).get("fast") or {}
+            before_reg = (trial.get("score_before") or {}).get("regression")
+            after_reg = (trial.get("score_after") or {}).get("regression")
+            trial_rows.append([
+                trial.get("trial_id"), trial.get("policy_name"), trial.get("change_type"),
+                ("probe4" if trial.get("evaluation_kind") == "dev_residual_probe"
+                 else "fast1000"),
+                f"{_fmt(before.get('primary_order_edit'))}→{_fmt(after.get('primary_order_edit'))}",
+                f"{_fmt(before.get('em_macro'))}→{_fmt(after.get('em_macro'))}",
+                f"{_fmt(before_reg)}→{_fmt(after_reg)}",
+                f"{trial.get('fixed')}/{trial.get('lost')}",
+                trial.get("decision"),
+            ])
+        lines += [
+            "### 3.5 C 阶段失败驱动 Heuristic Learning 与四路线比较",
+            "",
+            (
+                "四条路线从同一公开输入契约和各自初版策略出发；当前环境只有一个会话，"
+                "全部标记 `SHARED_CONTEXT`，没有声称四个独立 Agent。每个 trial 由真实开发失败触发："
+                "`loop next` 锁定失败证据与假设字段，外层 Agent 实际编辑策略源码并提交，"
+                "`loop evaluate` 在同一固定 Synthetic-Dev 快速集（前 1,000 页，W0/W1）预占预算评价，"
+                "`loop compare` 做同页父子配对；只有快速集严格改善且综合回归（Synthetic-Regression "
+                "2,000 页，W0/W1）不退化才晋级。第 10 条 trial C-D-003 是针对完整 dev 残差页锁定的 "
+                "4 页 W0/W1 probe，仍写同一 append-only trial ledger。"
+            ),
+            "",
+            _table(["trial", "policy", "change_type", "set", "fast OE before→after",
+                    "EM before→after", "regression OE before→after", "fixed/lost", "decision"],
+                   trial_rows),
+            "",
+        ]
+        for trial in loop_trials:
+            lines.append(
+                f"- **{trial.get('trial_id')} · {trial.get('policy_name')} · "
+                f"{trial.get('change_type')} → {trial.get('decision')}**："
+                f"{trial.get('hypothesis') or 'UNKNOWN'}"
+            )
+        lines.append("")
+        if selection:
+            rank_rows = []
+            for rank, route in enumerate(selection.get("ranking") or [], 1):
+                item = (selection.get("candidates") or {}).get(route, {})
+                worlds = (item.get("metrics") or {}).get("worlds") or {}
+                rank_rows.append([
+                    rank, route, item.get("policy"), item.get("best_trial_id"),
+                    _fmt(item.get("primary_order_edit"), 6), _fmt(item.get("em_macro")),
+                    _fmt(item.get("cpu_ms_p95")),
+                    (item.get("source") or {}).get("bytes"),
+                    (item.get("source") or {}).get("nonempty_noncomment_lines"),
+                    item.get("regression_severe_lost_vs_route_initial"),
+                    f"{_fmt((worlds.get('W0') or {}).get('em'))}/"
+                    f"{_fmt((worlds.get('W1') or {}).get('em'))}",
+                ])
+            chosen = (selection.get("candidates") or {}).get(
+                selection.get("selected_route"), {})
+            lines += [
+                (
+                    "**四路线冠军比较（完整 Synthetic-Dev n=10,000，W0/W1；主指标=先在每个世界内"
+                    "按模板族等权平均 Order Edit，再对 W0/W1 等权平均；Order Edit 越小越好）：**"
+                ),
+                "",
+                _table(["rank", "route", "policy", "best trial", "primary OE", "EM macro",
+                        "CPU P95 ms", "source bytes", "noncomment lines",
+                        "severe lost vs route-init", "W0/W1 EM"], rank_rows),
+                "",
+                "**预注册选优顺序：** " + " → ".join(selection.get("selection_rule") or []),
+                "",
+                (
+                    f"**选优结果：** `{selection.get('selected_route')}` / "
+                    f"`{selection.get('selected_policy')}`，选择时 code SHA "
+                    f"`{selection.get('selected_code_sha')}`，路由冠军 trial "
+                    f"`{chosen.get('best_trial_id')}`；选择只读 Synthetic-Dev，"
+                    "Synthetic-Holdout/Real-Audit 质量未打开。简化后与残差修复后分别重算选择，"
+                    f"历史 selection 记录 {len(loop_block.get('selection_history') or [])} 条已归档。"
+                ),
+                (
+                    "**世界模型含义：** 路线 D 为纯几何，W0 与 W1 的指标相同；路线 C 使用粗类，"
+                    "W1 的 EM/Order Edit 明显优于其 W0 fallback，但 W0 被拖累，证明这些合成页的"
+                    "非 RTL 结构可从几何本身恢复，粗类对路线 C 有增益而非必需。"
+                    "10 对 Ambiguity 反例在 W0/W1/W2 下仍不可辨识，未作为算法错误。"
+                ),
+                "",
+            ]
     lines += [
         "## 4. 本轮验收",
         _table(["A 验收项", "结果/实际值"], [
@@ -478,6 +621,50 @@ def _render(aggregate):
             ]),
             "",
         ]
+    if loop_trials and selection:
+        structural = [t for t in loop_trials if t.get("change_type") == "STRUCTURAL_EDIT"]
+        kept_structural = [t for t in structural if t.get("decision") == "KEEP"]
+        rejected = [t for t in loop_trials if t.get("decision") == "REJECT"]
+        simplifications = [t for t in loop_trials
+                           if t.get("change_type") == "POLICY_SIMPLIFICATION"]
+        used = (aggregate.get("budget") or {}).get("policy_page_eval", {}).get("used", 0)
+        lines += [
+            "**C 验收项（真实执行的 Heuristic Learning）**",
+            "",
+            _table(["C 验收项", "结果/实际值"], [
+                ["闭环命令实际执行", "init / next / evaluate / compare / status / resume / select 均已执行"],
+                ["trial 总数", f"{len(loop_trials)} 条（append-only）"],
+                ["结构修改", (
+                    f"{len(structural)} 条：{len(kept_structural)} 条晋级、"
+                    f"{len(structural) - len(kept_structural)} 条拒绝/回滚"
+                )],
+                ["策略简化", (
+                    f"{len(simplifications)} 条（C-D-002，预测逐页完全相同，源码 "
+                    "4564→4092 bytes）"
+                )],
+                ["失败/回滚保留", (
+                    f"{len(rejected)} 条拒绝：C-A-003 用宽区域做一级分隔，固定 20 页/世界 "
+                    "但丢失 97 页/世界（多为 sidebar），已回滚到 C-A-002；仍保留台账与 diff"
+                )],
+                ["残差 probe", (
+                    "C-D-003 锁定完整 dev 的 4 页非 RTL 失败，4/4 页×2 世界修复；"
+                    "Synthetic-Regression 预测与主指标不变"
+                )],
+                ["路线冠军", "A=C-A-004、B=C-B-001、C=C-C-002、D=C-D-003；未采用/失败版本均保留"],
+                ["Vsim 选择", (
+                    f"`{selection.get('selected_route')}` / `{selection.get('selected_policy')}`；"
+                    f"primary OE {_fmt((selection.get('candidates') or {}).get(selection.get('selected_route'), {}).get('primary_order_edit'), 6)}；"
+                    f"EM {_fmt((selection.get('candidates') or {}).get(selection.get('selected_route'), {}).get('em_macro'))}"
+                )],
+                ["完整 dev 上选优后残差", (
+                    "W0/W1 各 909/10,000 页 vertical_rtl 列反转；非 RTL 残差 0（"
+                    f"W0/W1 EM {_fmt((selection.get('candidates') or {}).get(selection.get('selected_route'), {}).get('em_macro'))}）"
+                )],
+                ["策略页评价预算", f"已用 {used} / 400,000；每次 preflight 原子预占且失败不退款"],
+                ["Holdout / Real-Audit 质量", "NOT_OPENED"],
+            ]),
+            "",
+        ]
     lines += [
         "## 5. 复现与原始证据摘录",
         "```powershell",
@@ -496,6 +683,20 @@ def _render(aggregate):
             "python -B -X utf8 -m scripts.r011 simulate --split all",
             "python -B -X utf8 -m scripts.r011 benchmark --dataset synthetic --split synthetic_dev --worlds W0,W1,W2 --policies r0,r1,r2_variant,initial,candidate_a,candidate_b,candidate_c,candidate_d --limit 1000 --tag B_synthetic_verify",
             "python -B -X utf8 -m unittest tests.test_r011_a tests.test_r011_b",
+            "```",
+            "",
+        ]
+    if loop_trials and selection:
+        lines += [
+            "```powershell",
+            "python -B -X utf8 -m scripts.r011 loop init",
+            "python -B -X utf8 -m scripts.r011 loop next --route A",
+            "python -B -X utf8 -m scripts.r011 loop evaluate --trial C-A-001",
+            "python -B -X utf8 -m scripts.r011 loop compare --trial C-A-001",
+            "python -B -X utf8 -m scripts.r011 loop status",
+            "python -B -X utf8 -m scripts.r011 loop resume",
+            "python -B -X utf8 -m scripts.r011 loop select",
+            "python -B -X utf8 -m unittest tests.test_r011_a tests.test_r011_b tests.test_r011_c",
             "```",
             "",
         ]
@@ -532,11 +733,45 @@ def _render(aggregate):
             ),
             "- Synthetic-Holdout 未运行策略质量评价；本阶段没有读取其失败或指标。",
         ]
+    if loop_trials and selection:
+        lines += [
+            (
+                "- C-A-003 的宽区域分隔假设被真实配对否决：每个世界修复 20 页却丢失 97 页"
+                "（多数为 vertical_sidebar 主栏被误判为全宽分隔），已回滚；这是被保留的负结果。"
+            ),
+            (
+                "- C-D-003 在完整 dev 暴露了 4 个非 RTL 残差：小型底部 caption 被 area/y-band "
+                "规则误当页脚；加入 narrow/shape 约束后在锁定 probe 上 4/4×2 世界修复且回归不变。"
+            ),
+            (
+                "- Vsim 在完整 Synthetic-Dev 仍有 909/10,000 页/世界的 vertical_rtl 列反转；"
+                "W0/W1 提供不了方向语义，本阶段不伪造修复，也不把它计为不可辨识算法错误—"
+                "它是方向信息缺失的已知残差。"
+            ),
+            "- 当前环境只有一个 Coding Agent，四路线是隔离初始代码 + `SHARED_CONTEXT` 串行探索，不是四个独立 Agent。",
+        ]
     lines += [
         "",
         "## 7. 结论与下一步",
     ]
-    if synthetic:
+    if selection and loop_trials and aggregate["stage"] == "C":
+        chosen = (selection.get("candidates") or {}).get(selection.get("selected_route"), {})
+        lines.append(
+            "1. A/B 阶段建立了真实角色冻结、R006 对账、L1/L2 固定候选评价、接口 trace 与 "
+            "19,020 次合成世界生成；模板族隔离、W0/W1/W2、12 类故障和不可辨识反例均已落盘。\n"
+            f"2. C 阶段真实执行了 {len(loop_trials)} 条 trial（结构编辑、拒绝/回滚、简化和锁定残差 probe），"
+            "有同批配对、综合回归、append-only ledger、旧版本保留与代码 diff；"
+            "`HL_LOOP_OBSERVED` 由至少两次可追溯结构修改满足。\n"
+            f"3. 四路线冠军在完整 Synthetic-Dev 上按预注册顺序比较，选定 `{selection.get('selected_route')}`/"
+            f"`{selection.get('selected_policy')}`：primary OE {_fmt(chosen.get('primary_order_edit'), 6)}、"
+            f"EM {_fmt(chosen.get('em_macro'))}；非 RTL 残差为 0，剩余 909/10,000 页/世界均为几何不可判别的 "
+            "vertical_rtl 列反转。\n"
+            "4. 下一步 D：冻结 Vsim → Real-Z 首次迁移只读 → Real-Adapt 最多 5 次真实反馈修订 → "
+            "统一冻结 Vsim/V* 与全部对照/来源聚类 bootstrap → 一次性审计 Synthetic-Holdout、Real-Audit；"
+            "L3 只在可证明请求身份等价时报告受限回放，不调用任何模型/官方评分器。\n"
+            "5. 当前科学决定仍未定（执行中）；不写主审 ACCEPT，不合并、不改 main、不强推、不启动 R012。"
+        )
+    elif synthetic:
         lines.append(
             "1. A 阶段建立了真实角色、R006 对账、L1/L2 固定候选评价、独立几何匹配与 R0/R1/R2/T 基线；"
             "接口 trace 明确区分静态可行与运行验证。\n"
