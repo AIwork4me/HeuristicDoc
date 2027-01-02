@@ -5,9 +5,12 @@ import copy
 import ast
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import random
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -16,8 +19,9 @@ from PIL import Image
 
 from heuristicdoc.simulator import (
     assembler, distributions, features, fonts, generate, natural, realdata,
-    render, schema, textgen,
+    render, runtime, schema, textgen,
 )
+from scripts.r010 import dstudy
 
 ROOT = Path(__file__).resolve().parents[1]
 HAVE_FONTS = Path(r"C:\Windows\Fonts\arial.ttf").is_file() and Path(
@@ -395,3 +399,224 @@ class DistributionsC029C038(unittest.TestCase):
         jb = distributions._joint_hist(b, "effective_char_height_px", "aspect_ratio", spec)
         self.assertEqual(sum(ja), sum(jb))
         self.assertGreater(distributions._tv_matrix(ja, jb), 0.0)
+
+
+def _dgroup():
+    rows = []
+    refs = {}
+    teacher = {}
+    preds = {}
+    W = {}
+    specs = [
+        ("s1", "a", "a", None, "abstain", 10, 0, "s1"),
+        ("s2", "b", "x", "b", "accept", 20, 100, "s1"),
+        ("s3", "c", "x", "c", "accept", 30, 200, "s2"),
+        ("s4", "d", "d", None, "abstain", 0, 0, "s2"),
+        ("s5", "e1", "e1", "e2", "accept", 40, 50, "s3"),
+    ]
+    for slot, gt, t_text, rm_text, rm_state, cost, w, source in specs:
+        ref = {"slot": slot, "state": "accept", "gt": gt, "reference_state": "accept"}
+        refs[slot] = ref
+        rows.append({"slot": slot, "page": "p-" + slot, "source": source, "group": "Z",
+                     "refs": ref, "reference_state": "accept"})
+        teacher[slot] = {"slot": slot, "state": "accept", "text": t_text}
+        preds[slot] = {"slot": slot, "arms": {"RM": {"state": rm_state, "text": rm_text}},
+                       "decoded": [{"run_ms": cost}] if cost else []}
+        W[slot] = w
+    return {"rows": rows, "refs": refs, "teacher": teacher, "preds": preds, "W": W}
+
+
+class GateD039D050(unittest.TestCase):
+    def test_39_always_pass_reproduces_rm(self):
+        group = _dgroup()
+        p0 = dstudy.baseline_metrics(group, split="real_fit")["P0"]["metrics"]
+        self.assertEqual((p0["A"], p0["A_q"], p0["U"], p0["fixed"], p0["lost"],
+                          p0["critical_lost"], p0["T_correct"]), (3, 3, 2, 2, 1, 1, 3))
+        self.assertEqual(p0["U"], p0["original_U"])
+
+    def test_40_always_reject_reproduces_t(self):
+        group = _dgroup()
+        out = dstudy.baseline_metrics(group, split="real_fit")["P-AllReject"]["metrics"]
+        self.assertEqual((out["A"], out["A_q"], out["U"], out["fixed"], out["lost"],
+                          out["critical_lost"]), (0, 0, 0, 0, 0, 0))
+        self.assertAlmostEqual(out["EM"], 3 / 5)
+        self.assertEqual(out["fallback"], 1.0)
+
+    def test_41_native_recognition_cost_conservation(self):
+        group = _dgroup()
+        decisions = {s: {"pass_or_reject": s not in ("s2", "s5")}
+                     for s in group["preds"]}
+        out = dstudy.evaluate_policy(group, decisions, policy_version="test", G_ms=0.0)["metrics"]
+        for pct in ("50", "75", "100"):
+            row = out["cost"][pct]
+            self.assertTrue(row["identity_ok"])
+            self.assertAlmostEqual(row["incremental_ms"], row["identity_after_G_ms"], places=9)
+
+    def test_42_zero_cost_slot_creates_no_fake_gain(self):
+        group = _dgroup()
+        decisions = {s: {"pass_or_reject": s != "s4"} for s in group["preds"]}
+        out = dstudy.evaluate_policy(group, decisions, policy_version="test", G_ms=0.0)["metrics"]
+        self.assertEqual(out["cost"]["75"]["incremental_ms"], 0.0)
+        self.assertEqual(out["invalid_cost_avoided_ms"], 0.0)
+
+    def test_43_gt_exchange_does_not_affect_routing(self):
+        f = features.extract_cheap_features(self._make_image())
+        before = policy_or_gate(f)
+        changed = dict(f)
+        changed.update({"gt": "SWAPPED", "reference": "SWAPPED", "accepted": True})
+        self.assertEqual(before, policy_or_gate(changed))
+
+    def test_44_teacher_exchange_does_not_affect_routing(self):
+        f = features.extract_cheap_features(self._make_image())
+        before = policy_or_gate(f)
+        changed = dict(f, teacher_text="SWAPPED", teacher_answer="SWAPPED")
+        self.assertEqual(before, policy_or_gate(changed))
+
+    def test_45_history_time_exchange_does_not_affect_routing(self):
+        f = features.extract_cheap_features(self._make_image())
+        before = policy_or_gate(f)
+        changed = dict(f, history_time=0.0, cost=999999.0, W_i=1.0)
+        self.assertEqual(before, policy_or_gate(changed))
+
+    def test_46_order_exchange_does_not_change_decisions(self):
+        f = features.extract_cheap_features(self._make_image())
+        decisions = [policy_or_gate(f) for _ in range(4)]
+        self.assertEqual(decisions, list(reversed(decisions)))
+
+    def test_47_false_rejection_of_correct_takeover_is_loss(self):
+        group = _dgroup()
+        decisions = {s: {"pass_or_reject": s not in ("s2", "s5")} for s in group["preds"]}
+        out = dstudy.evaluate_policy(group, decisions, policy_version="test", G_ms=0.0)["metrics"]
+        self.assertEqual(out["retained_U"], 1)
+        self.assertEqual(out["original_U"], 2)
+        self.assertAlmostEqual(out["retained_U_rate"], .5)
+        self.assertAlmostEqual(out["misreject_loss_ms"]["75"], .75 * (100 + 50))
+
+    def test_48_original_fixed_retention_accounted(self):
+        group = _dgroup()
+        keep = {s: {"pass_or_reject": True} for s in group["preds"]}
+        out = dstudy.evaluate_policy(group, keep, policy_version="test", G_ms=0.0)["metrics"]
+        self.assertEqual(out["original_fixed"], 2)
+        self.assertEqual(out["retained_fixed"], 2)
+        self.assertAlmostEqual(out["retained_fixed_rate"], 1.0)
+
+    def test_49_cost_offset_identity(self):
+        group = _dgroup()
+        decisions = {s: {"pass_or_reject": s not in ("s2", "s5")} for s in group["preds"]}
+        out = dstudy.evaluate_policy(group, decisions, policy_version="test", G_ms=3.0)["metrics"]
+        for pct in ("50", "75", "100"):
+            row = out["cost"][pct]
+            self.assertAlmostEqual(row["incremental_ms"],
+                                   row["rejected_identity_before_G_ms"] - 3.0, places=9)
+            self.assertAlmostEqual(row["new_partial_margin_ms"],
+                                   row["identity_after_G_ms"] + row["original_partial_margin_ms"],
+                                   places=8)
+
+    def test_50_missing_cost_returns_null(self):
+        out = runtime.complete_net_saving(1000.0, {
+            "cpu_screening": 10.0, "candidate_cutting": 20.0, "rm_recognition": None,
+            "assembly_validation": 5.0, "fallback_switching": 1.0,
+        })
+        self.assertIsNone(out["net_saving_ms"])
+        self.assertIn("rm_recognition", out["missing"])
+
+    def _make_image(self):
+        image = Image.new("RGB", (420, 120), (255, 255, 255))
+        from PIL import ImageDraw
+        draw = ImageDraw.Draw(image)
+        draw.text((20, 20), "Sample two lines", fill=(0, 0, 0))
+        return image
+
+
+def policy_or_gate(features_dict):
+    from heuristicdoc.simulator.policy import decide, P1_V1
+    return decide(features_dict, P1_V1)
+
+
+class GovernanceE051E057(unittest.TestCase):
+    def _freeze(self, td):
+        receipt = td / "freeze.json"
+        runtime.freeze_receipt(
+            td / "state", receipt, task_base_sha="a" * 40, r009_final_head="b" * 40,
+            version="R010-test", input_hashes={"manifest": "c" * 64},
+            selection={"B": "v3", "G": "G2", "P": "v2"}, failures=[])
+        return receipt
+
+    def test_51_prelock_holdout_access_denied(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            guard = runtime.HoldoutAccessGuard(Path(td) / "state", Path(td) / "no-receipt.json")
+            with self.assertRaises(runtime.AccessViolation):
+                guard.read_protected("synthetic-holdout")
+
+    def test_52_postlock_policy_change_denied(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            td = Path(td)
+            receipt = self._freeze(td)
+            guard = runtime.HoldoutAccessGuard(td / "state", receipt)
+            guard.receipt()
+            with self.assertRaises(runtime.AccessViolation):
+                guard.receipt(expected_code_sha=("0" * 64,))
+            receipt.chmod(0o644)
+            obj = json.loads(receipt.read_text("utf-8"))
+            obj["code_fingerprint"] = "0" * 64
+            receipt.write_text(json.dumps(obj), encoding="utf-8")
+            with self.assertRaises(runtime.AccessViolation):
+                guard.receipt()
+
+    def test_53_duplicate_reveal_logged_and_blocked(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            td = Path(td)
+            receipt = self._freeze(td)
+            guard = runtime.HoldoutAccessGuard(td / "state", receipt)
+            guard.reveal_once("natural_holdout")
+            with self.assertRaises(runtime.AccessViolation):
+                guard.reveal_once("natural_holdout")
+            state = json.loads((td / "state" / "reveal_state.json").read_text("utf-8"))
+            self.assertEqual(len(state["violations"]), 1)
+            self.assertEqual(state["violations"][0]["reason"], "duplicate_reveal_attempt")
+
+    def test_54_wrong_version_digest_rejected(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            td = Path(td)
+            receipt = self._freeze(td)
+            obj = json.loads(receipt.read_text("utf-8"))
+            obj["version"] = "WRONG"
+            receipt.chmod(0o644)
+            receipt.write_text(json.dumps(obj), encoding="utf-8")
+            guard = runtime.HoldoutAccessGuard(td / "state", receipt)
+            with self.assertRaises(runtime.AccessViolation):
+                guard.receipt(expected_code_sha=(runtime.source_code_sha(),))
+
+    def test_55_external_data_path_leak_check(self):
+        self.assertTrue(runtime.public_leak(r"C:\Users\someone\private\data.json"))
+        self.assertTrue(runtime.public_leak("r010-state/secret.json"))
+        self.assertFalse(runtime.public_leak("sha256:" + "a" * 64))
+
+    def test_56_forbidden_model_loading_and_call(self):
+        guard = runtime.ForbiddenCallGuard()
+        with self.assertRaises(runtime.AccessViolation):
+            guard.attempt("pp_ocr_inference")
+        self.assertEqual(guard.summary()["attempted"], 1)
+        self.assertEqual(guard.summary()["allowed"], 0)
+
+    def test_57_forbidden_official_scorer_call(self):
+        guard = runtime.ForbiddenCallGuard()
+        with self.assertRaises(runtime.AccessViolation):
+            guard.attempt("official_score")
+        self.assertEqual(guard.summary()["counts_attempted"]["official_score"], 1)
+
+    def test_worker_rejects_forbidden_manifest_fields(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            (td / "manifest.jsonl").write_text(json.dumps({
+                "token": "t1", "width": 1, "height": 1, "coarse_class": "body",
+                "scheduled": True, "image_file": "x.png", "gt": "secret",
+            }) + "\n", encoding="utf-8")
+            proc = subprocess.run([
+                sys.executable, "-B", "-X", "utf8", "-m", "scripts.r010.worker",
+                "--input", "manifest.jsonl", "--decisions", "d.jsonl",
+                "--summary", "s.json", "--policy", "P1-v1-cheap-geometry",
+            ], cwd=td, env=dict(os.environ, PYTHONPATH=str(ROOT)), capture_output=True,
+                text=True, timeout=60)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("forbidden policy input fields", proc.stderr)
