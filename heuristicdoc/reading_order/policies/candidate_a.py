@@ -60,14 +60,44 @@ def _decompose(regions, width, height):
     return _decompose(first, width, height) + _decompose(second, width, height)
 
 
+def _bubble_top_micro(order, width, height):
+    """Move page-number-like top micro boxes to their top-edge position.
+
+    The rule uses only geometry: a very small box in the top band must not be
+    displaced below a taller box that starts lower. This restores the local
+    prefix order that recursive gap cuts can lose when a competing x gap wins.
+    """
+    page_area = width * height
+    result = list(order)
+    micro = sorted(
+        [region for region in order
+         if (region.x1 - region.x0) * (region.y1 - region.y0) < page_area * 0.001
+         and region.y0 < height * 0.15 and (region.y1 - region.y0) < height * 0.05],
+        key=_geom,
+    )
+    for region in micro:
+        if region not in result:
+            continue
+        result.remove(region)
+        insert_at = len(result)
+        for index, other in enumerate(result):
+            if other.y0 > region.y0:
+                insert_at = index
+                break
+        result.insert(insert_at, region)
+    return result
+
+
 def predict_order(observation):
-    return [region.id for region in _decompose(
-        list(observation.regions), observation.page_width, observation.page_height)]
+    order = _decompose(
+        list(observation.regions), observation.page_width, observation.page_height)
+    order = _bubble_top_micro(order, observation.page_width, observation.page_height)
+    return [region.id for region in order]
 
 
 def decision_trace(observation):
     return {
-        "policy": "candidate_a-v2-recursive-projection-gaps",
-        "rule": "recursively cut on the largest page-normalized x/y projection gap; fall back to geometric y/x order",
+        "policy": "candidate_a-v3-recursive-gaps-plus-top-micro",
+        "rule": "recursively cut on the largest page-normalized x/y projection gap, then bubble tiny top-band boxes to their top-edge position",
         "order": predict_order(observation),
     }
