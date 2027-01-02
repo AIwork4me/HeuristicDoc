@@ -2,9 +2,11 @@
 
 v2 replaces x-major sorting after every page failed. Full-width spanning
 regions delimit horizontal bands; regions above the first separator form
-top front matter (ordered by top edge); each band finds vertical projection
-gaps and is read column by column, top-to-bottom; bottom micro-regions are
-final sinks. It reads geometry only and never imports another route.
+top front matter; each band finds vertical projection gaps and is read column
+by column; within front matter, gutter-free bands, columns and bottom
+furniture, vertically overlapping horizontally-disjoint boxes are grouped
+into rows and read left-to-right (v3, from real-Adapt feedback). Bottom
+micro-regions are final sinks. It reads geometry only.
 """
 from __future__ import annotations
 
@@ -49,7 +51,7 @@ def _read_band(regions, width):
         return []
     boundaries = _column_boundaries(regions, width)
     if not boundaries:
-        return sorted(regions, key=_key)
+        return _row_order(regions)
     columns = [[] for _ in range(len(boundaries) + 1)]
     for region in regions:
         center = (region.x0 + region.x1) / 2
@@ -57,7 +59,33 @@ def _read_band(regions, width):
         columns[index].append(region)
     result = []
     for column in columns:
-        result.extend(sorted(column, key=_key))
+        result.extend(_row_order(column))
+    return result
+
+
+def _row_order(regions):
+    """Rows by vertical overlap; within a row, horizontally disjoint boxes read left-to-right."""
+    ordered = sorted(regions, key=_key)
+    rows = []
+    for region in ordered:
+        if rows:
+            row = rows[-1]
+            vertical_overlap = min(row["bottom"], region.y1) > max(row["top"], region.y0)
+            disjoint = True
+            for member in row["members"]:
+                overlap = max(0.0, min(region.x1, member.x1) - max(region.x0, member.x0))
+                if overlap > 0.1 * min(region.x1 - region.x0, member.x1 - member.x0):
+                    disjoint = False
+                    break
+            if vertical_overlap and disjoint:
+                row["members"].append(region)
+                row["bottom"] = max(row["bottom"], region.y1)
+                continue
+        rows.append({"top": region.y0, "bottom": region.y1, "members": [region]})
+    result = []
+    for row in rows:
+        result.extend(sorted(row["members"], key=lambda r: (
+            r.x0, r.y0, r.x1, r.y1, r.coarse_type or "", tuple(r.visual), r.quad or ())))
     return result
 
 
@@ -70,11 +98,9 @@ def _parse_page(regions, width, height):
     remaining = [region for region in body if id(region) not in separator_ids]
     if separators:
         first_separator_top = separators[0].y0
-        front = sorted(
+        front = _row_order(
             [region for region in remaining
-             if (region.y0 + region.y1) / 2 < first_separator_top],
-            key=_key,
-        )
+             if (region.y0 + region.y1) / 2 < first_separator_top])
     else:
         front = []
     front_ids = {id(region) for region in front}
@@ -89,7 +115,7 @@ def _parse_page(regions, width, height):
         result.extend(_read_band(buckets[index], width))
         result.append(separator)
     result.extend(_read_band(buckets[-1], width))
-    result.extend(sorted(bottom, key=_key))
+    result.extend(_row_order(bottom))
     return front + result
 
 
@@ -103,7 +129,7 @@ def predict_order(observation):
 
 def decision_trace(observation):
     return {
-        "policy": "candidate_d-v2-band-column-grammar",
-        "rule": "spanning separators define bands; top front matter by top edge; vertical projection gaps split bands into left-to-right columns; bottom micro regions last",
+        "policy": "candidate_d-v3-band-column-grammar-with-rows",
+        "rule": "spanning separators define bands; vertical projection gaps split bands into left-to-right columns; within front matter, gutter-free bands, columns and bottom furniture, overlapping-y disjoint-x boxes form left-to-right rows; bottom micro regions last",
         "order": predict_order(observation),
     }
