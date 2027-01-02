@@ -354,7 +354,7 @@ def real_cases(role, *, state_dir=None):
             continue
         by_id = {region["id"]: region for region in page["gt_regions"]}
         candidates = []
-        for region in page["gt_regions"]:
+        for region in (by_id[rid] for rid in page["gt_order"]):
             bbox = region["bbox"]
             candidates.append({
                 "id": region["id"], "x0": bbox[0], "y0": bbox[1],
@@ -464,7 +464,12 @@ def r006_candidate_regions(entry):
             "id": f"v{index:04d}", "x0": coord[0], "y0": coord[1],
             "x1": coord[2], "y1": coord[3], "coarse_type": coarse_from_v4(label),
             "raw_label": label, "score": score, "raw_order": box.get("order"),
-            "quad": box.get("quad"),
+            "quad": (box.get("quad") if (
+                isinstance(box.get("quad"), (list, tuple)) and len(box.get("quad")) == 4
+                and all(isinstance(p, (list, tuple)) and len(p) == 2
+                        and 0 <= float(p[0]) <= width and 0 <= float(p[1]) <= height
+                        for p in box.get("quad")))
+            else None),
         })
     return candidates, width, height, len(result["layout_det_res"]["boxes"]), len(result["parsing_res_list"])
 
