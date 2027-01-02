@@ -262,7 +262,9 @@ def _concat(language, n_lines, which):
             fragments = ["数据", "校验"]
     else:
         fragments = ["设备", "Data", "校验", "Result"][:n_lines]
-    return fragments, ["CONCAT"] * (n_lines - 1), "concat_fragments", ["product_spec"]
+    boundaries = [("CONCAT" if (which + i) % 2 == 0 else "SOFT_WRAP")
+                  for i in range(n_lines - 1)]
+    return fragments, boundaries, "concat_fragments", ["product_spec"]
 
 
 def make_sample_plan(index: int, language: str, n_lines: int, split: str,
