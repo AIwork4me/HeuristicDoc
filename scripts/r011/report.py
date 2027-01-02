@@ -1079,6 +1079,19 @@ def _render(aggregate):
         ),
         "",
         (
+            "**仓库回归：** "
+            + (
+                f"`{aggregate['tests'].get('repo_regression', {}).get('tests')}` 项，"
+                f"通过 {aggregate['tests'].get('repo_regression', {}).get('passed')}、失败 "
+                f"{aggregate['tests'].get('repo_regression', {}).get('failed')}、错误 "
+                f"{aggregate['tests'].get('repo_regression', {}).get('errors')}、跳过 "
+                f"{aggregate['tests'].get('repo_regression', {}).get('skipped')}；"
+                f"{aggregate['tests'].get('repo_regression', {}).get('note', '')}"
+            )
+            if aggregate["tests"].get("repo_regression") else "未记录（见 state/tests/latest_receipt.json）"
+        ),
+        "",
+        (
             f"**预算：** {aggregate['budget']}；实际 policy-page evaluations 计入 ledger，"
             "生成预算 30,000（本轮阶段未耗尽），不看保留质量。"
         ),
