@@ -1,0 +1,7 @@
+执行 R011-C。按 task/R011/C/TASK.md 和 HL_LOOP.md 真正运行开发闭环：先从固定 1000 页开发
+集运行当前策略，读真实失败轨迹/相似成功，写失败机制/假设/最小判别实验，实际编辑策略代码、
+Git 提交版本、同批 evaluate/compare、记录修复/损坏/成本并决定保留/回滚。实现并实际使用
+loop next/evaluate/compare/resume/status 与 append-only ledger；四条路线真实存在，若只有本会话
+就标 SHARED_CONTEXT，不共享首轮最佳答案，不预写虚构学习历史。分离结构/参数/工程修复，
+做消融和简化，遵守 400000 页评价上限和合成预算。真实反馈留到 D。选出并冻结 Vsim，报告、
+回读、交接 D。

@@ -4,8 +4,8 @@
 
 ## 五步交接
 
-1. **审阅者下达。** 用户在本次 R010 授权中指定任务、R009 父提交、阶段顺序、预算与数据边界。Windows Codex 核实仓库、任务提交和 base；不替换任务文件，不提前打开保留组。
-2. **Windows Codex 执行。** 按 `task/R010/TASK.md` 和 A–D 文件，先提交实现与测试，记录真实 measured SHA；只从干净工作树执行；阶段报告写入同一实验 Draft PR 的累计首帖。每次修订必须有更早的失败证据，一次只改变一个可解释机制。
+1. **审阅者下达。** 用户在本次 R011 授权中指定任务、R010 最终父提交、阶段顺序、预算与数据边界。Windows Codex 核实仓库、任务提交和 base；不替换任务文件，不提前打开保留组。
+2. **Windows Codex 执行。** 按 `task/R011/TASK.md` 和 A–E 文件，先提交实现与测试，记录真实 measured SHA；只从干净工作树执行；阶段报告写入同一实验 Draft PR 的累计首帖。每次修订必须有更早的失败证据，一次只改变一个可解释机制；结构修改、参数、评测/模拟器/基础设施修复分开记。
 3. **提交与冻结。** 每阶段先提交代码，再运行，再封存原始证据，最后单独提交报告。冻结前保留全部失败版本、未采用版本和负结果。最终统一冻结 A–D，再一次性揭示所有保留组和 Real-Audit；禁止因结果不理想重开保留组。
 4. **用户转交。** 用户只需复制实验 PR 的完整首帖 Markdown。任务 Draft PR 只含任务计划，不含实验结果，不能混用。
 5. **审阅者决定。** 依据正文复算指标，区分 Aggregate、原始私有证据、离线估计、合成、真实回放和未来模型实验。收到新的明确授权前执行端保持当前轮，不自行合并、不启动 R011。
@@ -23,7 +23,7 @@ R009 的最终审计已经完成。原 PR #15 的完整首帖由 R009-REVISE-02 
 - 报告包含本轮完整 `base_sha`、`measured_sha`；`results.json` 顶层必须有这两个 40 位小写 SHA 和 `status`（COMPLETE/PARTIAL/BLOCKED/FAILED）。`results.json` 与 `REVIEW.md` 必须由同一 aggregate 生成，所有实验数字、状态、版本和时间不得硬编码。
 - Markdown 保留规定的七节二级标题和校验段；GitHub 长度限制以 `sync_pr_body.py` 的 UTF-16 校验为准。
 
-## R010 正文同步
+## R011 正文同步
 
 ```powershell
 $Branch = git branch --show-current
@@ -35,4 +35,4 @@ python -B -X utf8 task/sync_pr_body.py --pr $Pr --write
 python -B -X utf8 task/sync_pr_body.py --pr $Pr
 ```
 
-R010 必须另实现兼容 R010 的独立导出/回读验证器，验证远端 `REVIEW.md`、`results.json` SHA-256、分支 HEAD、任务父提交、实际 measured SHA 和正文长度；旧 `export_review.py` 仅支持 R008/R009，不得因旧工具不支持而省略。完整首帖须以 `gh pr view` 实际回读，并保存到桌面和剪贴板。
+R011 继续使用通用 `sync_pr_body.py`（tag `r011` 已验证在其通用编号规则内），并实现独立的导出/回读验证器核验远端 `REVIEW.md`、`results.json` SHA-256、分支 HEAD、任务父提交、阶段 measured、revision/freeze/report SHA 和正文长度；不得省略回读。完整首帖须以 `gh pr view` 实际回读，并保存到桌面和 Windows 剪贴板。
