@@ -7251,7 +7251,7 @@
       "threshold": "最终保留正例有效、字体 cmap、可见墨迹、画布、GT 序列化全部 100%；失败与截断为 0"
     }
   },
-  "generated_utc": "2027-01-02T10:35:10.422849+00:00",
+  "generated_utc": "2027-01-02T10:35:36.946310+00:00",
   "generation": {
     "dev": {
       "G0": {
@@ -11108,7 +11108,7 @@
     "split lock 的原始 source_code_sha 来自未提交草稿；提交代码复现 1,255 个槽位相同归属。",
     "G2 support_missing_bins 的 bootstrap 区间不含点估计；Retained U 的 Real-Audit 区间在小样本/260 无效 draw 下退化为 [1,1]。"
   ],
-  "measured_sha": "7c414f056babf846629afdbf29009f35ecdc012d",
+  "measured_sha": "7e1c42c8af139b49b2dbb59c1109217fff161a70",
   "new_external_model_calls": 0,
   "new_gpu_inference": 0,
   "new_model_calls": 0,
@@ -14040,8 +14040,8 @@
       "6. 失败与反例",
       "7. 结论与下一步"
     ],
-    "markdown_sha256": "4ad53825eb23bc3cb9ef04392cec195fb8a16e5b0a1da2813f050a25234c9cb5",
-    "markdown_utf16_units": 32550,
+    "markdown_sha256": "0b3c0f6ce5db01e4c67a1823e7aa09bf678548025c213fc9cf46f96fd681ba6a",
+    "markdown_utf16_units": 32502,
     "passed": true
   },
   "r009_final_head": "6e83b3916c2e0071d2bd6ce94bc49fbfc3a3ed2a",
@@ -48852,8 +48852,8 @@
       ],
       "sensitivity": "Six repairs changed generation behavior. The original ledger treats them as implementation repairs; three of them (75666a1, e170b50, ca544f5) also changed the generator mechanism after observed failures. If a reviewer defines any such change as a policy revision, the recorded G=2 feedback count is not an upper bound. The official narrow count is preserved and the uncertainty is reported as REVISION_CLASSIFICATION_SENSITIVITY."
     },
-    "revision_code_sha": "7c414f056babf846629afdbf29009f35ecdc012d",
-    "revision_report_sha": "7c414f056babf846629afdbf29009f35ecdc012d",
+    "revision_code_sha": "7e1c42c8af139b49b2dbb59c1109217fff161a70",
+    "revision_report_sha": null,
     "scope": "R010-REVISE-01 offline closeout; sealed evidence only; no new OCR, layout, recognition, simulator sample, candidate policy, holdout access, official score, training, GPU/NPU or cloud call",
     "top_gaps": {
       "core_sum_tv_mass": 3.5676121581943048,
@@ -48910,8 +48910,8 @@
     }
   },
   "revision": "R010-REVISE-01",
-  "revision_code_sha": "7c414f056babf846629afdbf29009f35ecdc012d",
-  "revision_report_sha": "7c414f056babf846629afdbf29009f35ecdc012d",
+  "revision_code_sha": "7e1c42c8af139b49b2dbb59c1109217fff161a70",
+  "revision_report_sha": null,
   "revisions": {
     "definitions": {
       "B_correct": "number of valid development positives with all-effective Strict EM under the B arm (denominator 360)",
