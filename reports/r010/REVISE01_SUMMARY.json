@@ -1,0 +1,38 @@
+{
+  "decision": "RESEARCH_HOLD",
+  "flags": [
+    "SIMULATOR_READY",
+    "RESEARCH_HOLD",
+    "BOUNDARY_POLICY_HOLD",
+    "DISTRIBUTION_HOLD",
+    "NOT_AN_OCR_REPLACEMENT",
+    "STATS_CORRECTED",
+    "PROTOCOL_DEVIATION",
+    "BUDGET_EXCEEDED_HISTORICAL",
+    "SEED_PROTOCOL_DEVIATION",
+    "SMALL_SAMPLE_BOOTSTRAP",
+    "REVISION_CLASSIFICATION_SENSITIVITY"
+  ],
+  "new_calls_and_samples": {
+    "new_candidate_policies": 0,
+    "new_cloud_model_calls": 0,
+    "new_formal_simulator_samples": 0,
+    "new_gpu_inference": 0,
+    "new_holdout_accesses": 0,
+    "new_npu_inference": 0,
+    "new_ocr_inference": 0,
+    "new_official_scores": 0,
+    "new_paddleocr_vl_1_8_calls": 0,
+    "new_pp_doclayoutv4_calls": 0,
+    "new_pp_ocrv5_mobile_rec_calls": 0,
+    "new_training_runs": 0
+  },
+  "original_measured_sha": "7578653d90f57aead9437908b445a94c9c576b85",
+  "results_sha256": "6768243d84cec9c0199bdafa050e71d9ffde031e4d696f15b480c80fd3b5c1ae",
+  "review_normalized_sha256": "ca83b2a6e9b168ee68f4b82815cbabd18e7c09faf5de3569eb149cf79ce93c20",
+  "review_sha256": "d1e1658c8d97176ca72fd9af8a6eab7ec4a51d8861852b21e27bb5c12c63522a",
+  "review_utf16_units": 32550,
+  "revision_code_sha": "7e1c42c8af139b49b2dbb59c1109217fff161a70",
+  "revision_report_sha": "1ffcd266c679a4ea2719731c35026aecfc2af648",
+  "schema": "hd.r010.revise01.receipt.v1"
+}
