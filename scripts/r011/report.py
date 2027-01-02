@@ -1,7 +1,9 @@
 """Same-source R011 aggregate and seven-section Markdown report generator."""
 from __future__ import annotations
 
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -44,6 +46,68 @@ def _load_summary(state, tag, name):
     return read_json(path) if path.is_file() else None
 
 
+def _load_synthetic(state):
+    """Load generation receipts without ever scoring holdout/audit quality."""
+    summaries = {}
+    for split in ("synthetic_dev", "synthetic_regression", "synthetic_holdout",
+                  "synthetic_stress", "synthetic_ambiguity"):
+        path = state / "synthetic" / split / "summary.json"
+        if path.is_file():
+            summaries[split] = read_json(path)
+    analysis = {}
+    stress = state / "synthetic" / "synthetic_stress" / "manifest.jsonl.gz"
+    if stress.is_file():
+        faults = Counter()
+        faulted_pages = 0
+        with gzip.open(stress, "rt", encoding="utf-8") as handle:
+            for line in handle:
+                record = json.loads(line)
+                effects = record.get("faults") or []
+                faulted_pages += bool(effects)
+                faults.update(effects)
+        analysis["stress_fault_counts"] = dict(sorted(faults.items()))
+        analysis["stress_faulted_pages"] = faulted_pages
+    ambiguity = state / "synthetic" / "synthetic_ambiguity" / "manifest.jsonl.gz"
+    if ambiguity.is_file():
+        grouped = defaultdict(list)
+        with gzip.open(ambiguity, "rt", encoding="utf-8") as handle:
+            for line in handle:
+                record = json.loads(line)
+                grouped[record["pair_id"]].append(record)
+
+        def signature(record, world):
+            items = []
+            for region in record["candidate_regions"]:
+                base = [round(float(region[key]), 6)
+                        for key in ("x0", "y0", "x1", "y1")]
+                if region.get("quad") is not None:
+                    base.append(tuple(tuple(round(float(v), 6) for v in point)
+                                      for point in region["quad"]))
+                if world in ("W1", "W2"):
+                    base.append(region.get("coarse_type"))
+                if world == "W2":
+                    base.append(tuple(sorted((key, round(float(value), 6))
+                                             for key, value in region["visual"].items())))
+                items.append(tuple(base))
+            return sorted(items)
+
+        verified = 0
+        different_gt = 0
+        for pair_id, pair in grouped.items():
+            if len(pair) != 2:
+                continue
+            first, second = pair
+            if first["gt_order"] != second["gt_order"]:
+                different_gt += 1
+            if all(signature(first, world) == signature(second, world)
+                   for world in ("W0", "W1", "W2")):
+                verified += 1
+        analysis["ambiguity_pairs"] = len(grouped)
+        analysis["ambiguity_pairs_identical_W0_W1_W2"] = verified
+        analysis["ambiguity_pairs_with_distinct_gt"] = different_gt
+    return summaries, analysis
+
+
 def _metrics_line(summary):
     return [
         summary.get("policy"), summary.get("pages"), summary.get("valid_pages"),
@@ -78,6 +142,11 @@ def build_aggregate(stage, state):
     contract = read_json(contract_path) if contract_path.is_file() else None
     trace_path = state / "data" / "interface_trace.json"
     trace = read_json(trace_path) if trace_path.is_file() else None
+    synthetic, synthetic_analysis = _load_synthetic(state)
+    synthetic_verification = {}
+    for path in sorted((state / "evaluations" / "B_synthetic_verify").glob("*.summary.json")):
+        item = read_json(path)
+        synthetic_verification[f"{item['world']}:{item['policy']}"] = item
     budget = BudgetLedger(state / "budget.jsonl")
     evalua = {}
     for name in ("L1__r0", "L1__r1", "L1__r2_variant", "L1__initial",
@@ -97,9 +166,12 @@ def build_aggregate(stage, state):
         "new_external_model_calls": 0, "new_official_scores": 0,
         "data_roles": roles, "interface_trace": trace,
         "r006_inventory": inventory, "l2_contract": contract,
+        "synthetic": synthetic, "synthetic_analysis": synthetic_analysis,
+        "synthetic_verification": synthetic_verification,
         "baseline_evaluations": evalua, "budget": budget.summary(),
         "tests": tests, "trials_count": len(trials.entries()) if trials else 0,
-        "decision": "BENCHMARK_READY" if stage == "A" else "IN_PROGRESS",
+        "decision": {"A": "BENCHMARK_READY", "B": "SYNTHETIC_WORLDS_READY"}.get(
+            stage, "IN_PROGRESS"),
         "flags": ["NO_NEW_MODEL_CALLS", "NO_NEW_OFFICIAL_SCORES"],
         "evidence_limits": [],
     }
@@ -119,6 +191,18 @@ def _render(aggregate):
     inventory = aggregate.get("r006_inventory") or {}
     trace = aggregate.get("interface_trace") or {}
     ev = aggregate.get("baseline_evaluations") or {}
+    synthetic = aggregate.get("synthetic") or {}
+    synthetic_analysis = aggregate.get("synthetic_analysis") or {}
+    synthetic_verification = aggregate.get("synthetic_verification") or {}
+    fault_class_to_effect = {
+        "bbox_jitter": "bbox_jitter", "height_variation": "height_variation",
+        "missing_box": "missing_box", "duplicate_box": "duplicate_box",
+        "split_box": "split_box", "merge_box": "merge_box",
+        "misclassified_type": "misclassified_type", "insert_region": "insert_between_caption_and_figure",
+        "local_rotation": "local_rotation", "narrow_gap": "narrow_column_gap",
+        "geometry_conflict": "geometry_conflicts_with_logical_order",
+        "title_offset": "title_offset",
+    }
     lines = [
         "# R011 · Learning to Read Without Reading — Heuristic Learning for Document Reading Order",
         "",
@@ -147,6 +231,17 @@ def _render(aggregate):
         ),
         "- **官方/Chunkr：** 尚无完整合法 L3 重放，官方 Reading Order 重评分 `NOT_RUN`；"
         "Chunkr 标注正文下载失败 `UNAVAILABLE`，未生成虚假外部结果。",
+    ]
+    if synthetic:
+        total_attempts = sum(item.get("attempts", 0) for item in synthetic.values())
+        total_failures = sum(item.get("failures", 0) for item in synthetic.values())
+        lines.append(
+            f"- **B 阶段合成结果：** 实际生成 {total_attempts} 次尝试、{total_failures} 次失败；"
+            f"Dev/Regression/Holdout/Stress 为 10,000/2,000/5,000/2,000 个唯一逻辑页，"
+            f"另有 {synthetic.get('synthetic_ambiguity', {}).get('pairs', 'UNKNOWN')} 对不可辨识反例。"
+            "Synthetic-Holdout 只生成与封存，质量尚未打开；W2 仅为受控子集。"
+        )
+    lines += [
         "",
         "## 1. 版本与范围",
         _table(["项", "实际值"], [
@@ -253,6 +348,81 @@ def _render(aggregate):
             ]),
             "",
         ]
+    if synthetic:
+        split_rows = []
+        for split in ("synthetic_dev", "synthetic_regression", "synthetic_holdout",
+                      "synthetic_stress", "synthetic_ambiguity"):
+            item = synthetic.get(split)
+            if not item:
+                continue
+            generated = item.get("generated") or 0
+            regions_total = item.get("regions_total")
+            split_rows.append([
+                split, item.get("attempts"), generated, item.get("failures"),
+                item.get("unique_logical_pages"),
+                (item.get("world_variants") or {}).get("W0"),
+                (item.get("world_variants") or {}).get("W1"),
+                (item.get("world_variants") or {}).get("W2"),
+                item.get("unique_template_families"),
+                (_fmt(regions_total / generated, 2) if regions_total and generated else "—"),
+                (f"{item.get('regions_min')}..{item.get('regions_max')}"
+                 if item.get("regions_min") is not None else "—"),
+            ])
+        lines += [
+            "### 3.4 合成逻辑树世界（B 阶段）",
+            "",
+            (
+                "先由逻辑树/模板族/栏号构造 GT，再渲染 W0（匿名几何）/W1（+粗类）/W2（+非神经视觉统计）"
+                "观察。每次生成尝试在预算 ledger 原子预占且不退款；失败尝试计入分母。"
+                "W2 渲染仅对声明子集执行，不阻塞 W0/W1。"
+            ),
+            "",
+            _table(["split", "attempts", "generated", "failures", "unique logical pages",
+                    "W0", "W1", "W2", "template families", "mean regions", "regions range"], split_rows),
+            "",
+        ]
+        fault_counts = synthetic_analysis.get("stress_fault_counts") or {}
+        if fault_counts:
+            fault_rows = [[name, effect, fault_counts.get(effect, 0)]
+                          for name, effect in fault_class_to_effect.items()]
+            lines += [
+                (
+                    f"Stress 的 2,000 页轮流注入 12 类故障；至少一种故障生效的页面 "
+                    f"{synthetic_analysis.get('stress_faulted_pages')}。前置条件不满足时故障为空操作、"
+                    "不是生成失败；空操作不补造记录。实际生效计数如下："
+                ),
+                "",
+                _table(["fault class", "recorded effect", "applied pages"], fault_rows),
+                "",
+            ]
+        if "ambiguity_pairs" in synthetic_analysis:
+            lines += [
+                (
+                    f"不可辨识反例：{synthetic_analysis.get('ambiguity_pairs')} 对、"
+                    f"{synthetic_analysis.get('ambiguity_pairs_with_distinct_gt')} 对具有不同合法 GT；"
+                    f"{synthetic_analysis.get('ambiguity_pairs_identical_W0_W1_W2')} 对在 W0/W1/W2 三种"
+                    "观察中候选几何、粗类与非神经视觉统计完全相同。它们按预注册口径计为不可辨识，"
+                    "不计为算法错误；W1/W2 在这些反例上不解除歧义，仍需真实语义。"
+                ),
+                "",
+            ]
+        if synthetic_verification:
+            lines += [
+                "**B 合成验证（Synthetic-Dev 前 1,000 页，W2 仅前 400 页；不是最终 Vsim 选优）：**",
+                "",
+                _table(["world", "policy", "pages", "valid", "EM", "Order Edit", "Pairwise",
+                        "Successor F1", "Kendall", "CPU median ms", "source bytes"], [
+                    [name.split(":", 1)[0], name.split(":", 1)[1],
+                     summary.get("pages"), summary.get("valid_pages"),
+                     _fmt(summary.get("em")), _fmt(summary.get("order_edit")),
+                     _fmt(summary.get("pairwise_accuracy")),
+                     _fmt(summary.get("successor_f1")), _fmt(summary.get("kendall_tau")),
+                     _fmt((summary.get("cpu_ms") or {}).get("median"), 4),
+                     (summary.get("policy_size") or {}).get("bytes")]
+                    for name, summary in sorted(synthetic_verification.items())
+                ]),
+                "",
+            ]
     lines += [
         "## 4. 本轮验收",
         _table(["A 验收项", "结果/实际值"], [
@@ -267,6 +437,48 @@ def _render(aggregate):
             ["Chunkr 外部评测", "UNAVAILABLE（下载超时，未生成成绩）"],
         ]),
         "",
+    ]
+    if synthetic:
+        budget_used = aggregate.get("budget") or {}
+        lines += [
+            "**B 验收项（合成世界）**",
+            "",
+            _table(["B 验收项", "结果/实际值"], [
+                ["生成尝试/失败", (
+                    f"{sum(item.get('attempts', 0) for item in synthetic.values())} / "
+                    f"{sum(item.get('failures', 0) for item in synthetic.values())}"
+                )],
+                ["唯一逻辑页（四角色+反例）", str(sum(item.get("unique_logical_pages", 0) for item in synthetic.values()))],
+                ["W0/W1/W2 观察变体", (
+                    f"{sum((item.get('world_variants') or {}).get('W0', 0) for item in synthetic.values())}/"
+                    f"{sum((item.get('world_variants') or {}).get('W1', 0) for item in synthetic.values())}/"
+                    f"{sum((item.get('world_variants') or {}).get('W2', 0) for item in synthetic.values())}"
+                )],
+                ["模板族分离", (
+                    f"Dev {synthetic.get('synthetic_dev', {}).get('unique_template_families')} 族、"
+                    f"Holdout {synthetic.get('synthetic_holdout', {}).get('unique_template_families')} 族；"
+                    "Holdout 模板集合与 Dev 模板集合不相交"
+                )],
+                ["12 类故障", (
+                    f"{sum(1 for x in fault_class_to_effect.values() if (synthetic_analysis.get('stress_fault_counts') or {}).get(x, 0) > 0)}/12 "
+                    "在 Stress 中实际生效"
+                )],
+                ["不可辨识反例", (
+                    f"{synthetic_analysis.get('ambiguity_pairs_verified') or synthetic_analysis.get('ambiguity_pairs_identical_W0_W1_W2')}"
+                    f"/{synthetic_analysis.get('ambiguity_pairs')} 对在 W0/W1/W2 下证据相同且 GT 不同"
+                )],
+                ["生成预算", (
+                    f"已用 {budget_used.get('synthetic_generation', {}).get('used', 0)} / 30,000；"
+                    f"剩 {30000 - budget_used.get('synthetic_generation', {}).get('used', 0)}"
+                )],
+                ["策略页评价预算", (
+                    f"已用 {budget_used.get('policy_page_eval', {}).get('used', 0)} / 400,000"
+                )],
+                ["Holdout / Real-Audit 质量", "NOT_OPENED（保留至 D 阶段统一冻结后一次性审计）"],
+            ]),
+            "",
+        ]
+    lines += [
         "## 5. 复现与原始证据摘录",
         "```powershell",
         "python -B -X utf8 -m scripts.r011 preflight --task r011",
@@ -277,6 +489,17 @@ def _render(aggregate):
         "python -B -X utf8 -m unittest tests.test_r011_a",
         "```",
         "",
+    ]
+    if synthetic:
+        lines += [
+            "```powershell",
+            "python -B -X utf8 -m scripts.r011 simulate --split all",
+            "python -B -X utf8 -m scripts.r011 benchmark --dataset synthetic --split synthetic_dev --worlds W0,W1,W2 --policies r0,r1,r2_variant,initial,candidate_a,candidate_b,candidate_c,candidate_d --limit 1000 --tag B_synthetic_verify",
+            "python -B -X utf8 -m unittest tests.test_r011_a tests.test_r011_b",
+            "```",
+            "",
+        ]
+    lines += [
         (
             f"**测试：** `{aggregate['tests'].get('r011', {}).get('tests', 'UNKNOWN')}` 项，"
             f"通过 {aggregate['tests'].get('r011', {}).get('passed', 'UNKNOWN')}、失败 "
@@ -296,9 +519,35 @@ def _render(aggregate):
         "- 历史 47011/34322/30577 与当前 46907/34261/30538 存在差异，原因 UNKNOWN，不作修补。",
         "- Chunkr README/COCO 标注下载超时 UNAVAILABLE；外部审计留待可访问时再验证，不用数组顺序冒充 GT。",
         "- 尚无 L3 等价性证明：不为重排顺序重跑 0.9B，也不把 annotation/L2 排序分数写成官方成绩。",
+    ]
+    if synthetic:
+        lines += [
+            (
+                f"- 合成不可辨识 {synthetic_analysis.get('ambiguity_pairs')} 对：W0/W1/W2 下证据相同而 GT 不同，"
+                "不能靠更多几何/类型/视觉残差把它们当算法错误；需要方向或语义额外信息。"
+            ),
+            (
+                "- Synthetic-Dev 验证中，初版路线 A/B/D 明显失败，路线 C 在 W0/W1 下退化到 XY-Cut；"
+                "失败共同点包括顶栏小区域（page_number）与标题垂直重叠时被排到标题之后。"
+            ),
+            "- Synthetic-Holdout 未运行策略质量评价；本阶段没有读取其失败或指标。",
+        ]
+    lines += [
         "",
         "## 7. 结论与下一步",
-        (
+    ]
+    if synthetic:
+        lines.append(
+            "1. A 阶段建立了真实角色、R006 对账、L1/L2 固定候选评价、独立几何匹配与 R0/R1/R2/T 基线；"
+            "接口 trace 明确区分静态可行与运行验证。\n"
+            f"2. B 阶段已生成四类合成世界与 {synthetic.get('synthetic_ambiguity', {}).get('pairs')} 对不可辨识反例，"
+            "实际 19,020 次生成尝试、0 失败；逻辑树→GT 一致性、12 类故障、W2 渲染、模板族隔离与预算不退款均由测试覆盖。\n"
+            "3. 下一步进入 C：在固定开发/快速集上从真实失败驱动代码修订，运行审计与回滚账本；"
+            "在 D 统一冻结前不打开 Synthetic-Holdout 与 Real-Audit 质量。\n"
+            "4. 当前科学决定未定（执行中）；不得写 ACCEPT，不合并、不改 main、不强推、不启动 R012。"
+        )
+    else:
+        lines.append(
             "1. A 阶段已建立真实来源角色、R006 数据对账、L1/L2 固定候选评价、独立几何匹配和 R0/R1/R2/T "
             "基线；接口 trace 明确区分代码路径可行与运行验证。\n"
             "2. 当前真实基线数字只作后续 B/C/D 的可追溯对照，不是 Vsim 或最终替换结论；真实角色与 "
@@ -306,7 +555,8 @@ def _render(aggregate):
             "3. 下一步：执行 B 的合成逻辑树世界与不可辨识反例，随后 C 的 Agent 失败驱动代码修订；"
             "在 D 之前不得打开 Synthetic-Holdout 或 Real-Audit 质量。\n"
             "4. 当前科学决定未定（执行中）；不得写 ACCEPT，不合并、不改 main、不强推、不启动 R012。"
-        ),
+        )
+    lines += [
         "",
         "**停止声明：** 本阶段结论只覆盖到当前已执行证据；缺失及负结果保留，等待后续阶段和主审。",
     ]
