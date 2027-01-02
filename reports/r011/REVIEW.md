@@ -2,13 +2,14 @@
 
 状态 PARTIAL
 
-**阶段/首屏。** 当前阶段 `B`；任务 base `f88b9e88e562079a212aadbf71df08e1b8442e90`；measured `06f690331408f1059eea0d918eeae43f14123b58`；R010 父版本 `0912896e8bcebe4ca2bb1e27038f081053893ed0`。这是执行中的真实累计报告，不是主审 ACCEPT。新增 OCR/VLM/PP-DocLayoutV4 调用、训练、GPU/NPU、外部云与官方评分为 0；历史 R006 输出只读。
+**阶段/首屏。** 当前阶段 `C`；任务 base `f88b9e88e562079a212aadbf71df08e1b8442e90`；measured `d706484a23d8a3f61f7582f1427eaabf06530999`；R010 父版本 `0912896e8bcebe4ca2bb1e27038f081053893ed0`。这是执行中的真实累计报告，不是主审 ACCEPT。新增 OCR/VLM/PP-DocLayoutV4 调用、训练、GPU/NPU、外部云与官方评分为 0；历史 R006 输出只读。
 
 - **本轮目标：** 策略部署时只读匿名几何（W0）、可选粗类（W1）或非神经视觉线索（W2），输出完整合法排列；检验 Coding Agent 是否能由失败改代码、压缩并迁移到真实文档。
 - **A 阶段真实结果：** 已读取真实 OmniDocBench 1,651 页；来源/重复连通分组后冻结 Real-Z/Adapt/Audit/X，页面数见下表。已只读扫描 R006 full-02 的 1646 个结果页；接口 trace 见 §3.1。
 - **证据等级：** L1 为 `ANNOTATION_ONLY`（人工框，顺序/答案泄漏字段已移除）；L2 在已保存的 R006 postprocessed V4 框上重排，保守记 `POST_MERGE_RERANK`。`ORDER_FUNCTION_REPLACEMENT` 仅是静态代码路径可行性，未运行 0.9B，不得写成已替代 D²RO。
 - **官方/Chunkr：** 尚无完整合法 L3 重放，官方 Reading Order 重评分 `NOT_RUN`；Chunkr 标注正文下载失败 `UNAVAILABLE`，未生成虚假外部结果。
 - **B 阶段合成结果：** 实际生成 19020 次尝试、0 次失败；Dev/Regression/Holdout/Stress 为 10,000/2,000/5,000/2,000 个唯一逻辑页，另有 10 对不可辨识反例。Synthetic-Holdout 只生成与封存，质量尚未打开；W2 仅为受控子集。
+- **C 阶段学习结果：** 实际 10 条 trial（9 结构修改、1 简化）；四路线冠军在完整 Synthetic-Dev（W0/W1, n=10,000）上比较，预注册选择 `D` （candidate_d）：family-equal primary Order Edit 0.052581、EM 0.9091、CPU P95 0.1307 ms、部署源码 4216 bytes。
 
 ## 1. 版本与范围
 | 项 | 实际值 |
@@ -16,7 +17,7 @@
 | 任务 | R011 · Heuristic Learning for Document Reading Order |
 | R010 最终实验父提交（交接） | 0912896e8bcebe4ca2bb1e27038f081053893ed0 |
 | R011 任务 Draft PR head / 实验 base | f88b9e88e562079a212aadbf71df08e1b8442e90 |
-| 当前实验 measured SHA | 06f690331408f1059eea0d918eeae43f14123b58 |
+| 当前实验 measured SHA | d706484a23d8a3f61f7582f1427eaabf06530999 |
 | 环境 | Windows-11-10.0.26300-SP0; Python 3.12.10 |
 | 新增调用/评分 | 模型=0（含 0.9B/PP-DocLayoutV4/OCR/VLM）；训练=0；GPU/NPU=0；云=0；官方评分=0 |
 | 真实数据 | OmniDocBench v1.6_full 1,651 页（历史已访问）；R006 full-02 保存的 1,646 个 V4 result |
@@ -144,6 +145,48 @@ Stress 的 2,000 页轮流注入 12 类故障；至少一种故障生效的页�
 | W2 | r1 | 400 | 400 | 0.7400 | 0.0761 | 0.9643 | 0.9422 | 0.9287 | 0.1608 | 4601 |
 | W2 | r2_variant | 400 | 400 | 0.4675 | 0.1372 | 0.9535 | 0.8682 | 0.9070 | 0.1637 | 4601 |
 
+### 3.5 C 阶段失败驱动 Heuristic Learning 与四路线比较
+
+四条路线从同一公开输入契约和各自初版策略出发；当前环境只有一个会话，全部标记 `SHARED_CONTEXT`，没有声称四个独立 Agent。每个 trial 由真实开发失败触发：`loop next` 锁定失败证据与假设字段，外层 Agent 实际编辑策略源码并提交，`loop evaluate` 在同一固定 Synthetic-Dev 快速集（前 1,000 页，W0/W1）预占预算评价，`loop compare` 做同页父子配对；只有快速集严格改善且综合回归（Synthetic-Regression 2,000 页，W0/W1）不退化才晋级。第 10 条 trial C-D-003 是针对完整 dev 残差页锁定的 4 页 W0/W1 probe，仍写同一 append-only trial ledger。
+
+| trial | policy | change_type | set | fast OE before→after | EM before→after | regression OE before→after | fixed/lost | decision |
+|---|---|---|---|---|---|---|---|---|
+| C-A-001 | candidate_a | STRUCTURAL_EDIT | fast1000 | 0.4873→0.0746 | 0.0910→0.7500 | 0.4881→0.0770 | 1342/24 | KEEP |
+| C-A-002 | candidate_a | STRUCTURAL_EDIT | fast1000 | 0.0746→0.0541 | 0.7500→0.8900 | 0.0770→0.0552 | 280/0 | KEEP |
+| C-A-003 | candidate_a | STRUCTURAL_EDIT | fast1000 | 0.0541→0.0848 | 0.8900→0.8130 | null→null | 40/194 | REJECT |
+| C-A-004 | candidate_a | STRUCTURAL_EDIT | fast1000 | 0.0541→0.0523 | 0.8900→0.9040 | 0.0552→0.0529 | 40/12 | KEEP |
+| C-B-001 | candidate_b | STRUCTURAL_EDIT | fast1000 | 0.6043→0.0518 | 0.0000→0.9100 | 0.6002→0.0526 | 1820/0 | KEEP |
+| C-C-001 | candidate_c | STRUCTURAL_EDIT | fast1000 | 0.0746→0.0644 | 0.7500→0.8200 | 0.0770→0.0661 | 140/0 | KEEP |
+| C-C-002 | candidate_c | STRUCTURAL_EDIT | fast1000 | 0.0644→0.0632 | 0.8200→0.8300 | 0.0661→0.0648 | 20/0 | KEEP |
+| C-D-001 | candidate_d | STRUCTURAL_EDIT | fast1000 | 0.7467→0.0518 | 0.0000→0.9100 | 0.7479→0.0526 | 1820/0 | KEEP |
+| C-D-002 | candidate_d | POLICY_SIMPLIFICATION | fast1000 | 0.0518→0.0518 | 0.9100→0.9100 | 0.0526→0.0526 | 0/0 | KEEP |
+| C-D-003 | candidate_d | STRUCTURAL_EDIT | probe4 | 0.0804→0.0000 | 0.0000→1.0000 | 0.0526→0.0526 | 8/0 | KEEP |
+
+- **C-A-001 · candidate_a · STRUCTURAL_EDIT → KEEP**：A recursive whitespace cut that chooses the larger relative x/y gap will separate columns and bands as blocks, removing column interleaving while preserving within-column vertical order; geometry alone should be sufficient for non-RTL layouts.
+- **C-A-002 · candidate_a · STRUCTURAL_EDIT → KEEP**：A tiny box starting above a taller top-of-page box (page-number-like furniture) is placed after that box by recursive cuts because their vertical intervals overlap while a horizontal gap wins. Moving only top micro-regions upward to their top-edge position should fix these inversions without touching column ordering.
+- **C-A-003 · candidate_a · STRUCTURAL_EDIT → REJECT**：Pages with a wide band-separator region (mid-band title) are being split on a competing x gap before the band boundary is honored, pushing the tail of the left column after the right columns. Making wide regions primary horizontal separators and recursing inside the bands should remove these interleavings.
+- **C-A-004 · candidate_a · STRUCTURAL_EDIT → KEEP**：C-A-003 failed because a wide but left-anchored main column (vertical_sidebar) was treated as a separator. A true full-width separator must span both page sides; restricting separator status to boxes starting near the left margin and ending near the right margin should retain the L-shape fix without interleaving the sidebar.
+- **C-B-001 · candidate_b · STRUCTURAL_EDIT → KEEP**：Greedy successor selection jumps locally without global precedence. Building a DAG from vertical precedence (lower top edge plus significant x-overlap), emitting it with Kahn topological order, continuing down the current column when possible, and forcing bottom micro-regions last should remove both page-number displacement and column backtracking.
+- **C-C-001 · candidate_c · STRUCTURAL_EDIT → KEEP**：The initial type route extracts header/footer but leaves page_number in the XY-Cut body, where a competing x gap puts it after the title. W1/W2 coarse_type identifies page_number exactly, so removing it from the body and placing top instances in front matter (sorted by y0,x0) should fix those inversions without reading order or text.
+- **C-C-002 · candidate_c · STRUCTURAL_EDIT → KEEP**：After page_number anchoring, W1 failures are only RTL and L-shape interleavings. Coarse type title identifies wide band boundaries directly; splitting the body at wide title-type separators and XY-Cutting each band should stop a competing x gap from interleaving the band tail in those 20 pages.
+- **C-D-001 · candidate_d · STRUCTURAL_EDIT → KEEP**：The x-major ordering fails because axis priority alone cannot express a page grammar. A free band-column representation: spanning regions delimit horizontal bands, top front matter is ordered by top edge before the first separator, vertical projection gaps split each band into columns read left-to-right, and bottom micro boxes are sinks. This should resolve non-RTL layouts without recursive XY-Cut or a precedence graph.
+- **C-D-002 · candidate_d · POLICY_SIMPLIFICATION → KEEP**：candidate_d has two identical geometry key functions and duplicated ordering logic in decision_trace. Removing the duplicate helper and calling predict_order from the trace cannot change the pure ordering decision, while reducing deployed source size.
+- **C-D-003 · candidate_d · STRUCTURAL_EDIT → KEEP**：The bottom micro predicate uses only y-band and area, so small captions inside short figures near the page bottom are mistaken for footers and moved to the very end. A genuine footer is also narrow and short relative to the page; adding width < 20% page width and height < 5% page height should exclude column captions while retaining the footer sink.
+
+**四路线冠军比较（完整 Synthetic-Dev n=10,000，W0/W1；主指标=先在每个世界内按模板族等权平均 Order Edit，再对 W0/W1 等权平均；Order Edit 越小越好）：**
+
+| rank | route | policy | best trial | primary OE | EM macro | CPU P95 ms | source bytes | noncomment lines | severe lost vs route-init | W0/W1 EM |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | D | candidate_d | C-D-003 | 0.052581 | 0.9091 | 0.1307 | 4216 | 92 | 0 | 0.9091/0.9091 |
+| 2 | B | candidate_b | C-B-001 | 0.052616 | 0.9087 | 0.2590 | 4817 | 105 | 0 | 0.9087/0.9087 |
+| 3 | A | candidate_a | C-A-004 | 0.052973 | 0.9035 | 0.1965 | 4856 | 106 | 0 | 0.9035/0.9035 |
+| 4 | C | candidate_c | C-C-002 | 0.064452 | 0.8299 | 0.1963 | 7327 | 142 | 0 | 0.7508/0.9091 |
+
+**预注册选优顺序：** legal complete permutation and no input leakage → lower macro mean across W0,W1 of per-template-family equal-weight Normalized Order Edit → higher macro page EM → fewer severe regressions against route-initial baseline on Synthetic-Regression → lower CPU p95 → smaller deployed source bytes → earlier version
+
+**选优结果：** `D` / `candidate_d`，选择时 code SHA `e705b0c71f69737f331dc29d4a8366c02c7c88b4`，路由冠军 trial `C-D-003`；选择只读 Synthetic-Dev，Synthetic-Holdout/Real-Audit 质量未打开。简化后与残差修复后分别重算选择，历史 selection 记录 2 条已归档。
+**世界模型含义：** 路线 D 为纯几何，W0 与 W1 的指标相同；路线 C 使用粗类，W1 的 EM/Order Edit 明显优于其 W0 fallback，但 W0 被拖累，证明这些合成页的非 RTL 结构可从几何本身恢复，粗类对路线 C 有增益而非必需。10 对 Ambiguity 反例在 W0/W1/W2 下仍不可辨识，未作为算法错误。
+
 ## 4. 本轮验收
 | A 验收项 | 结果/实际值 |
 |---|---|
@@ -168,8 +211,24 @@ Stress 的 2,000 页轮流注入 12 类故障；至少一种故障生效的页�
 | 12 类故障 | 12/12 在 Stress 中实际生效 |
 | 不可辨识反例 | 10/10 对在 W0/W1/W2 下证据相同且 GT 不同 |
 | 生成预算 | 已用 19020 / 30,000；剩 10980 |
-| 策略页评价预算 | 已用 24602 / 400,000 |
+| 策略页评价预算 | 已用 222622 / 400,000 |
 | Holdout / Real-Audit 质量 | NOT_OPENED（保留至 D 阶段统一冻结后一次性审计） |
+
+**C 验收项（真实执行的 Heuristic Learning）**
+
+| C 验收项 | 结果/实际值 |
+|---|---|
+| 闭环命令实际执行 | init / next / evaluate / compare / status / resume / select 均已执行 |
+| trial 总数 | 10 条（append-only） |
+| 结构修改 | 9 条：8 条晋级、1 条拒绝/回滚 |
+| 策略简化 | 1 条（C-D-002，预测逐页完全相同，源码 4564→4092 bytes） |
+| 失败/回滚保留 | 1 条拒绝：C-A-003 用宽区域做一级分隔，固定 20 页/世界 但丢失 97 页/世界（多为 sidebar），已回滚到 C-A-002；仍保留台账与 diff |
+| 残差 probe | C-D-003 锁定完整 dev 的 4 页非 RTL 失败，4/4 页×2 世界修复；Synthetic-Regression 预测与主指标不变 |
+| 路线冠军 | A=C-A-004、B=C-B-001、C=C-C-002、D=C-D-003；未采用/失败版本均保留 |
+| Vsim 选择 | `D` / `candidate_d`；primary OE 0.052581；EM 0.9091 |
+| 完整 dev 上选优后残差 | W0/W1 各 909/10,000 页 vertical_rtl 列反转；非 RTL 残差 0（W0/W1 EM 0.9091） |
+| 策略页评价预算 | 已用 222622 / 400,000；每次 preflight 原子预占且失败不退款 |
+| Holdout / Real-Audit 质量 | NOT_OPENED |
 
 ## 5. 复现与原始证据摘录
 ```powershell
@@ -187,9 +246,20 @@ python -B -X utf8 -m scripts.r011 benchmark --dataset synthetic --split syntheti
 python -B -X utf8 -m unittest tests.test_r011_a tests.test_r011_b
 ```
 
-**测试：** `26` 项，通过 26、失败 0、错误 0、跳过 0。
+```powershell
+python -B -X utf8 -m scripts.r011 loop init
+python -B -X utf8 -m scripts.r011 loop next --route A
+python -B -X utf8 -m scripts.r011 loop evaluate --trial C-A-001
+python -B -X utf8 -m scripts.r011 loop compare --trial C-A-001
+python -B -X utf8 -m scripts.r011 loop status
+python -B -X utf8 -m scripts.r011 loop resume
+python -B -X utf8 -m scripts.r011 loop select
+python -B -X utf8 -m unittest tests.test_r011_a tests.test_r011_b tests.test_r011_c
+```
 
-**预算：** {'policy_page_eval': {'used': 24602, 'events': 33}, 'synthetic_generation': {'used': 19020, 'events': 5}}；实际 policy-page evaluations 计入 ledger，生成预算 30,000（本轮阶段未耗尽），不看保留质量。
+**测试：** `39` 项，通过 39、失败 0、错误 0、跳过 0。
+
+**预算：** {'policy_page_eval': {'used': 222622, 'events': 102}, 'synthetic_generation': {'used': 19020, 'events': 5}}；实际 policy-page evaluations 计入 ledger，生成预算 30,000（本轮阶段未耗尽），不看保留质量。
 
 ## 6. 失败与反例
 - 真实 OmniDocBench 1,651 页中 49 页有效有序 GT<2，按来源连通分量隔离为 Real-X（453 页/17 组）。
@@ -200,11 +270,16 @@ python -B -X utf8 -m unittest tests.test_r011_a tests.test_r011_b
 - 合成不可辨识 10 对：W0/W1/W2 下证据相同而 GT 不同，不能靠更多几何/类型/视觉残差把它们当算法错误；需要方向或语义额外信息。
 - Synthetic-Dev 验证中，初版路线 A/B/D 明显失败，路线 C 在 W0/W1 下退化到 XY-Cut；失败共同点包括顶栏小区域（page_number）与标题垂直重叠时被排到标题之后。
 - Synthetic-Holdout 未运行策略质量评价；本阶段没有读取其失败或指标。
+- C-A-003 的宽区域分隔假设被真实配对否决：每个世界修复 20 页却丢失 97 页（多数为 vertical_sidebar 主栏被误判为全宽分隔），已回滚；这是被保留的负结果。
+- C-D-003 在完整 dev 暴露了 4 个非 RTL 残差：小型底部 caption 被 area/y-band 规则误当页脚；加入 narrow/shape 约束后在锁定 probe 上 4/4×2 世界修复且回归不变。
+- Vsim 在完整 Synthetic-Dev 仍有 909/10,000 页/世界的 vertical_rtl 列反转；W0/W1 提供不了方向语义，本阶段不伪造修复，也不把它计为不可辨识算法错误—它是方向信息缺失的已知残差。
+- 当前环境只有一个 Coding Agent，四路线是隔离初始代码 + `SHARED_CONTEXT` 串行探索，不是四个独立 Agent。
 
 ## 7. 结论与下一步
-1. A 阶段建立了真实角色、R006 对账、L1/L2 固定候选评价、独立几何匹配与 R0/R1/R2/T 基线；接口 trace 明确区分静态可行与运行验证。
-2. B 阶段已生成四类合成世界与 10 对不可辨识反例，实际 19,020 次生成尝试、0 失败；逻辑树→GT 一致性、12 类故障、W2 渲染、模板族隔离与预算不退款均由测试覆盖。
-3. 下一步进入 C：在固定开发/快速集上从真实失败驱动代码修订，运行审计与回滚账本；在 D 统一冻结前不打开 Synthetic-Holdout 与 Real-Audit 质量。
-4. 当前科学决定未定（执行中）；不得写 ACCEPT，不合并、不改 main、不强推、不启动 R012。
+1. A/B 阶段建立了真实角色冻结、R006 对账、L1/L2 固定候选评价、接口 trace 与 19,020 次合成世界生成；模板族隔离、W0/W1/W2、12 类故障和不可辨识反例均已落盘。
+2. C 阶段真实执行了 10 条 trial（结构编辑、拒绝/回滚、简化和锁定残差 probe），有同批配对、综合回归、append-only ledger、旧版本保留与代码 diff；`HL_LOOP_OBSERVED` 由至少两次可追溯结构修改满足。
+3. 四路线冠军在完整 Synthetic-Dev 上按预注册顺序比较，选定 `D`/`candidate_d`：primary OE 0.052581、EM 0.9091；非 RTL 残差为 0，剩余 909/10,000 页/世界均为几何不可判别的 vertical_rtl 列反转。
+4. 下一步 D：冻结 Vsim → Real-Z 首次迁移只读 → Real-Adapt 最多 5 次真实反馈修订 → 统一冻结 Vsim/V* 与全部对照/来源聚类 bootstrap → 一次性审计 Synthetic-Holdout、Real-Audit；L3 只在可证明请求身份等价时报告受限回放，不调用任何模型/官方评分器。
+5. 当前科学决定仍未定（执行中）；不写主审 ACCEPT，不合并、不改 main、不强推、不启动 R012。
 
 **停止声明：** 本阶段结论只覆盖到当前已执行证据；缺失及负结果保留，等待后续阶段和主审。

@@ -441,8 +441,8 @@
   },
   "budget": {
     "policy_page_eval": {
-      "events": 33,
-      "used": 24602
+      "events": 102,
+      "used": 222622
     },
     "synthetic_generation": {
       "events": 5,
@@ -589,19 +589,22 @@
     "total_pages": 1651,
     "total_sources": 947
   },
-  "decision": "SYNTHETIC_WORLDS_READY",
+  "decision": "VSIM_SELECTED",
   "environment": {
     "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
-    "generated_utc": "2027-01-02T11:04:45.760376+00:00",
+    "generated_utc": "2027-01-02T11:26:28.371194+00:00",
     "platform": "Windows-11-10.0.26300-SP0",
     "python": "3.12.10"
   },
   "evidence_limits": [],
   "flags": [
     "NO_NEW_MODEL_CALLS",
-    "NO_NEW_OFFICIAL_SCORES"
+    "NO_NEW_OFFICIAL_SCORES",
+    "SHARED_CONTEXT",
+    "SYNTHETIC_ONLY_SELECTION",
+    "HL_LOOP_OBSERVED"
   ],
-  "generated_utc": "2027-01-02T11:04:45.760376+00:00",
+  "generated_utc": "2027-01-02T11:26:28.371194+00:00",
   "interface_trace": {
     "changes_same_candidate_set": {
       "box_geometries_labels_scores_unchanged_by_static_reorder": true,
@@ -775,7 +778,1338 @@
     "schema": "hd.r011.l2_contract.v1",
     "source": "R006 full-02 PP-DocLayoutV4 raw layout_det_res"
   },
-  "measured_sha": "06f690331408f1059eea0d918eeae43f14123b58",
+  "loop": {
+    "selection": {
+      "all_trials_appended": true,
+      "budget": {
+        "policy_page_eval": {
+          "events": 102,
+          "used": 222622
+        },
+        "synthetic_generation": {
+          "events": 5,
+          "used": 19020
+        }
+      },
+      "candidates": {
+        "A": {
+          "best_code_sha": "fff344ae5f96e563fdb2e555e0624c8b8a2793cc",
+          "best_trial_id": "C-A-004",
+          "cpu_ms_p95": 0.1965,
+          "em_macro": 0.9035,
+          "input_manifest_sha256": "2f56aa947900fcdb176ff73019084701711e3acb084167f927676fecefd5f654",
+          "metrics": {
+            "cpu_ms_p95": 0.1965,
+            "em_macro": 0.9035,
+            "primary_order_edit": 0.052973262895325585,
+            "worlds": {
+              "W0": {
+                "cpu_ms": {
+                  "mean": 0.1178282,
+                  "median": 0.1123,
+                  "n": 10000,
+                  "p95": 0.1956,
+                  "p99": 0.2351040000000001,
+                  "total": 1178.282
+                },
+                "cross_column_jump_error": 0.02629540221501646,
+                "em": 0.9035,
+                "family_equal": {
+                  "families": 11,
+                  "family_order_edit": {
+                    "synthetic_dev:academic_captions:v1": 0.0,
+                    "synthetic_dev:asymmetric_columns:v1": 0.0,
+                    "synthetic_dev:cross_band:v1": 0.0027139340476182317,
+                    "synthetic_dev:four_column:v1": 0.0,
+                    "synthetic_dev:l_shape:v1": 0.001601230408253491,
+                    "synthetic_dev:nested_panels:v1": 0.0,
+                    "synthetic_dev:single_column:v1": 0.0,
+                    "synthetic_dev:three_column:v1": 0.0,
+                    "synthetic_dev:two_column:v1": 0.0,
+                    "synthetic_dev:vertical_rtl:v1": 0.5783907273927097,
+                    "synthetic_dev:vertical_sidebar:v1": 0.0
+                  },
+                  "macro_order_edit": 0.052973262895325585
+                },
+                "invalid_pages": 0,
+                "kendall_tau": 0.9322307781599768,
+                "order_edit": 0.05296796556903605,
+                "pages": 10000,
+                "pairwise_accuracy": 0.9661153890799884,
+                "successor_f1": 0.9757005225554648,
+                "valid_pages": 10000
+              },
+              "W1": {
+                "cpu_ms": {
+                  "mean": 0.12007082000000001,
+                  "median": 0.1143,
+                  "n": 10000,
+                  "p95": 0.1979,
+                  "p99": 0.23570100000000002,
+                  "total": 1200.7082
+                },
+                "cross_column_jump_error": 0.02629540221501646,
+                "em": 0.9035,
+                "family_equal": {
+                  "families": 11,
+                  "family_order_edit": {
+                    "synthetic_dev:academic_captions:v1": 0.0,
+                    "synthetic_dev:asymmetric_columns:v1": 0.0,
+                    "synthetic_dev:cross_band:v1": 0.0027139340476182317,
+                    "synthetic_dev:four_column:v1": 0.0,
+                    "synthetic_dev:l_shape:v1": 0.001601230408253491,
+                    "synthetic_dev:nested_panels:v1": 0.0,
+                    "synthetic_dev:single_column:v1": 0.0,
+                    "synthetic_dev:three_column:v1": 0.0,
+                    "synthetic_dev:two_column:v1": 0.0,
+                    "synthetic_dev:vertical_rtl:v1": 0.5783907273927097,
+                    "synthetic_dev:vertical_sidebar:v1": 0.0
+                  },
+                  "macro_order_edit": 0.052973262895325585
+                },
+                "invalid_pages": 0,
+                "kendall_tau": 0.9322307781599768,
+                "order_edit": 0.05296796556903605,
+                "pages": 10000,
+                "pairwise_accuracy": 0.9661153890799884,
+                "successor_f1": 0.9757005225554648,
+                "valid_pages": 10000
+              }
+            }
+          },
+          "policy": "candidate_a",
+          "primary_order_edit": 0.052973262895325585,
+          "regression_lost_vs_route_initial": 0,
+          "regression_severe_lost_vs_route_initial": 0,
+          "route": "A",
+          "selection_evaluation_version": "92fb7133d324",
+          "source": {
+            "auxiliary_bytes": 0,
+            "bytes": 4856,
+            "dependencies": [],
+            "files": 1,
+            "hashes": {
+              "heuristicdoc/reading_order/policies/candidate_a.py": "84f11e9cb561e71ed235f89cb701ed32ad30af9a07c771d82528520bc918e7aa"
+            },
+            "nonempty_noncomment_lines": 106
+          },
+          "trials_on_route": 4,
+          "version_index": 4
+        },
+        "B": {
+          "best_code_sha": "ee3e9edc766fa8215d6a6a23319a9f2b88bea2de",
+          "best_trial_id": "C-B-001",
+          "cpu_ms_p95": 0.259,
+          "em_macro": 0.9087,
+          "input_manifest_sha256": "2f56aa947900fcdb176ff73019084701711e3acb084167f927676fecefd5f654",
+          "metrics": {
+            "cpu_ms_p95": 0.259,
+            "em_macro": 0.9087,
+            "primary_order_edit": 0.05261629001102444,
+            "worlds": {
+              "W0": {
+                "cpu_ms": {
+                  "mean": 0.13438292,
+                  "median": 0.1119,
+                  "n": 10000,
+                  "p95": 0.2577,
+                  "p99": 0.318601,
+                  "total": 1343.8292
+                },
+                "cross_column_jump_error": 0.026295349242690117,
+                "em": 0.9087,
+                "family_equal": {
+                  "families": 11,
+                  "family_order_edit": {
+                    "synthetic_dev:academic_captions:v1": 0.0003174878891397912,
+                    "synthetic_dev:asymmetric_columns:v1": 0.0,
+                    "synthetic_dev:cross_band:v1": 7.097483941942582e-05,
+                    "synthetic_dev:four_column:v1": 0.0,
+                    "synthetic_dev:l_shape:v1": 0.0,
+                    "synthetic_dev:nested_panels:v1": 0.0,
+                    "synthetic_dev:single_column:v1": 0.0,
+                    "synthetic_dev:three_column:v1": 0.0,
+                    "synthetic_dev:two_column:v1": 0.0,
+                    "synthetic_dev:vertical_rtl:v1": 0.5783907273927097,
+                    "synthetic_dev:vertical_sidebar:v1": 0.0
+                  },
+                  "macro_order_edit": 0.05261629001102444
+                },
+                "invalid_pages": 0,
+                "kendall_tau": 0.9323295676131702,
+                "order_edit": 0.052611028382023334,
+                "pages": 10000,
+                "pairwise_accuracy": 0.966164783806585,
+                "successor_f1": 0.9763488543976349,
+                "valid_pages": 10000
+              },
+              "W1": {
+                "cpu_ms": {
+                  "mean": 0.13140662,
+                  "median": 0.11315,
+                  "n": 10000,
+                  "p95": 0.2604,
+                  "p99": 0.318,
+                  "total": 1314.0662
+                },
+                "cross_column_jump_error": 0.026295349242690117,
+                "em": 0.9087,
+                "family_equal": {
+                  "families": 11,
+                  "family_order_edit": {
+                    "synthetic_dev:academic_captions:v1": 0.0003174878891397912,
+                    "synthetic_dev:asymmetric_columns:v1": 0.0,
+                    "synthetic_dev:cross_band:v1": 7.097483941942582e-05,
+                    "synthetic_dev:four_column:v1": 0.0,
+                    "synthetic_dev:l_shape:v1": 0.0,
+                    "synthetic_dev:nested_panels:v1": 0.0,
+                    "synthetic_dev:single_column:v1": 0.0,
+                    "synthetic_dev:three_column:v1": 0.0,
+                    "synthetic_dev:two_column:v1": 0.0,
+                    "synthetic_dev:vertical_rtl:v1": 0.5783907273927097,
+                    "synthetic_dev:vertical_sidebar:v1": 0.0
+                  },
+                  "macro_order_edit": 0.05261629001102444
+                },
+                "invalid_pages": 0,
+                "kendall_tau": 0.9323295676131702,
+                "order_edit": 0.052611028382023334,
+                "pages": 10000,
+                "pairwise_accuracy": 0.966164783806585,
+                "successor_f1": 0.9763488543976349,
+                "valid_pages": 10000
+              }
+            }
+          },
+          "policy": "candidate_b",
+          "primary_order_edit": 0.05261629001102444,
+          "regression_lost_vs_route_initial": 0,
+          "regression_severe_lost_vs_route_initial": 0,
+          "route": "B",
+          "selection_evaluation_version": "5386aa6097b4",
+          "source": {
+            "auxiliary_bytes": 0,
+            "bytes": 4817,
+            "dependencies": [],
+            "files": 1,
+            "hashes": {
+              "heuristicdoc/reading_order/policies/candidate_b.py": "cb098ea99dc4589157eeed4107db5b61adb57da08ff7d8d2281970b62a31fcc7"
+            },
+            "nonempty_noncomment_lines": 105
+          },
+          "trials_on_route": 1,
+          "version_index": 1
+        },
+        "C": {
+          "best_code_sha": "867ebfe33a9c8a0fd689b4dc705d7b75dd4810e1",
+          "best_trial_id": "C-C-002",
+          "cpu_ms_p95": 0.19630499999999992,
+          "em_macro": 0.82995,
+          "input_manifest_sha256": "2f56aa947900fcdb176ff73019084701711e3acb084167f927676fecefd5f654",
+          "metrics": {
+            "cpu_ms_p95": 0.19630499999999992,
+            "em_macro": 0.82995,
+            "primary_order_edit": 0.06445158347416495,
+            "worlds": {
+              "W0": {
+                "cpu_ms": {
+                  "mean": 0.12018802,
+                  "median": 0.1107,
+                  "n": 10000,
+                  "p95": 0.2068,
+                  "p99": 0.24300600000000014,
+                  "total": 1201.8802
+                },
+                "cross_column_jump_error": 0.027383575319948675,
+                "em": 0.7508,
+                "family_equal": {
+                  "families": 11,
+                  "family_order_edit": {
+                    "synthetic_dev:academic_captions:v1": 0.02643363210868265,
+                    "synthetic_dev:asymmetric_columns:v1": 0.019182076257350345,
+                    "synthetic_dev:cross_band:v1": 0.017742830348089145,
+                    "synthetic_dev:four_column:v1": 0.016811018691860295,
+                    "synthetic_dev:l_shape:v1": 0.01895734906737044,
+                    "synthetic_dev:nested_panels:v1": 0.030033967987763366,
+                    "synthetic_dev:single_column:v1": 0.04213088498802784,
+                    "synthetic_dev:three_column:v1": 0.019644401036874648,
+                    "synthetic_dev:two_column:v1": 0.028049347346571187,
+                    "synthetic_dev:vertical_rtl:v1": 0.590574537476391,
+                    "synthetic_dev:vertical_sidebar:v1": 0.02998406372993832
+                  },
+                  "macro_order_edit": 0.07632219173081084
+                },
+                "invalid_pages": 0,
+                "kendall_tau": 0.9274975177652086,
+                "order_edit": 0.07631877260013656,
+                "pages": 10000,
+                "pairwise_accuracy": 0.9637487588826044,
+                "successor_f1": 0.9430699809390438,
+                "valid_pages": 10000
+              },
+              "W1": {
+                "cpu_ms": {
+                  "mean": 0.10897134000000001,
+                  "median": 0.10245,
+                  "n": 10000,
+                  "p95": 0.1818,
+                  "p99": 0.21760700000000013,
+                  "total": 1089.7134
+                },
+                "cross_column_jump_error": 0.02626927458205663,
+                "em": 0.9091,
+                "family_equal": {
+                  "families": 11,
+                  "family_order_edit": {
+                    "synthetic_dev:academic_captions:v1": 0.0,
+                    "synthetic_dev:asymmetric_columns:v1": 0.0,
+                    "synthetic_dev:cross_band:v1": 0.0,
+                    "synthetic_dev:four_column:v1": 0.0,
+                    "synthetic_dev:l_shape:v1": 0.0,
+                    "synthetic_dev:nested_panels:v1": 0.0,
+                    "synthetic_dev:single_column:v1": 0.0,
+                    "synthetic_dev:three_column:v1": 0.0,
+                    "synthetic_dev:two_column:v1": 0.0,
+                    "synthetic_dev:vertical_rtl:v1": 0.5783907273927097,
+                    "synthetic_dev:vertical_sidebar:v1": 0.0
+                  },
+                  "macro_order_edit": 0.05258097521751906
+                },
+                "invalid_pages": 0,
+                "kendall_tau": 0.9323427661073017,
+                "order_edit": 0.052575717119997305,
+                "pages": 10000,
+                "pairwise_accuracy": 0.9661713830536508,
+                "successor_f1": 0.9764266542186953,
+                "valid_pages": 10000
+              }
+            }
+          },
+          "policy": "candidate_c",
+          "primary_order_edit": 0.06445158347416495,
+          "regression_lost_vs_route_initial": 0,
+          "regression_severe_lost_vs_route_initial": 0,
+          "route": "C",
+          "selection_evaluation_version": "419a9d0e9149",
+          "source": {
+            "auxiliary_bytes": 0,
+            "bytes": 7327,
+            "dependencies": [
+              "heuristicdoc/reading_order/baselines.py"
+            ],
+            "files": 2,
+            "hashes": {
+              "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991",
+              "heuristicdoc/reading_order/policies/candidate_c.py": "430f7a12e54625bcbb699c7e75aa67d576d81c053b38685b310272f522bc9ee4"
+            },
+            "nonempty_noncomment_lines": 142
+          },
+          "trials_on_route": 2,
+          "version_index": 2
+        },
+        "D": {
+          "best_code_sha": "e705b0c71f69737f331dc29d4a8366c02c7c88b4",
+          "best_trial_id": "C-D-003",
+          "cpu_ms_p95": 0.1307,
+          "em_macro": 0.9091,
+          "input_manifest_sha256": "2f56aa947900fcdb176ff73019084701711e3acb084167f927676fecefd5f654",
+          "metrics": {
+            "cpu_ms_p95": 0.1307,
+            "em_macro": 0.9091,
+            "primary_order_edit": 0.05258097521751906,
+            "worlds": {
+              "W0": {
+                "cpu_ms": {
+                  "mean": 0.0821105,
+                  "median": 0.0768,
+                  "n": 10000,
+                  "p95": 0.1288,
+                  "p99": 0.15600200000000006,
+                  "total": 821.105
+                },
+                "cross_column_jump_error": 0.02626927458205663,
+                "em": 0.9091,
+                "family_equal": {
+                  "families": 11,
+                  "family_order_edit": {
+                    "synthetic_dev:academic_captions:v1": 0.0,
+                    "synthetic_dev:asymmetric_columns:v1": 0.0,
+                    "synthetic_dev:cross_band:v1": 0.0,
+                    "synthetic_dev:four_column:v1": 0.0,
+                    "synthetic_dev:l_shape:v1": 0.0,
+                    "synthetic_dev:nested_panels:v1": 0.0,
+                    "synthetic_dev:single_column:v1": 0.0,
+                    "synthetic_dev:three_column:v1": 0.0,
+                    "synthetic_dev:two_column:v1": 0.0,
+                    "synthetic_dev:vertical_rtl:v1": 0.5783907273927097,
+                    "synthetic_dev:vertical_sidebar:v1": 0.0
+                  },
+                  "macro_order_edit": 0.05258097521751906
+                },
+                "invalid_pages": 0,
+                "kendall_tau": 0.9323427661073017,
+                "order_edit": 0.052575717119997305,
+                "pages": 10000,
+                "pairwise_accuracy": 0.9661713830536508,
+                "successor_f1": 0.9764266542186953,
+                "valid_pages": 10000
+              },
+              "W1": {
+                "cpu_ms": {
+                  "mean": 0.08440653,
+                  "median": 0.0787,
+                  "n": 10000,
+                  "p95": 0.13250499999999993,
+                  "p99": 0.16590100000000002,
+                  "total": 844.0653
+                },
+                "cross_column_jump_error": 0.02626927458205663,
+                "em": 0.9091,
+                "family_equal": {
+                  "families": 11,
+                  "family_order_edit": {
+                    "synthetic_dev:academic_captions:v1": 0.0,
+                    "synthetic_dev:asymmetric_columns:v1": 0.0,
+                    "synthetic_dev:cross_band:v1": 0.0,
+                    "synthetic_dev:four_column:v1": 0.0,
+                    "synthetic_dev:l_shape:v1": 0.0,
+                    "synthetic_dev:nested_panels:v1": 0.0,
+                    "synthetic_dev:single_column:v1": 0.0,
+                    "synthetic_dev:three_column:v1": 0.0,
+                    "synthetic_dev:two_column:v1": 0.0,
+                    "synthetic_dev:vertical_rtl:v1": 0.5783907273927097,
+                    "synthetic_dev:vertical_sidebar:v1": 0.0
+                  },
+                  "macro_order_edit": 0.05258097521751906
+                },
+                "invalid_pages": 0,
+                "kendall_tau": 0.9323427661073017,
+                "order_edit": 0.052575717119997305,
+                "pages": 10000,
+                "pairwise_accuracy": 0.9661713830536508,
+                "successor_f1": 0.9764266542186953,
+                "valid_pages": 10000
+              }
+            }
+          },
+          "policy": "candidate_d",
+          "primary_order_edit": 0.05258097521751906,
+          "regression_lost_vs_route_initial": 0,
+          "regression_severe_lost_vs_route_initial": 0,
+          "route": "D",
+          "selection_evaluation_version": "87ca282af54a",
+          "source": {
+            "auxiliary_bytes": 0,
+            "bytes": 4216,
+            "dependencies": [],
+            "files": 1,
+            "hashes": {
+              "heuristicdoc/reading_order/policies/candidate_d.py": "6df5703c9c4472e11bc8a0e48433a257af8ba1f087a9a24f932524d950de575b"
+            },
+            "nonempty_noncomment_lines": 92
+          },
+          "trials_on_route": 3,
+          "version_index": 3
+        }
+      },
+      "created_utc": "2027-01-02T11:25:16.778343+00:00",
+      "holdout_or_real_audit_quality_read": false,
+      "input_manifest_sha256": "2f56aa947900fcdb176ff73019084701711e3acb084167f927676fecefd5f654",
+      "is_synthetic_only": true,
+      "primary_metric_definition": "For each world, average page Normalized Order Edit within each template family, then macro-average families; finally average the W0 and W1 world values equally.",
+      "ranking": [
+        "D",
+        "B",
+        "A",
+        "C"
+      ],
+      "records": 10000,
+      "schema": "hd.r011.loop_selection.v1",
+      "seed": 20270116,
+      "selected_code_sha": "e705b0c71f69737f331dc29d4a8366c02c7c88b4",
+      "selected_policy": "candidate_d",
+      "selected_policy_hashes": {
+        "heuristicdoc/reading_order/policies/candidate_d.py": "6df5703c9c4472e11bc8a0e48433a257af8ba1f087a9a24f932524d950de575b"
+      },
+      "selected_route": "D",
+      "selected_route_best_code_sha": "e705b0c71f69737f331dc29d4a8366c02c7c88b4",
+      "selection_rule": [
+        "legal complete permutation and no input leakage",
+        "lower macro mean across W0,W1 of per-template-family equal-weight Normalized Order Edit",
+        "higher macro page EM",
+        "fewer severe regressions against route-initial baseline on Synthetic-Regression",
+        "lower CPU p95",
+        "smaller deployed source bytes",
+        "earlier version"
+      ],
+      "split": "synthetic_dev",
+      "worlds": [
+        "W0",
+        "W1"
+      ]
+    },
+    "selection_history": [
+      {
+        "archived_file": "d16307e6d0df.json",
+        "created_utc": "2027-01-02T11:21:03.782581+00:00",
+        "selected_code_sha": "d16307e6d0df56e924082648a5aa850a3012ea79",
+        "selected_policy": "candidate_d",
+        "selected_route": "D"
+      },
+      {
+        "archived_file": "d98c5b8168ea.json",
+        "created_utc": "2027-01-02T11:21:59.595356+00:00",
+        "selected_code_sha": "d98c5b8168eae9e6e4029db0b4605ca6d88eb90a",
+        "selected_policy": "candidate_d",
+        "selected_route": "D"
+      }
+    ],
+    "state": {
+      "context": "SHARED_CONTEXT",
+      "created_utc": "2027-01-02T11:12:07.196611+00:00",
+      "current_route": "D",
+      "initial_head_sha": "5a6b03a1228b8d5d67ba9e45eb2311b3c20a8dd8",
+      "routes": {
+        "A": {
+          "best_code_sha": "fff344ae5f96e563fdb2e555e0624c8b8a2793cc",
+          "best_policy_hashes": {
+            "heuristicdoc/reading_order/policies/candidate_a.py": "84f11e9cb561e71ed235f89cb701ed32ad30af9a07c771d82528520bc918e7aa"
+          },
+          "best_primary_fast": 0.052257991130900995,
+          "best_primary_regression": 0.05285541440661589,
+          "best_trial_id": "C-A-004",
+          "initial_code_sha": "5a6b03a1228b8d5d67ba9e45eb2311b3c20a8dd8",
+          "initial_metrics_fast": {
+            "budget_reservations": [
+              {
+                "amount": 1000,
+                "event_id": "BUD-cbafb7c83ad241bb",
+                "kind": "policy_page_eval",
+                "remaining": 374398,
+                "used": 25602
+              },
+              {
+                "amount": 1000,
+                "event_id": "BUD-07e9ced345814f30",
+                "kind": "policy_page_eval",
+                "remaining": 373398,
+                "used": 26602
+              }
+            ],
+            "em_macro": 0.091,
+            "primary_order_edit": 0.487298102208709,
+            "rows": 2000,
+            "worlds": {
+              "W0": {
+                "em": 0.091,
+                "family_equal_macro": 0.487298102208709,
+                "order_edit": 0.4871768061444585
+              },
+              "W1": {
+                "em": 0.091,
+                "family_equal_macro": 0.487298102208709,
+                "order_edit": 0.4871768061444585
+              }
+            }
+          },
+          "initial_metrics_regression": {
+            "budget_reservations": [
+              {
+                "amount": 2000,
+                "event_id": "BUD-9756dd961f6647fe",
+                "kind": "policy_page_eval",
+                "remaining": 371398,
+                "used": 28602
+              },
+              {
+                "amount": 2000,
+                "event_id": "BUD-ace3565d3397473c",
+                "kind": "policy_page_eval",
+                "remaining": 369398,
+                "used": 30602
+              }
+            ],
+            "em_macro": 0.091,
+            "primary_order_edit": 0.4880924016562867,
+            "rows": 4000,
+            "worlds": {
+              "W0": {
+                "em": 0.091,
+                "family_equal_macro": 0.4880924016562867,
+                "order_edit": 0.48807642432925075
+              },
+              "W1": {
+                "em": 0.091,
+                "family_equal_macro": 0.4880924016562867,
+                "order_edit": 0.48807642432925075
+              }
+            }
+          },
+          "policy": "candidate_a",
+          "status": "in_progress",
+          "trials": [
+            "C-A-001",
+            "C-A-002",
+            "C-A-003",
+            "C-A-004"
+          ]
+        },
+        "B": {
+          "best_code_sha": "ee3e9edc766fa8215d6a6a23319a9f2b88bea2de",
+          "best_policy_hashes": {
+            "heuristicdoc/reading_order/policies/candidate_b.py": "cb098ea99dc4589157eeed4107db5b61adb57da08ff7d8d2281970b62a31fcc7"
+          },
+          "best_primary_fast": 0.051841669560733265,
+          "best_primary_regression": 0.05263859278605201,
+          "best_trial_id": "C-B-001",
+          "initial_code_sha": "5a6b03a1228b8d5d67ba9e45eb2311b3c20a8dd8",
+          "initial_metrics_fast": {
+            "budget_reservations": [
+              {
+                "amount": 1000,
+                "event_id": "BUD-d54d443de42542c7",
+                "kind": "policy_page_eval",
+                "remaining": 368398,
+                "used": 31602
+              },
+              {
+                "amount": 1000,
+                "event_id": "BUD-b4e215f530124da1",
+                "kind": "policy_page_eval",
+                "remaining": 367398,
+                "used": 32602
+              }
+            ],
+            "em_macro": 0.0,
+            "primary_order_edit": 0.6042508508457751,
+            "rows": 2000,
+            "worlds": {
+              "W0": {
+                "em": 0.0,
+                "family_equal_macro": 0.6042508508457751,
+                "order_edit": 0.6039814197546379
+              },
+              "W1": {
+                "em": 0.0,
+                "family_equal_macro": 0.6042508508457751,
+                "order_edit": 0.6039814197546379
+              }
+            }
+          },
+          "initial_metrics_regression": {
+            "budget_reservations": [
+              {
+                "amount": 2000,
+                "event_id": "BUD-2c63f59522884698",
+                "kind": "policy_page_eval",
+                "remaining": 365398,
+                "used": 34602
+              },
+              {
+                "amount": 2000,
+                "event_id": "BUD-2c1d3211c47a4e83",
+                "kind": "policy_page_eval",
+                "remaining": 363398,
+                "used": 36602
+              }
+            ],
+            "em_macro": 0.0,
+            "primary_order_edit": 0.6001566046662105,
+            "rows": 4000,
+            "worlds": {
+              "W0": {
+                "em": 0.0,
+                "family_equal_macro": 0.6001566046662105,
+                "order_edit": 0.6000813565899099
+              },
+              "W1": {
+                "em": 0.0,
+                "family_equal_macro": 0.6001566046662105,
+                "order_edit": 0.6000813565899099
+              }
+            }
+          },
+          "policy": "candidate_b",
+          "status": "in_progress",
+          "trials": [
+            "C-B-001"
+          ]
+        },
+        "C": {
+          "best_code_sha": "867ebfe33a9c8a0fd689b4dc705d7b75dd4810e1",
+          "best_policy_hashes": {
+            "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991",
+            "heuristicdoc/reading_order/policies/candidate_c.py": "430f7a12e54625bcbb699c7e75aa67d576d81c053b38685b310272f522bc9ee4"
+          },
+          "best_primary_fast": 0.0632338420977669,
+          "best_primary_regression": 0.06481515135989241,
+          "best_trial_id": "C-C-002",
+          "initial_code_sha": "5a6b03a1228b8d5d67ba9e45eb2311b3c20a8dd8",
+          "initial_metrics_fast": {
+            "budget_reservations": [
+              {
+                "amount": 1000,
+                "event_id": "BUD-ece7b9e22dc14e49",
+                "kind": "policy_page_eval",
+                "remaining": 362398,
+                "used": 37602
+              },
+              {
+                "amount": 1000,
+                "event_id": "BUD-3f0c2e399d314462",
+                "kind": "policy_page_eval",
+                "remaining": 361398,
+                "used": 38602
+              }
+            ],
+            "em_macro": 0.75,
+            "primary_order_edit": 0.07462601463480055,
+            "rows": 2000,
+            "worlds": {
+              "W0": {
+                "em": 0.75,
+                "family_equal_macro": 0.07462601463480055,
+                "order_edit": 0.07412277273332439
+              },
+              "W1": {
+                "em": 0.75,
+                "family_equal_macro": 0.07462601463480055,
+                "order_edit": 0.07412277273332439
+              }
+            }
+          },
+          "initial_metrics_regression": {
+            "budget_reservations": [
+              {
+                "amount": 2000,
+                "event_id": "BUD-9595e6da979b4228",
+                "kind": "policy_page_eval",
+                "remaining": 359398,
+                "used": 40602
+              },
+              {
+                "amount": 2000,
+                "event_id": "BUD-e202ad0d9d6443c9",
+                "kind": "policy_page_eval",
+                "remaining": 357398,
+                "used": 42602
+              }
+            ],
+            "em_macro": 0.748,
+            "primary_order_edit": 0.07699170993373279,
+            "rows": 4000,
+            "worlds": {
+              "W0": {
+                "em": 0.748,
+                "family_equal_macro": 0.07699170993373279,
+                "order_edit": 0.07676099397564345
+              },
+              "W1": {
+                "em": 0.748,
+                "family_equal_macro": 0.07699170993373279,
+                "order_edit": 0.07676099397564345
+              }
+            }
+          },
+          "policy": "candidate_c",
+          "status": "in_progress",
+          "trials": [
+            "C-C-001",
+            "C-C-002"
+          ]
+        },
+        "D": {
+          "best_code_sha": "e705b0c71f69737f331dc29d4a8366c02c7c88b4",
+          "best_policy_hashes": {
+            "heuristicdoc/reading_order/policies/candidate_d.py": "6df5703c9c4472e11bc8a0e48433a257af8ba1f087a9a24f932524d950de575b"
+          },
+          "best_primary_fast": 0.051841669560733265,
+          "best_primary_regression": 0.05263859278605201,
+          "best_probe_primary": 0.0,
+          "best_trial_id": "C-D-003",
+          "initial_code_sha": "5a6b03a1228b8d5d67ba9e45eb2311b3c20a8dd8",
+          "initial_metrics_fast": {
+            "budget_reservations": [
+              {
+                "amount": 1000,
+                "event_id": "BUD-799c4ea35ba949ea",
+                "kind": "policy_page_eval",
+                "remaining": 356398,
+                "used": 43602
+              },
+              {
+                "amount": 1000,
+                "event_id": "BUD-8e71b3f8ba354135",
+                "kind": "policy_page_eval",
+                "remaining": 355398,
+                "used": 44602
+              }
+            ],
+            "em_macro": 0.0,
+            "primary_order_edit": 0.7467430255805637,
+            "rows": 2000,
+            "worlds": {
+              "W0": {
+                "em": 0.0,
+                "family_equal_macro": 0.7467430255805637,
+                "order_edit": 0.746594281388206
+              },
+              "W1": {
+                "em": 0.0,
+                "family_equal_macro": 0.7467430255805637,
+                "order_edit": 0.746594281388206
+              }
+            }
+          },
+          "initial_metrics_regression": {
+            "budget_reservations": [
+              {
+                "amount": 2000,
+                "event_id": "BUD-6778cfd8010f4ab8",
+                "kind": "policy_page_eval",
+                "remaining": 353398,
+                "used": 46602
+              },
+              {
+                "amount": 2000,
+                "event_id": "BUD-aed892678e1a4021",
+                "kind": "policy_page_eval",
+                "remaining": 351398,
+                "used": 48602
+              }
+            ],
+            "em_macro": 0.0,
+            "primary_order_edit": 0.7478712823042225,
+            "rows": 4000,
+            "worlds": {
+              "W0": {
+                "em": 0.0,
+                "family_equal_macro": 0.7478712823042225,
+                "order_edit": 0.7478188948578995
+              },
+              "W1": {
+                "em": 0.0,
+                "family_equal_macro": 0.7478712823042225,
+                "order_edit": 0.7478188948578995
+              }
+            }
+          },
+          "policy": "candidate_d",
+          "status": "in_progress",
+          "trials": [
+            "C-D-001",
+            "C-D-002",
+            "C-D-003"
+          ]
+        }
+      },
+      "schema": "hd.r011.loop_state.v1",
+      "updated_utc": "2027-01-02T11:25:05.478446+00:00"
+    },
+    "trials": [
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-A/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "STRUCTURAL_EDIT",
+        "code_after_sha": "d36b6b5fbe196843b267c673e0b737ca803c6913",
+        "code_before_sha": "5a6b03a1228b8d5d67ba9e45eb2311b3c20a8dd8",
+        "cpu_time": 0.7312164,
+        "cumulative_policy_page_evaluations": 54602,
+        "decision": "KEEP",
+        "decision_reason": "fast primary 0.487298->0.074626; comprehensive regression primary 0.488092->0.076992 is non-regressing; all outputs valid",
+        "diff_sha256": "afd13a01a79166021de6204e59e664fe3a7ff07b3d454282dfc76d60ca131a3d",
+        "evaluated_pages": 2000,
+        "evaluation_kind": null,
+        "expected_behavior": "Two/three/four-column, cross-band, asymmetric, sidebar, nested and caption pages become exact or near-exact; single_column stays exact; vertical_rtl remains unresolved because geometry has no direction cue.",
+        "fixed": 1342,
+        "hypothesis": "A recursive whitespace cut that chooses the larger relative x/y gap will separate columns and bands as blocks, removing column interleaving while preserving within-column vertical order; geometry alone should be sufficient for non-RTL layouts.",
+        "input_manifest_sha256": "df5287b2c6c8270cf6a4f823d3007760b542c7d16471b5c4f8e98764aa023737",
+        "lost": 24,
+        "minimal_discriminating_test": "On synthetic_dev first 1000 pages W0/W1, compare initial row-major against recursive gap cuts holding candidates, seed, and judge fixed; expect order edit to drop sharply and interleaving failures to disappear, with RTL reversal unchanged.",
+        "next_hypothesis": "After recursive decomposition, mine residual page-number/title inversions and RTL failures; test whether a geometry-only small top-region reorder fixes the former.",
+        "observed_failure": "Initial row-major fails 909/1000 pages in both W0 and W1: 819 COLUMN_INTERLEAVING on multi-column families (EM 0 for two/three/four-column pages) and 90 COLUMN_ORDER_REVERSED on vertical RTL. Only single_column reaches EM 1.0.",
+        "output_sha256": "42a091809cabd8d9789b5a179cb2028eb182b4864eeab8d0802ea9bac96659a3",
+        "parent_trial_id": null,
+        "peak_rss": 68337664,
+        "persistent_correct": 158,
+        "persistent_errors": 476,
+        "policy_name": "candidate_a",
+        "score_after": {
+          "fast": {
+            "em_macro": 0.75,
+            "primary_order_edit": 0.07462601463480055
+          },
+          "regression": 0.07699170993373279
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.091,
+            "primary_order_edit": 0.487298102208709
+          },
+          "regression": 0.4880924016562867
+        },
+        "severe_lost": 8,
+        "similar_success": "Baseline R1 recursion solves all non-RTL families with EM 0.75; on single_column the initial row-major is already perfect, showing that column-major block ordering is the missing structure rather than more local cleanup.",
+        "source_bytes": 2786,
+        "source_nonempty_noncomment_lines": 58,
+        "trial_id": "C-A-001",
+        "wall_time": 1.7979999999515712
+      },
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-A/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "STRUCTURAL_EDIT",
+        "code_after_sha": "d9fdb1035133387f45fcb1f2b64808199e628da2",
+        "code_before_sha": "d36b6b5fbe196843b267c673e0b737ca803c6913",
+        "cpu_time": 0.7412175,
+        "cumulative_policy_page_evaluations": 60602,
+        "decision": "KEEP",
+        "decision_reason": "fast primary 0.074626->0.054142; comprehensive regression primary 0.076992->0.055207 is non-regressing; all outputs valid",
+        "diff_sha256": "252f5164d93698cbaaf35a0657a6b5f64cc0fc2f491793e907aa1b23e9001b98",
+        "evaluated_pages": 2000,
+        "evaluation_kind": null,
+        "expected_behavior": "The 151 top page-number inversions per world disappear (fixed rises, exact match rises by about 15 points) with no lost exact pages; RTL-column reversals and the 18 band-title interleaving cases remain.",
+        "fixed": 280,
+        "hypothesis": "A tiny box starting above a taller top-of-page box (page-number-like furniture) is placed after that box by recursive cuts because their vertical intervals overlap while a horizontal gap wins. Moving only top micro-regions upward to their top-edge position should fix these inversions without touching column ordering.",
+        "input_manifest_sha256": "df5287b2c6c8270cf6a4f823d3007760b542c7d16471b5c4f8e98764aa023737",
+        "lost": 0,
+        "minimal_discriminating_test": "On the same fixed 1000-page dev fast set W0/W1, apply only the top micro-region bubble after the v2 decomposition; expect page-number inversions to vanish and severe lost to stay near zero, while RTL reversals are unchanged.",
+        "next_hypothesis": "Residual L-shape mid-band interleavings after the probe point to full-width mid titles changing the first cut; test a band-level title anchor only if the regression evidence supports it.",
+        "observed_failure": "After v2 recursion, 250/1000 pages still fail in both W0 and W1: 151 PAGE_NUMBER_AFTER_TITLE, 81 COLUMN_ORDER_REVERSED (vertical RTL) and 18 COLUMN_INTERLEAVING (L-shape pages with a full-width mid-band title).",
+        "output_sha256": "ec242634236f1f1bdee736223f028457ce3889e39e0be319b35eca211cd162cd",
+        "parent_trial_id": "C-A-001",
+        "peak_rss": 68108288,
+        "persistent_correct": 1500,
+        "persistent_errors": 220,
+        "policy_name": "candidate_a",
+        "score_after": {
+          "fast": {
+            "em_macro": 0.89,
+            "primary_order_edit": 0.054141760213850997
+          },
+          "regression": 0.05520745908587089
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.75,
+            "primary_order_edit": 0.07462601463480055
+          },
+          "regression": 0.07699170993373279
+        },
+        "severe_lost": 0,
+        "similar_success": "The v1 row-major policy ordered top furniture by top edge and got those header/page-number/title prefixes right; that shows the correct local relation is available from y0 even though recursive cuts split on a competing x gap.",
+        "source_bytes": 3926,
+        "source_nonempty_noncomment_lines": 85,
+        "trial_id": "C-A-002",
+        "wall_time": 1.827999999979511
+      },
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-A/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "STRUCTURAL_EDIT",
+        "code_after_sha": "ce5fd2dfd927e550810f5d97b158f4a62da30f9d",
+        "code_before_sha": "d9fdb1035133387f45fcb1f2b64808199e628da2",
+        "cpu_time": 0.23776589999999997,
+        "cumulative_policy_page_evaluations": 62602,
+        "decision": "REJECT",
+        "decision_reason": "fast-set primary Order Edit 0.08483555342874301 is not strictly lower than parent 0.054141760213850997 (or an invalid output exists)",
+        "diff_sha256": "ed47030e3fc56af4857b069462fb430640f294d3e487ee1f86e0dea7cfd54b6e",
+        "evaluated_pages": 2000,
+        "evaluation_kind": null,
+        "expected_behavior": "The 20 L-shape interleavings per world are fixed with no lost exact pages; the 90 vertical-RTL reversals remain, so EM rises toward 0.91 while primary Order Edit drops by the interleaving contribution only.",
+        "fixed": 40,
+        "hypothesis": "Pages with a wide band-separator region (mid-band title) are being split on a competing x gap before the band boundary is honored, pushing the tail of the left column after the right columns. Making wide regions primary horizontal separators and recursing inside the bands should remove these interleavings.",
+        "input_manifest_sha256": "df5287b2c6c8270cf6a4f823d3007760b542c7d16471b5c4f8e98764aa023737",
+        "lost": 194,
+        "minimal_discriminating_test": "Apply wide-separator-first decomposition to the fixed 1000-page dev fast set W0/W1; inspect only the 20 L-shape interleaving pages and any new lost pages. Expect those interleavings to vanish and no regression on previously exact non-RTL pages.",
+        "next_hypothesis": "The remaining 90 vertical-RTL failures have no geometric direction cue in W0/W1; stop route-A structure work unless a new observable variable is introduced.",
+        "observed_failure": "After the top-micro revision, 110/1000 pages still fail in both W0 and W1: 90 COLUMN_ORDER_REVERSED (vertical RTL) and 20 COLUMN_INTERLEAVING on L-shape pages with a full-width mid-band title.",
+        "output_sha256": "7526f8129fc4e74b23fdd80170c6a4f34169e9b83b7bb57c5cf413f76b9edb00",
+        "parent_trial_id": "C-A-002",
+        "peak_rss": 68382720,
+        "persistent_correct": 1586,
+        "persistent_errors": 180,
+        "policy_name": "candidate_a",
+        "score_after": {
+          "fast": {
+            "em_macro": 0.813,
+            "primary_order_edit": 0.08483555342874301
+          },
+          "regression": null
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.89,
+            "primary_order_edit": 0.054141760213850997
+          },
+          "regression": null
+        },
+        "severe_lost": 130,
+        "similar_success": "Band-structured pages with a full-width top/mid title and single-column pages are exact under v3; the residual cases differ by a wide title inside the body, indicating band boundaries must be honored before column recursion.",
+        "source_bytes": 5012,
+        "source_nonempty_noncomment_lines": 111,
+        "trial_id": "C-A-003",
+        "wall_time": 0.75
+      },
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-A/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "STRUCTURAL_EDIT",
+        "code_after_sha": "fff344ae5f96e563fdb2e555e0624c8b8a2793cc",
+        "code_before_sha": "d9fdb1035133387f45fcb1f2b64808199e628da2",
+        "cpu_time": 0.7292326,
+        "cumulative_policy_page_evaluations": 68602,
+        "decision": "KEEP",
+        "decision_reason": "fast primary 0.054142->0.052258; comprehensive regression primary 0.055207->0.052855 is non-regressing; all outputs valid",
+        "diff_sha256": "9fe3927ce4acda3d361c0a733ed227ab64449c5f7e8dbc911979070d3ea2c1dc",
+        "evaluated_pages": 2000,
+        "evaluation_kind": null,
+        "expected_behavior": "The 20 L-shape interleavings per world are fixed while all 97 per-world sidebar losses from C-A-003 stay correct; EM rises to about 0.91 and the 90 RTL reversals remain.",
+        "fixed": 40,
+        "hypothesis": "C-A-003 failed because a wide but left-anchored main column (vertical_sidebar) was treated as a separator. A true full-width separator must span both page sides; restricting separator status to boxes starting near the left margin and ending near the right margin should retain the L-shape fix without interleaving the sidebar.",
+        "input_manifest_sha256": "df5287b2c6c8270cf6a4f823d3007760b542c7d16471b5c4f8e98764aa023737",
+        "lost": 12,
+        "minimal_discriminating_test": "Re-evaluate the same fixed 1000-page dev fast set W0/W1 with the span-both-sides separator condition; expect 20 fixed and 0 lost per world versus C-A-002, specifically checking the vertical_sidebar regressions seen against C-A-003.",
+        "next_hypothesis": "If the span-both-sides separator is kept, only the 90 geometry-unobservable RTL reversals should remain; stop route A structural search there and preserve best/smallest policy evidence.",
+        "observed_failure": "C-A-002 best still fails 110/1000 pages per world: 90 RTL reversals and 20 L-shape interleavings. A predecessor trial C-A-003 fixed 20 but lost 97 per world, mostly vertical_sidebar, by misclassifying a left-anchored wide main column as a full-width separator.",
+        "output_sha256": "14b5a06c7561f54a67d3857525fb4a5f709be4aa0fb519e39c7c9c13ec0c000b",
+        "parent_trial_id": "C-A-002",
+        "peak_rss": 69382144,
+        "persistent_correct": 1768,
+        "persistent_errors": 180,
+        "policy_name": "candidate_a",
+        "score_after": {
+          "fast": {
+            "em_macro": 0.904,
+            "primary_order_edit": 0.052257991130900995
+          },
+          "regression": 0.05285541440661589
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.89,
+            "primary_order_edit": 0.054141760213850997
+          },
+          "regression": 0.05520745908587089
+        },
+        "severe_lost": 0,
+        "similar_success": "C-A-003 corrected the 20 L-shape pages whose mid title truly spans the page, while previously exact sidebar pages show that a non-spanning main column must remain inside column recursion.",
+        "source_bytes": 4856,
+        "source_nonempty_noncomment_lines": 106,
+        "trial_id": "C-A-004",
+        "wall_time": 2.281000000075437
+      },
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-B/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "STRUCTURAL_EDIT",
+        "code_after_sha": "ee3e9edc766fa8215d6a6a23319a9f2b88bea2de",
+        "code_before_sha": "5a6b03a1228b8d5d67ba9e45eb2311b3c20a8dd8",
+        "cpu_time": 0.7861672000000001,
+        "cumulative_policy_page_evaluations": 74602,
+        "decision": "KEEP",
+        "decision_reason": "fast primary 0.604251->0.051842; comprehensive regression primary 0.600157->0.052639 is non-regressing; all outputs valid",
+        "diff_sha256": "e13e24961beba154a6e2b3a1043ec33b7faf430d9ce52785acc2b3ab08cbef65",
+        "evaluated_pages": 2000,
+        "evaluation_kind": null,
+        "expected_behavior": "Non-RTL pages move from EM 0 to largely exact, the page-number-after-title failure disappears, and greedy's column backtracking is removed; vertical-RTL columns remain reversed and residual band/heading failures are left for the next evidence-driven round.",
+        "fixed": 1820,
+        "hypothesis": "Greedy successor selection jumps locally without global precedence. Building a DAG from vertical precedence (lower top edge plus significant x-overlap), emitting it with Kahn topological order, continuing down the current column when possible, and forcing bottom micro-regions last should remove both page-number displacement and column backtracking.",
+        "input_manifest_sha256": "df5287b2c6c8270cf6a4f823d3007760b542c7d16471b5c4f8e98764aa023737",
+        "lost": 0,
+        "minimal_discriminating_test": "Run the DAG policy on the same fixed 1000-page dev fast set W0/W1 with identical candidates/judge; expect every output valid, EM far above 0, page-number-after-title failures gone, and no residual greedy-style reversal inside columns.",
+        "next_hypothesis": "If DAG ordering approaches the best geometry route, use residual failure mechanisms to decide whether a wide-band or caption constraint is still missing, or stop if only RTL ambiguity remains.",
+        "observed_failure": "Initial greedy successor fails 1000/1000 pages in both W0 and W1 (EM 0). Every page places page_number after title; single_column ends r000,r002..r006,r001, and two-column reads part of column 0 then column 1 then reverses back through column 1 and 0.",
+        "output_sha256": "bed6b5a4015d347f84981f737cd8862bda3856eb09e53a36260f0adac48f4a40",
+        "parent_trial_id": null,
+        "peak_rss": 68517888,
+        "persistent_correct": 0,
+        "persistent_errors": 180,
+        "policy_name": "candidate_b",
+        "score_after": {
+          "fast": {
+            "em_macro": 0.91,
+            "primary_order_edit": 0.051841669560733265
+          },
+          "regression": 0.05263859278605201
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.0,
+            "primary_order_edit": 0.6042508508457751
+          },
+          "regression": 0.6001566046662105
+        },
+        "severe_lost": 0,
+        "similar_success": "Greedy still starts correctly at header and reaches the title; pages where local moves work inside one column show that vertical continuation is valid, while failures appear when the local score has no global constraint preventing a jump to another column.",
+        "source_bytes": 4817,
+        "source_nonempty_noncomment_lines": 105,
+        "trial_id": "C-B-001",
+        "wall_time": 1.859000000054948
+      },
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-C/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "STRUCTURAL_EDIT",
+        "code_after_sha": "c275a7867c94e97743d0956d436561bc6903be26",
+        "code_before_sha": "5a6b03a1228b8d5d67ba9e45eb2311b3c20a8dd8",
+        "cpu_time": 0.7183928999999999,
+        "cumulative_policy_page_evaluations": 80602,
+        "decision": "KEEP",
+        "decision_reason": "fast primary 0.074626->0.064384; comprehensive regression primary 0.076992->0.066100 is non-regressing; all outputs valid",
+        "diff_sha256": "d1bb67705aa85da303be9f98f1f2ba6741796c1b137bf43ffcaa002d963a3379",
+        "evaluated_pages": 2000,
+        "evaluation_kind": null,
+        "expected_behavior": "W1/W2 EM rises from 0.75 to about 0.89 as page-number inversions are fixed; W0 stays at 0.75/0.0746; the W0+W1 composite primary improves by roughly half of the W1 gain; RTL reversals and L-shape interleavings remain.",
+        "fixed": 140,
+        "hypothesis": "The initial type route extracts header/footer but leaves page_number in the XY-Cut body, where a competing x gap puts it after the title. W1/W2 coarse_type identifies page_number exactly, so removing it from the body and placing top instances in front matter (sorted by y0,x0) should fix those inversions without reading order or text.",
+        "input_manifest_sha256": "df5287b2c6c8270cf6a4f823d3007760b542c7d16471b5c4f8e98764aa023737",
+        "lost": 0,
+        "minimal_discriminating_test": "Compare the initial type-anchor policy with a page_number-aware front/back matter policy on the same 1000 dev pages W0/W1; expect W1 page-number failures to vanish with no lost W1 pages and W0 to remain identical.",
+        "next_hypothesis": "If page_number anchoring works, inspect the remaining W1 L-shape interleavings and test a title-type-aware band separator; the geometry-only W0 fallback cannot separate these by type.",
+        "observed_failure": "The initial type-anchor policy fails 250/1000 pages in both W0 and W1: 151 PAGE_NUMBER_AFTER_TITLE, 81 COLUMN_ORDER_REVERSED (vertical RTL) and 18 COLUMN_INTERLEAVING. Header/footer anchors do not move page_number out of the XY-Cut body.",
+        "output_sha256": "17c92cc6b9be90099be350522bda5ca1f2d58d4b3fb5be74f454266fb4b6ec47",
+        "parent_trial_id": null,
+        "peak_rss": 68087808,
+        "persistent_correct": 1500,
+        "persistent_errors": 360,
+        "policy_name": "candidate_c",
+        "score_after": {
+          "fast": {
+            "em_macro": 0.8200000000000001,
+            "primary_order_edit": 0.06438388742432577
+          },
+          "regression": 0.06609958450980184
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.75,
+            "primary_order_edit": 0.07462601463480055
+          },
+          "regression": 0.07699170993373279
+        },
+        "severe_lost": 0,
+        "similar_success": "The route-A geometry probe showed that fixing only the tiny top page-number region recovers about 140 pages per world with zero losses; here the same region is explicitly available as the coarse type page_number in W1/W2.",
+        "source_bytes": 6391,
+        "source_nonempty_noncomment_lines": 118,
+        "trial_id": "C-C-001",
+        "wall_time": 1.7970000001369044
+      },
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-C/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "STRUCTURAL_EDIT",
+        "code_after_sha": "867ebfe33a9c8a0fd689b4dc705d7b75dd4810e1",
+        "code_before_sha": "c275a7867c94e97743d0956d436561bc6903be26",
+        "cpu_time": 0.7027324,
+        "cumulative_policy_page_evaluations": 86602,
+        "decision": "KEEP",
+        "decision_reason": "fast primary 0.064384->0.063234; comprehensive regression primary 0.066100->0.064815 is non-regressing; all outputs valid",
+        "diff_sha256": "dcbd5c6c1f44ff92d369ef4ad24ddebd993a5537d74a48a17837b47ee7935cb6",
+        "evaluated_pages": 2000,
+        "evaluation_kind": null,
+        "expected_behavior": "W1 fixes the remaining 20 L-shape interleavings with no lost pages, reaching EM about 0.91 and leaving 90 RTL reversals; W0 is byte-for-byte unchanged in behavior and stays at EM 0.75.",
+        "fixed": 20,
+        "hypothesis": "After page_number anchoring, W1 failures are only RTL and L-shape interleavings. Coarse type title identifies wide band boundaries directly; splitting the body at wide title-type separators and XY-Cutting each band should stop a competing x gap from interleaving the band tail in those 20 pages.",
+        "input_manifest_sha256": "df5287b2c6c8270cf6a4f823d3007760b542c7d16471b5c4f8e98764aa023737",
+        "lost": 0,
+        "minimal_discriminating_test": "Apply typed band separators to the same fixed 1000-page dev fast set; expect the 20 W1 COLUMN_INTERLEAVING cases to be fixed with zero lost W1 pages, W0 outputs unchanged, and the 90 RTL reversals unchanged in both worlds.",
+        "next_hypothesis": "If W1 then fails only vertical-RTL pages and W0 is unchanged, stop route C: type has no direction signal and further structure would only overfit synthetic geometry.",
+        "observed_failure": "After the page_number anchor revision, W0 still fails 250/1000 pages (151 page-number, 81 RTL, 18 interleaving) while W1 improves to 110 failures (90 RTL, 20 L-shape interleaving).",
+        "output_sha256": "68a78b3823a511660a914d4d31a1628bbebac096307e64ca8c73c134201a9abb",
+        "parent_trial_id": "C-C-001",
+        "peak_rss": 68186112,
+        "persistent_correct": 1640,
+        "persistent_errors": 340,
+        "policy_name": "candidate_c",
+        "score_after": {
+          "fast": {
+            "em_macro": 0.8300000000000001,
+            "primary_order_edit": 0.0632338420977669
+          },
+          "regression": 0.06481515135989241
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.8200000000000001,
+            "primary_order_edit": 0.06438388742432577
+          },
+          "regression": 0.06609958450980184
+        },
+        "severe_lost": 0,
+        "similar_success": "The typed page_number anchor fixed 140 W1 pages with zero loss; non-L-shape layouts with wide titles are already exact under XY-Cut, so the remaining W1 cases isolate the mid-band title boundary.",
+        "source_bytes": 7327,
+        "source_nonempty_noncomment_lines": 142,
+        "trial_id": "C-C-002",
+        "wall_time": 1.9369999999180436
+      },
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-D/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "STRUCTURAL_EDIT",
+        "code_after_sha": "dfdc029c78f0ee9a13c6694770d0776110a3097f",
+        "code_before_sha": "5a6b03a1228b8d5d67ba9e45eb2311b3c20a8dd8",
+        "cpu_time": 0.5041879,
+        "cumulative_policy_page_evaluations": 92602,
+        "decision": "KEEP",
+        "decision_reason": "fast primary 0.746743->0.051842; comprehensive regression primary 0.747871->0.052639 is non-regressing; all outputs valid",
+        "diff_sha256": "5ea3909427b9b8e35c85461c6ad50b43c59a656e7c19ea3de14484971655eadf",
+        "evaluated_pages": 2000,
+        "evaluation_kind": null,
+        "expected_behavior": "Both W0 and W1 move from EM 0 to about 0.91 if the band-column grammar resolves columns, bands and top furniture; only vertical-RTL reversals remain; outputs remain complete permutations.",
+        "fixed": 1820,
+        "hypothesis": "The x-major ordering fails because axis priority alone cannot express a page grammar. A free band-column representation: spanning regions delimit horizontal bands, top front matter is ordered by top edge before the first separator, vertical projection gaps split each band into columns read left-to-right, and bottom micro boxes are sinks. This should resolve non-RTL layouts without recursive XY-Cut or a precedence graph.",
+        "input_manifest_sha256": "df5287b2c6c8270cf6a4f823d3007760b542c7d16471b5c4f8e98764aa023737",
+        "lost": 0,
+        "minimal_discriminating_test": "Apply the band-column grammar to the same fixed 1000-page dev fast set W0/W1; expect EM to jump from 0 to above 0.9, page-number and interleaving mechanisms to disappear, and only the 90 RTL reversals to remain.",
+        "next_hypothesis": "If the parser matches route B's non-RTL ceiling, inspect plan size/CPU and consider a simplification trial; no geometry rule should be invented for RTL without a direction signal.",
+        "observed_failure": "Initial x-major ordering fails 1000/1000 pages in both W0 and W1 (EM 0, primary Order Edit 0.7467): body blocks sort before the centered header/title by x0, and page_number falls at the end; single_column is r003,r004,r005,r002,r000,r006,r001 against GT r000..r006.",
+        "output_sha256": "bed6b5a4015d347f84981f737cd8862bda3856eb09e53a36260f0adac48f4a40",
+        "parent_trial_id": null,
+        "peak_rss": 68657152,
+        "persistent_correct": 0,
+        "persistent_errors": 180,
+        "policy_name": "candidate_d",
+        "score_after": {
+          "fast": {
+            "em_macro": 0.91,
+            "primary_order_edit": 0.051841669560733265
+          },
+          "regression": 0.05263859278605201
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.0,
+            "primary_order_edit": 0.7467430255805637
+          },
+          "regression": 0.7478712823042225
+        },
+        "severe_lost": 0,
+        "similar_success": "Single-column and top-matter pages are known to be recoverable when top edge is honored; the body geometry already contains clear horizontal separators (full-width titles and single-column blocks) that the x-major policy ignores.",
+        "source_bytes": 4564,
+        "source_nonempty_noncomment_lines": 97,
+        "trial_id": "C-D-001",
+        "wall_time": 1.6099999999860302
+      },
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-D/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "POLICY_SIMPLIFICATION",
+        "code_after_sha": "431ed3689b2c761a992ef6d9af0a299a28c0a454",
+        "code_before_sha": "dfdc029c78f0ee9a13c6694770d0776110a3097f",
+        "cpu_time": 0.5037910000000001,
+        "cumulative_policy_page_evaluations": 178602,
+        "decision": "KEEP",
+        "decision_reason": "simplification preserved identical predictions on fast and comprehensive regression sets; source 4564->4092 bytes",
+        "diff_sha256": "308c62a4fb97439c6946286a7867587c6600fed5b1acc012823a9b86aa597dd1",
+        "evaluated_pages": 2000,
+        "evaluation_kind": null,
+        "expected_behavior": "All fast-set and comprehensive-regression predictions are identical, every metric is unchanged, and candidate_d source bytes/lines strictly decrease; no RTL failure is falsely claimed fixed.",
+        "fixed": 0,
+        "hypothesis": "candidate_d has two identical geometry key functions and duplicated ordering logic in decision_trace. Removing the duplicate helper and calling predict_order from the trace cannot change the pure ordering decision, while reducing deployed source size.",
+        "input_manifest_sha256": "df5287b2c6c8270cf6a4f823d3007760b542c7d16471b5c4f8e98764aa023737",
+        "lost": 0,
+        "minimal_discriminating_test": "After the cleanup, compare predictions against C-D-001 on the same 1000-page fast set W0/W1 and the 2000-page Synthetic-Regression set; require exact prediction equality and strictly smaller source bytes.",
+        "next_hypothesis": "If simplification preserves all predictions and shrinks source bytes, rerun the synthetic route selection and freeze D as Vsim; if any prediction changes, roll back to C-D-001.",
+        "observed_failure": "No new quality failure: C-D-001 is the provisional route selection winner, with only vertical-RTL reversals remaining on the full dev set. The simplification target is implementation redundancy (duplicate _geom/_key helpers and duplicated order logic in decision_trace).",
+        "output_sha256": "bed6b5a4015d347f84981f737cd8862bda3856eb09e53a36260f0adac48f4a40",
+        "parent_trial_id": "C-D-001",
+        "peak_rss": 69574656,
+        "persistent_correct": 1820,
+        "persistent_errors": 180,
+        "policy_name": "candidate_d",
+        "score_after": {
+          "fast": {
+            "em_macro": 0.91,
+            "primary_order_edit": 0.051841669560733265
+          },
+          "regression": 0.05263859278605201
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.91,
+            "primary_order_edit": 0.051841669560733265
+          },
+          "regression": 0.05263859278605201
+        },
+        "severe_lost": 0,
+        "similar_success": "The two key helpers contain the same tuple expression and are used only as deterministic geometric tie-breaks; decision_trace already delegates to the same parsing algorithm in predict_order, so both removals are behavior-preserving candidates.",
+        "source_bytes": 4092,
+        "source_nonempty_noncomment_lines": 89,
+        "trial_id": "C-D-002",
+        "wall_time": 1.577999999979511
+      },
+      {
+        "agent_cost_if_available": "UNKNOWN",
+        "agent_model": "deepseek-flash (DeepSeek Harness); deployment version UNKNOWN",
+        "agent_or_route": "route-D/SHARED_CONTEXT",
+        "auxiliary_bytes": 0,
+        "change_type": "STRUCTURAL_EDIT",
+        "code_after_sha": "e705b0c71f69737f331dc29d4a8366c02c7c88b4",
+        "code_before_sha": "431ed3689b2c761a992ef6d9af0a299a28c0a454",
+        "cpu_time": 0.3487577,
+        "cumulative_policy_page_evaluations": 202622,
+        "decision": "KEEP",
+        "decision_reason": "fast primary 0.080357->0.000000; comprehensive regression primary 0.052639->0.052639 is non-regressing; all outputs valid",
+        "diff_sha256": "b5a2a8c49fc45ece4244d685e6c93fba97fb2739507c42206647b904db3f1d40",
+        "evaluated_pages": 8,
+        "evaluation_kind": "dev_residual_probe",
+        "expected_behavior": "All 4 probe pages become exact in both W0 and W1 (8/8 page-worlds), while genuine narrow footers remain final sinks and Synthetic-Regression stays non-regressing. Full-dev selection should then have only vertical-RTL failures.",
+        "fixed": 8,
+        "hypothesis": "The bottom micro predicate uses only y-band and area, so small captions inside short figures near the page bottom are mistaken for footers and moved to the very end. A genuine footer is also narrow and short relative to the page; adding width < 20% page width and height < 5% page height should exclude column captions while retaining the footer sink.",
+        "input_manifest_sha256": "ce8403eb4fd7b1ea7a253f59a51bcd4e331129f804d98ead0d947a81f45afbe1",
+        "lost": 0,
+        "minimal_discriminating_test": "Evaluate the four locked synthetic_dev residual pages in both W0 and W1 before and after the predicate repair; require parent fast-probe primary 0.080357 -> 0.0 with all outputs valid, and comprehensive Synthetic-Regression unchanged or improved.",
+        "next_hypothesis": "If the locked probe is fixed and regression is non-regressing, rerun full-dev route selection and check that every remaining non-RTL failure is gone; freeze the selected policy only after that evidence.",
+        "observed_failure": "On the locked 4-page residual probe, all 4 pages fail in both W0 and W1 (primary Order Edit 0.080357, EM 0): bottom captions/figures are diagnosed COLUMN_INTERLEAVING and moved after the right column because small near-bottom boxes are classified as bottom furniture. Examples: r018 caption at y0=1088.5 and r023 caption at y0=1085.3.",
+        "output_sha256": "740bf87685b5fc817ce609a70676c59280e3eb18aafc7b255bc987d0769caf4e",
+        "parent_trial_id": "C-D-002",
+        "peak_rss": 41132032,
+        "persistent_correct": 0,
+        "persistent_errors": 0,
+        "policy_name": "candidate_d",
+        "score_after": {
+          "fast": {
+            "em_macro": 1.0,
+            "primary_order_edit": 0.0
+          },
+          "regression": 0.05263859278605201
+        },
+        "score_before": {
+          "fast": {
+            "em_macro": 0.0,
+            "primary_order_edit": 0.0803574797208074
+          },
+          "regression": 0.05263859278605201
+        },
+        "severe_lost": 0,
+        "similar_success": "Genuine footers in the same pages are narrow centered boxes at the bottom and are correctly last; the failure only affects column captions that happen to sit inside the bottom band with small area, showing that shape is the missing distinguishing variable.",
+        "source_bytes": 4216,
+        "source_nonempty_noncomment_lines": 92,
+        "trial_id": "C-D-003",
+        "wall_time": 1.1709999999729916
+      }
+    ]
+  },
+  "measured_sha": "d706484a23d8a3f61f7582f1427eaabf06530999",
   "new_external_model_calls": 0,
   "new_gpu_inference": 0,
   "new_model_calls": 0,
@@ -793,8 +2127,8 @@
       "6. 失败与反例",
       "7. 结论与下一步"
     ],
-    "markdown_sha256": "c561a46ef67a4829c0d325529155258ecb75cf067d8b2173c0a0072355e38377",
-    "markdown_utf16_units": 11813
+    "markdown_sha256": "c2a4613b1e0cab547d8df683f997be756a8d2f49f0ef16e25915a5213e9668bb",
+    "markdown_utf16_units": 20816
   },
   "r006_inventory": {
     "by_time_segment": {
@@ -845,7 +2179,7 @@
     "trace_directories": 1651
   },
   "schema": "hd.r011.report.v1",
-  "stage": "B",
+  "stage": "C",
   "status": "PARTIAL",
   "synthetic": {
     "synthetic_ambiguity": {
@@ -2124,21 +3458,22 @@
   "task_parent_sha": "0912896e8bcebe4ca2bb1e27038f081053893ed0",
   "tests": {
     "r011": {
-      "captured_utc": "2027-01-02T11:04:41Z",
-      "command": "python -B -X utf8 -m unittest tests.test_r011_a tests.test_r011_b",
+      "captured_utc": "2027-01-02T11:26:22Z",
+      "command": "python -B -X utf8 -m unittest tests.test_r011_a tests.test_r011_b tests.test_r011_c",
       "errors": 0,
       "exit_code": 0,
       "failed": 0,
       "not_executed": 0,
-      "passed": 26,
+      "passed": 39,
       "skipped": 0,
       "suites": [
         "tests.test_r011_a",
-        "tests.test_r011_b"
+        "tests.test_r011_b",
+        "tests.test_r011_c"
       ],
-      "tests": 26
+      "tests": 39
     }
   },
   "title": "R011 | Learning to Read Without Reading — Heuristic Learning for Document Reading Order",
-  "trials_count": 0
+  "trials_count": 10
 }
