@@ -2,7 +2,7 @@
 
 状态 COMPLETE
 
-**阶段/首屏。** 当前阶段 `final`；任务 base `f88b9e88e562079a212aadbf71df08e1b8442e90`；measured `c310014bc2f6842a2d5f562740c14ce63f72a7e2`；R010 父版本 `0912896e8bcebe4ca2bb1e27038f081053893ed0`。这是执行中的真实累计报告，不是主审 ACCEPT。新增 OCR/VLM/PP-DocLayoutV4 调用、训练、GPU/NPU、外部云与官方评分为 0；历史 R006 输出只读。
+**阶段/首屏。** 当前阶段 `final`；任务 base `f88b9e88e562079a212aadbf71df08e1b8442e90`；measured `4796d051f8320ce3fced82a67bb86dae0049ec60`；R010 父版本 `0912896e8bcebe4ca2bb1e27038f081053893ed0`。这是执行中的真实累计报告，不是主审 ACCEPT。新增 OCR/VLM/PP-DocLayoutV4 调用、训练、GPU/NPU、外部云与官方评分为 0；历史 R006 输出只读。
 
 - **本轮目标：** 策略部署时只读匿名几何（W0）、可选粗类（W1）或非神经视觉线索（W2），输出完整合法排列；检验 Coding Agent 是否能由失败改代码、压缩并迁移到真实文档。
 - **A 阶段真实结果：** 已读取真实 OmniDocBench 1,651 页；来源/重复连通分组后冻结 Real-Z/Adapt/Audit/X，页面数见下表。已只读扫描 R006 full-02 的 1646 个结果页；接口 trace 见 §3.1。
@@ -18,7 +18,7 @@
 | 任务 | R011 · Heuristic Learning for Document Reading Order |
 | R010 最终实验父提交（交接） | 0912896e8bcebe4ca2bb1e27038f081053893ed0 |
 | R011 任务 Draft PR head / 实验 base | f88b9e88e562079a212aadbf71df08e1b8442e90 |
-| 当前实验 measured SHA | c310014bc2f6842a2d5f562740c14ce63f72a7e2 |
+| 当前实验 measured SHA | 4796d051f8320ce3fced82a67bb86dae0049ec60 |
 | 环境 | Windows-11-10.0.26300-SP0; Python 3.12.10 |
 | 新增调用/评分 | 模型=0（含 0.9B/PP-DocLayoutV4/OCR/VLM）；训练=0；GPU/NPU=0；云=0；官方评分=0 |
 | 真实数据 | OmniDocBench v1.6_full 1,651 页（历史已访问）；R006 full-02 保存的 1,646 个 V4 result |

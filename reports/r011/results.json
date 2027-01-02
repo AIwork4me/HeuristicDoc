@@ -3455,7 +3455,7 @@
   "decision": "RESEARCH_HOLD",
   "environment": {
     "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
-    "generated_utc": "2027-01-02T11:46:59.091800+00:00",
+    "generated_utc": "2027-01-02T11:49:51.723709+00:00",
     "platform": "Windows-11-10.0.26300-SP0",
     "python": "3.12.10"
   },
@@ -3501,7 +3501,7 @@
       "sha256": "503427598da41942543b5b01f9e69f1066ae81b2a399b95c8babc4c6a5b53f1c"
     }
   },
-  "generated_utc": "2027-01-02T11:46:59.091800+00:00",
+  "generated_utc": "2027-01-02T11:49:51.723709+00:00",
   "interface_trace": {
     "changes_same_candidate_set": {
       "box_geometries_labels_scores_unchanged_by_static_reorder": true,
@@ -5053,7 +5053,7 @@
       }
     ]
   },
-  "measured_sha": "c310014bc2f6842a2d5f562740c14ce63f72a7e2",
+  "measured_sha": "4796d051f8320ce3fced82a67bb86dae0049ec60",
   "new_external_model_calls": 0,
   "new_gpu_inference": 0,
   "new_model_calls": 0,
@@ -5071,7 +5071,7 @@
       "6. 失败与反例",
       "7. 结论与下一步"
     ],
-    "markdown_sha256": "502efd835c5421809152677dd15138cf3e9443a08b7b63b79ecb178fd9945ef9",
+    "markdown_sha256": "c3bc8d1d25a537199e17149057896ec95096eb6912c831c5682b649679a81e0d",
     "markdown_utf16_units": 30215
   },
   "r006_inventory": {
@@ -7311,7 +7311,7 @@
   "task_parent_sha": "0912896e8bcebe4ca2bb1e27038f081053893ed0",
   "tests": {
     "r011": {
-      "captured_utc": "2027-01-02T11:46:52.898129Z",
+      "captured_utc": "2027-01-02T11:49:51.327193Z",
       "command": "python -B -X utf8 -m unittest discover -s tests -p \"test_r011_*.py\"",
       "errors": 0,
       "exit_code": 0,
@@ -7329,7 +7329,7 @@
       "tests": 48
     },
     "repo_regression": {
-      "captured_utc": "2027-01-02T11:46:52.898129Z",
+      "captured_utc": "2027-01-02T11:49:51.327193Z",
       "command": "python -B -X utf8 -m unittest discover -s tests -p \"test_*.py\"",
       "errors": 2,
       "exit_code": 1,
