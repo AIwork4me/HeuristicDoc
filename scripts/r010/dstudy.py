@@ -251,9 +251,9 @@ def _metrics_for(group, decisions, pass_all=None):
         }
     return {
         "N": n, "Q": len(qrows), "A": a, "A_q": aq,
-        "U": q_rm["correct_accept"], "U_over_Q": q_rm["correct_accept"] / len(qrows) if qrows else None,
-        "U_over_A_q": q_rm["correct_accept"] / aq if aq else None,
-        "U_over_N": q_rm["correct_accept"] / n if n else None,
+        "U": q_rm["counts"]["correct"], "U_over_Q": q_rm["counts"]["correct"] / len(qrows) if qrows else None,
+        "U_over_A_q": q_rm["counts"]["correct"] / aq if aq else None,
+        "U_over_N": q_rm["counts"]["correct"] / n if n else None,
         "T_correct": t_rep["counts"]["correct"],
         "accepted_T_correct": qct["accepted_t_correct"],
         "lost": qct["lost"], "fixed": qct["fixed"],
