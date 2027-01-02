@@ -165,3 +165,36 @@ def extract_features(image_rgb: np.ndarray | Image.Image) -> dict:
 def extract_path(path: str | Path) -> dict:
     with Image.open(path) as image:
         return extract_features(image.convert("RGB"))
+
+
+def extract_cheap_features(image_rgb: np.ndarray | Image.Image) -> dict:
+    """P1 cheap geometry: no connected components, blur, skew or density extraction."""
+    if isinstance(image_rgb, Image.Image):
+        rgb = np.asarray(image_rgb.convert("RGB"), dtype=np.uint8)
+    else:
+        rgb = np.asarray(image_rgb, dtype=np.uint8)
+    h, w = rgb.shape[:2]
+    gray = _gray_array(rgb)
+    lo, hi = int(gray.min()), int(gray.max())
+    threshold = (lo + hi) // 2
+    mask = gray <= threshold
+    ink = int(mask.sum())
+    rows = mask.sum(axis=1)
+    min_ink_row = max(2, (w + 499) // 500)
+    bands = _runs([y for y, value in enumerate(rows) if value >= min_ink_row], 1)
+    band_heights = [b - a for a, b in bands]
+    gaps = [bands[i + 1][0] - bands[i][1] for i in range(len(bands) - 1)]
+    edge = 0.0
+    if ink:
+        ys, xs = np.nonzero(mask)
+        edge = float(((xs < 2) | (xs >= w - 2) | (ys < 2) | (ys >= h - 2)).sum()) / ink
+    return {
+        "width_px": float(w), "height_px": float(h),
+        "aspect_ratio": float(w / max(1, h)),
+        "ink_band_count": int(len(bands)),
+        "ink_ratio": float(ink / max(1, w * h)),
+        "contrast": float((hi - lo) / 255.0),
+        "effective_char_height_px": float(np.median(band_heights)) if band_heights else 0.0,
+        "line_gap_ratio": float(sum(gaps) / max(1, h)) if len(bands) >= 2 else 0.0,
+        "edge_clipped": float(edge),
+    }

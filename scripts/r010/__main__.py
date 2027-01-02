@@ -45,6 +45,8 @@ def main(argv=None):
         p.add_argument("--version", default=None)
         p.add_argument("--split", default=None)
         p.add_argument("--write", action="store_true")
+        p.add_argument("--repeat", type=int, default=1)
+        p.add_argument("--warmup", type=int, default=0)
     args = parser.parse_args(argv)
     try:
         if args.command == "preflight":

@@ -194,4 +194,14 @@ def dispatch(args):
         if getattr(args, "version", None) in ("G0", "G1", "G2"):
             return c_evaluate((args.version,), state)
         return align_stage(getattr(args, "split", None) or "dev", state)
+    if args.command == "policy":
+        from . import dstudy
+        from heuristicdoc.simulator.policy import P1_V1
+        return dstudy.run_policy_worker_eval(
+            split=getattr(args, "split", None) or "real_fit",
+            policy_version=getattr(args, "version", None) or P1_V1,
+            state_dir=state, repeat=getattr(args, "repeat", 1),
+            warmup=getattr(args, "warmup", 0),
+            tag=getattr(args, "version", None) or P1_V1,
+            out_name=getattr(args, "version", None) or P1_V1)
     raise NotImplementedError("stage command not implemented yet: " + args.command)
