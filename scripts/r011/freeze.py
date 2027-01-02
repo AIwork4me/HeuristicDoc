@@ -12,6 +12,7 @@ import stat
 from heuristicdoc.reading_order.ledger import BudgetLedger
 from . import common, loop
 from .common import ROOT, freeze_dir, read_json, utc_now, write_json
+from .policy_loader import load_policy_text_at_commit
 
 
 def _file_sha(path):
@@ -123,9 +124,7 @@ def make_vsim_receipt(state=None, directory=None):
         raise RuntimeError("current selected policy hashes do not match the frozen selection")
     selected_code_sha = selection.get("selected_code_sha")
     policy_path = loop.POLICY_PATHS[selected_route]
-    policy_source = common.git("show", f"{selected_code_sha}:{policy_path}")
-    if policy_source is None:
-        raise RuntimeError("cannot recover selected policy source from git")
+    policy_source = load_policy_text_at_commit(selected_code_sha, policy_path)
     policy_sha = hashlib.sha256(policy_source.encode("utf-8")).hexdigest()
     if policy_sha != source["hashes"].get(policy_path):
         raise RuntimeError("historical selected policy source differs from selection hashes")
@@ -199,9 +198,7 @@ def make_audit_receipt(state=None, directory=None):
     vsim_policy_sha = _file_sha(ROOT / vsim_policy)
     if vsim_policy_sha is None:
         # If a real-adapt update changed candidate_d, recover Vsim from git.
-        source = common.git("show", f"{vsim['selected_commit_sha']}:{vsim_policy}")
-        if source is None:
-            raise RuntimeError("cannot recover frozen Vsim source")
+        source = load_policy_text_at_commit(vsim["selected_commit_sha"], vsim_policy)
         vsim_policy_sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
     if vsim_policy_sha != vsim["selected_policy_sha256"]:
         raise RuntimeError("Vsim source hash no longer matches receipt")
