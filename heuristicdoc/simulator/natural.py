@@ -95,10 +95,15 @@ def _g1_layout(plan, profile, layout_rng):
     cond = profile["conditional_by_band"].get(str(n))
     if not cond or not cond.get("width_px"):
         cond = profile["conditional_by_band"].get("2")
-    u_w, u_h, u_eff = layout_rng.random(), layout_rng.random(), layout_rng.random()
-    width = int(round(_quantile(cond["width_px"], u_w)))
-    height = int(round(_quantile(cond["height_px"], u_h)))
-    eff = float(_quantile(cond["effective_char_height_px"], u_eff))
+    # Preserve the empirical joint relation among width, height and glyph size:
+    # choose one real conditional row instead of combining three independent
+    # marginal quantiles (which produced impossible high-font/short-box pairs).
+    count = min(len(cond["width_px"]), len(cond["height_px"]),
+                len(cond["effective_char_height_px"]))
+    chosen = layout_rng.randrange(count)
+    width = int(round(float(cond["width_px"][chosen])))
+    height = int(round(float(cond["height_px"][chosen])))
+    eff = float(cond["effective_char_height_px"][chosen])
     width = max(120, width)
     height = max(32, height)
     font_size = max(11, min(48, int(round(eff / 0.95))))
