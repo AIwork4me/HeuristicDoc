@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import ast
 from io import BytesIO
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from heuristicdoc.simulator import fonts, generate, render, schema, textgen
+from heuristicdoc.simulator import assembler, fonts, generate, render, schema, textgen
 
 ROOT = Path(__file__).resolve().parents[1]
 HAVE_FONTS = Path(r"C:\Windows\Fonts\arial.ttf").is_file() and Path(
@@ -165,3 +166,80 @@ class SimulatorA001A015(unittest.TestCase):
         self.assertEqual(rec["quality_status"], "negative_hard")
         self.assertEqual(rec["negative_type"], "truncated")
         self.assertTrue(rec["checks"].get("negative_intentional") is True)
+
+
+class AssemblyB016B028(unittest.TestCase):
+    def test_16_chinese_direct_concat(self):
+        self.assertEqual(textgen.serialize(["工业", "设备"], ["SOFT_WRAP"]), "工业设备")
+        self.assertEqual(textgen.serialize(["工业", "设备"], ["CONCAT"]), "工业设备")
+
+    def test_17_english_space_boundary(self):
+        self.assertEqual(textgen.serialize(["AMD", "ROCm"], ["SPACE"]), "AMD ROCm")
+
+    def test_18_soft_wrap_boundary(self):
+        lines = ["工业", "设备"]
+        self.assertEqual(textgen.serialize(lines, ["SOFT_WRAP"]), "工业设备")
+
+    def test_19_hard_break_boundary(self):
+        self.assertEqual(textgen.serialize(["第一项", "第二项"], ["HARD_BREAK"]), "第一项\n第二项")
+
+    def test_20_paragraph_break_boundary(self):
+        self.assertEqual(textgen.serialize(["第一项", "第二项"], ["PARAGRAPH_BREAK"]), "第一项\n\n第二项")
+
+    def test_21_hyphen_continuation_recovery(self):
+        text, boundaries, state, reason = assembler.infer_b4(
+            ["The informa-", "tion is complete."], [[0, 0, 100, 20], [0, 25, 100, 45]])
+        self.assertEqual(text, "The information is complete.")
+        self.assertEqual(boundaries, ["HYPHEN_CONTINUATION"])
+        self.assertEqual(state, "ACCEPT")
+
+    def test_22_literal_hyphen_serialization(self):
+        self.assertEqual(
+            textgen.serialize(["The real-", "time result is stable."], ["LITERAL_HYPHEN"]),
+            "The real-time result is stable.")
+
+    def test_23_digit_across_lines(self):
+        self.assertEqual(textgen.serialize(["A1", "23"], ["CONCAT"]), "A123")
+        self.assertEqual(textgen.serialize(["A1", "23"], ["SPACE"]), "A1 23")
+
+    def test_24_unit_across_lines(self):
+        self.assertEqual(textgen.serialize(["净重 3.0", "kg"], ["SPACE"]), "净重 3.0 kg")
+
+    def test_25_unicode_punctuation(self):
+        text = textgen.serialize(["温度为 25 ± 2 ℃，", "共重复 3 次。"], ["SOFT_WRAP"])
+        self.assertEqual(text, "温度为 25 ± 2 ℃，共重复 3 次。")
+        self.assertIn("℃", text)
+        self.assertIn("，", text)
+
+    def test_26_oracle1_all_boundary_types_reversible(self):
+        cases = [
+            (["a", "b"], ["CONCAT"], "ab"),
+            (["a", "b"], ["SPACE"], "a b"),
+            (["工业", "设备"], ["SOFT_WRAP"], "工业设备"),
+            (["a", "b"], ["HARD_BREAK"], "a\nb"),
+            (["a", "b"], ["PARAGRAPH_BREAK"], "a\n\nb"),
+            (["informa-", "tion"], ["HYPHEN_CONTINUATION"], "information"),
+            (["real-", "time"], ["LITERAL_HYPHEN"], "real-time"),
+        ]
+        for lines, boundaries, expected in cases:
+            self.assertEqual(assembler.oracle1(lines, boundaries), expected)
+            for bad in ("UNKNOWN", "", "SPACES"):
+                with self.assertRaises(ValueError):
+                    textgen.serialize(lines + ["x"], list(boundaries) + [bad])
+
+    def test_27_oracle2_source_does_not_read_truth(self):
+        source = ast.get_source_segment(
+            (ROOT / "heuristicdoc" / "simulator" / "assembler.py").read_text("utf-8"),
+            next(node for node in ast.walk(ast.parse(
+                (ROOT / "heuristicdoc" / "simulator" / "assembler.py").read_text("utf-8")))
+                if isinstance(node, ast.FunctionDef) and node.name == "infer_b4"))
+        for forbidden in ("boundary_types", "logical_text", "template_family", "source_name"):
+            self.assertNotIn(forbidden, source)
+
+    def test_28_identical_visuals_allow_different_logical_truths(self):
+        lines = ["The real-", "time result is stable."]
+        literal = textgen.serialize(lines, ["LITERAL_HYPHEN"])
+        continuation = textgen.serialize(lines, ["HYPHEN_CONTINUATION"])
+        self.assertNotEqual(literal, continuation)
+        self.assertTrue(literal.startswith("The real-"))
+        self.assertTrue(continuation.startswith("The realtime"))
