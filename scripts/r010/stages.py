@@ -61,8 +61,10 @@ def legacy_replication():
         ideal_correct += int(out == gt)
         edits += quality.distance(gt, out)
         chars += len(gt)
-    accepted_pos = [p for p in preds if not p["negative"] and p.get("v2", {}).get("state") == "accept"]
-    accepted_neg = [p for p in preds if p["negative"] and p.get("v2", {}).get("state") == "accept"]
+    accepted_pos = [p for p in preds if not by_index[p["index"]]["negative"]
+                    and p.get("v2", {}).get("state") == "accept"]
+    accepted_neg = [p for p in preds if by_index[p["index"]]["negative"]
+                    and p.get("v2", {}).get("state") == "accept"]
     glyph = r9s.glyph_audit(cases, {p["index"] for p in accepted_pos})
     minimal = r9s.minimal_counterexamples(policy, quality)
     return {
