@@ -9,6 +9,32 @@ def _key(region):
             region.coarse_type or "", tuple(region.visual), region.quad or ())
 
 
+def _typed_bands(regions, width, height):
+    separators = sorted(
+        [r for r in regions if r.coarse_type == "title"
+         and (r.x1 - r.x0) >= width * 0.6],
+        key=_key,
+    )
+    if not separators:
+        return _xycut(regions, width, height)
+    separator_ids = {id(region) for region in separators}
+    buckets = [[] for _ in range(len(separators) + 1)]
+    for region in regions:
+        if id(region) in separator_ids:
+            continue
+        center = (region.y0 + region.y1) / 2
+        bucket = sum(1 for separator in separators if center > separator.y0)
+        buckets[bucket].append(region)
+    result = []
+    for index, separator in enumerate(separators):
+        if buckets[index]:
+            result.extend(_xycut(buckets[index], width, height))
+        result.append(separator)
+    if buckets[-1]:
+        result.extend(_xycut(buckets[-1], width, height))
+    return result
+
+
 def predict_order(observation):
     regions = list(observation.regions)
     if observation.world == "W0":
@@ -27,12 +53,12 @@ def predict_order(observation):
     back_ids = {id(r) for r in back}
     body = [r for r in regions if id(r) not in front_ids and id(r) not in back_ids]
     return [r.id for r in
-            front + _xycut(body, observation.page_width, observation.page_height) + back]
+            front + _typed_bands(body, observation.page_width, observation.page_height) + back]
 
 
 def decision_trace(observation):
     return {
-        "policy": "candidate_c-v2-type-page-number-anchors-xycut",
-        "rule": "header and top page_number as front matter, footer and bottom page_number as back matter, sorted by top-left; rest by XY-Cut; no type access in W0",
+        "policy": "candidate_c-v3-typed-front-back-and-title-bands",
+        "rule": "typed header/top page_number front matter, footer/bottom page_number back matter, wide title regions as band separators, XY-Cut inside bands; no type access in W0",
         "order": predict_order(observation),
     }
