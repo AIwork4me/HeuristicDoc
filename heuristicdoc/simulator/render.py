@@ -326,13 +326,22 @@ def render_plan(plan: dict, out_path: Path, *, seed: int, split: str, sample_key
     # For a fixed natural height, shrink the font so the planned lines fit.
     if "height" in layout and required_height > int(layout["height"]):
         target_h = int(layout["height"])
-        factor = max(.45, (target_h - padding_y - 4 - padding_y) / max(1.0, content_bottom - padding_y))
-        font_size = max(10, int(font_size * factor))
-        font = fontmod._pil_font(asset.path, font_size)
-        positions, content_bottom = _line_geometry(
-            plan, font, font_size, line_spacing=line_spacing, paragraph_gap=paragraph_gap * factor,
-            padding_x=padding_x, padding_y=padding_y, letter_spacing=letter_spacing,
-            alignment=alignment, width=width)
+        for _ in range(6):
+            if required_height <= target_h:
+                break
+            factor = max(.45, min(.98, (target_h - 2 * padding_y - 2)
+                                    / max(1.0, required_height - 2 * padding_y - 2)))
+            new_size = max(10, int(font_size * factor))
+            if new_size >= font_size:
+                new_size = max(10, font_size - 1)
+            font_size = new_size
+            font = fontmod._pil_font(asset.path, font_size)
+            positions, content_bottom = _line_geometry(
+                plan, font, font_size, line_spacing=line_spacing, paragraph_gap=paragraph_gap,
+                padding_x=padding_x, padding_y=padding_y, letter_spacing=letter_spacing,
+                alignment=alignment, width=width)
+            ink_right, ink_bottom = ink_extent(positions)
+            required_height = int(np.ceil(ink_bottom + padding_y + 4))
         height = target_h
         shrink_note = {"requested_height": target_h, "font_size": font_size,
                        "reason": "fixed natural height"}
