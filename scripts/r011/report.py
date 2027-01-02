@@ -124,9 +124,9 @@ def _task_base():
     return value or "f88b9e88e562079a212aadbf71df08e1b8442e90"
 
 
-def build_aggregate(stage, state):
+def build_aggregate(stage, state, *, measured_sha_override=None):
     state = Path(state or state_dir())
-    measured = common.git("rev-parse", "HEAD")
+    measured = measured_sha_override or common.git("rev-parse", "HEAD")
     if not measured:
         raise RuntimeError("cannot read measured git SHA")
     test_receipt_path = state / "tests" / "latest_receipt.json"
@@ -179,6 +179,43 @@ def build_aggregate(stage, state):
         "state": loop_state, "selection": selection, "trials": trial_summaries,
         "selection_history": selection_history,
     }
+    real_z_path = state / "real_z" / "first_transfer.json"
+    real_z = read_json(real_z_path) if real_z_path.is_file() else None
+    adopted_path = state / "real_adapt" / "adopted.json"
+    adopted = read_json(adopted_path) if adopted_path.is_file() else None
+    real_adapt_entries = (
+        [json.loads(line) for line in (state / "real_adapt" / "ledger.jsonl").read_text(
+            "utf-8").splitlines() if line.strip()]
+        if (state / "real_adapt" / "ledger.jsonl").is_file() else [])
+    real_adapt_summary = []
+    for entry in real_adapt_entries:
+        real_adapt_summary.append({
+            key: entry.get(key) for key in (
+                "trial_id", "change_class", "accepted", "code_before_sha",
+                "code_after_sha", "diff_sha256", "observed_failure", "hypothesis",
+                "minimal_discriminating_test", "expected_behavior", "synthetic_presence",
+                "simulator_gap", "minimal_synthetic_counterexample", "real_before",
+                "real_after", "paired_l1", "paired_l2", "synthetic_regression_before",
+                "synthetic_regression_after", "synthetic_regression_paired",
+                "decision", "decision_reason", "next_hypothesis",
+                "real_feedback_revisions_total", "real_z_used_for_update",
+            )
+        })
+    audit_path = state / "audit" / "results.json"
+    audit = read_json(audit_path) if audit_path.is_file() else None
+    l3_path = state / "replay" / "l3_receipt.json"
+    l3 = read_json(l3_path) if l3_path.is_file() else None
+    freeze_summary = {}
+    for name in ("vsim.json", "audit_freeze.json", "audit_reveal.json"):
+        path = common.freeze_dir() / name
+        if path.is_file():
+            receipt = read_json(path)
+            freeze_summary[name] = {
+                "sha256": common.sha256_file(path),
+                "schema": receipt.get("schema"),
+                "created_utc": receipt.get("created_utc"),
+                "read_only": receipt.get("read_only"),
+            }
     synthetic, synthetic_analysis = _load_synthetic(state)
     synthetic_verification = {}
     for path in sorted((state / "evaluations" / "B_synthetic_verify").glob("*.summary.json")):
@@ -206,14 +243,36 @@ def build_aggregate(stage, state):
         "synthetic": synthetic, "synthetic_analysis": synthetic_analysis,
         "synthetic_verification": synthetic_verification,
         "loop": loop_block,
+        "real_z": real_z, "real_adapt": {"adopted": adopted, "trials": real_adapt_summary},
+        "audit": audit, "l3": l3, "freeze_receipts": freeze_summary,
         "baseline_evaluations": evalua, "budget": budget.summary(),
         "tests": tests, "trials_count": len(trials.entries()) if trials else 0,
-        "decision": {"A": "BENCHMARK_READY", "B": "SYNTHETIC_WORLDS_READY",
-                     "C": "VSIM_SELECTED"}.get(stage, "IN_PROGRESS"),
+        "decision": ({
+            "A": "BENCHMARK_READY", "B": "SYNTHETIC_WORLDS_READY",
+            "C": "VSIM_SELECTED", "D": "AUDIT_COMPLETE", "final": "RESEARCH_HOLD",
+        }.get(stage, "IN_PROGRESS") if (stage in ("A", "B", "C") or audit)
+            else "IN_PROGRESS"),
         "flags": ["NO_NEW_MODEL_CALLS", "NO_NEW_OFFICIAL_SCORES"] + (
             ["SHARED_CONTEXT", "SYNTHETIC_ONLY_SELECTION", "HL_LOOP_OBSERVED"]
-            if trial_summaries and selection else []),
-        "evidence_limits": [],
+            if trial_summaries and selection else []) + ([
+                "NOT_AN_OCR_REPLACEMENT", "L3_NOT_RUN", "CHUNKR_UNAVAILABLE"
+            ] if l3 else []) + ([
+                "BEAT_XYCUT_FAIL" if (audit.get("criteria") or {}).get("BEAT_XYCUT") == "FAIL" else
+                "BEAT_XYCUT_" + str((audit.get("criteria") or {}).get("BEAT_XYCUT")),
+                "MATCH_V4_FAIL" if (audit.get("criteria") or {}).get("MATCH_V4") == "FAIL" else
+                "MATCH_V4_" + str((audit.get("criteria") or {}).get("MATCH_V4")),
+                "BEAT_V4_FAIL" if (audit.get("criteria") or {}).get("BEAT_V4") == "FAIL" else
+                "BEAT_V4_" + str((audit.get("criteria") or {}).get("BEAT_V4")),
+            ] if audit else []),
+        "evidence_limits": [
+            "Real-X 453 pages / 17 source components excluded from all primary tables (missing valid L1 order or image).",
+            "Five R006 pages lacked readable result; L2 covers available cases only.",
+            "OmniDocBench pages are historically exposed; Real-Z/Audit are newly locked internal roles, not unseen external tests.",
+            "L3 request/region/crop equivalence was not established; official Reading Order score NOT_RUN.",
+            "Chunkr label-bearing material remained UNAVAILABLE.",
+            "Only one Coding Agent session, so the four routes are SHARED_CONTEXT.",
+            "W2 is a controlled 100-page holdout subset and is not used for Vsim selection.",
+        ],
     }
     body = _render(aggregate)
     aggregate["publication_checks"] = {
@@ -238,6 +297,12 @@ def _render(aggregate):
     loop_trials = loop_block.get("trials") or []
     selection = loop_block.get("selection") or {}
     loop_state = loop_block.get("state") or {}
+    real_z = aggregate.get("real_z") or {}
+    real_adapt = aggregate.get("real_adapt") or {}
+    real_adapt_trials = real_adapt.get("trials") or []
+    audit = aggregate.get("audit") or {}
+    l3 = aggregate.get("l3") or {}
+    freeze_receipts = aggregate.get("freeze_receipts") or {}
     fault_class_to_effect = {
         "bbox_jitter": "bbox_jitter", "height_variation": "height_variation",
         "missing_box": "missing_box", "duplicate_box": "duplicate_box",
@@ -296,6 +361,19 @@ def _render(aggregate):
             f"（{chosen.get('policy')}）：family-equal primary Order Edit "
             f"{_fmt(chosen.get('primary_order_edit'), 6)}、EM {_fmt(chosen.get('em_macro'))}、"
             f"CPU P95 {_fmt(chosen.get('cpu_ms_p95'))} ms、部署源码 {chosen.get('source', {}).get('bytes')} bytes。"
+        )
+    if audit:
+        criteria = audit.get("criteria") or {}
+        lines.append(
+            f"- **D 阶段审计（一次性，冻结后读取）：** Synthetic-Holdout 5,000 页（W0/W1）+ 100 页受控 W2，"
+            f"Real-Audit L1 {audit.get('read_scope', {}).get('real_audit_l1_pages')} 页 / "
+            f"L2 {audit.get('read_scope', {}).get('real_audit_l2_pages')} 页（"
+            f"{audit.get('read_scope', {}).get('real_audit_l2_sources')} 来源，"
+            f"{audit.get('read_scope', {}).get('real_audit_l2_unavailable_pages')} 页 L2 不可用）。"
+            f"科学判据：BEAT_XYCUT=`{criteria.get('BEAT_XYCUT')}`、MATCH_V4=`{criteria.get('MATCH_V4')}`、"
+            f"BEAT_V4=`{criteria.get('BEAT_V4')}`、HL_LOOP_OBSERVED=`{criteria.get('HL_LOOP_OBSERVED')}`；"
+            "L3 `NOT_RUN/INSUFFICIENT_REPLAY`，Chunkr `UNAVAILABLE`，官方评分 `NOT_RUN`。"
+            "当前结论：工程可复现，但真实文档替换门槛未通过（RESEARCH_HOLD），不是主审 ACCEPT。"
         )
     lines += [
         "",
@@ -402,6 +480,23 @@ def _render(aggregate):
                 ["full one-to-one pages", l2[0].get("full_comparable_pages")],
                 ["partial-match pages", l2[0].get("partial_match_pages")],
             ]),
+            "",
+        ]
+    if audit:
+        lines += [
+            "```powershell",
+            "python -B -X utf8 -m scripts.r011 freeze --kind vsim --write",
+            "python -B -X utf8 -m scripts.r011 transfer",
+            "python -B -X utf8 -m scripts.r011 loop adapt-real",
+            "python -B -X utf8 -m scripts.r011 freeze --kind audit --write",
+            "python -B -X utf8 -m scripts.r011 audit --once",
+            "python -B -X utf8 -m scripts.r011 replay",
+            "python -B -X utf8 -m scripts.r011 demo",
+            "python -B -X utf8 -m scripts.r011 reproduce --synthetic",
+            "python -B -X utf8 -m scripts.r011 visualize",
+            "python -B -X utf8 -m scripts.r011 verify --remote",
+            "python -B -X utf8 -m unittest discover -s tests -p \"test_r011_*.py\"",
+            "```",
             "",
         ]
     if synthetic:
@@ -566,6 +661,216 @@ def _render(aggregate):
                 ),
                 "",
             ]
+    if real_z:
+        zl1 = (real_z.get("layers") or {}).get("L1") or {}
+        zl2 = (real_z.get("layers") or {}).get("L2") or {}
+        order_l1 = ["vsim", "r0", "r1", "r2_variant"]
+        order_l2 = ["vsim", "r0", "r1", "r2_variant", "T"]
+        def _layer_row(name, summary):
+            return [name, summary.get("pages"), summary.get("valid_pages"),
+                    _fmt(summary.get("em")), _fmt(summary.get("order_edit")),
+                    _fmt(summary.get("pairwise_accuracy")), _fmt(summary.get("successor_f1")),
+                    _fmt((summary.get("cpu_ms") or {}).get("median"), 4)]
+        lines += [
+            "### 3.6 Real-Z 首次零样本迁移（冻结 Vsim；只记录、不选型）",
+            "",
+            (
+                f"Real-Z：{zl1.get('pages')} 个 L1 页 / {zl1.get('sources')} 个来源，"
+                f"{zl2.get('pages')} 个 L2 页 / {zl2.get('sources')} 个来源，"
+                f"L2 不可用 {zl2.get('unavailable_pages')} 页。"
+                f"首次迁移只执行一次并锁定；`feedback_visibility={real_z.get('feedback_visibility')}`，"
+                "结果没有用于修改 Vsim 或选择 Vsim。"
+            ),
+            "",
+            "**L1（人工框，W0）**",
+            _table(["policy", "pages", "valid", "EM", "Order Edit", "Pairwise",
+                    "Successor F1", "CPU median ms"], [
+                _layer_row(name, (zl1.get("policies") or {}).get(name, {}))
+                for name in order_l1 if name in (zl1.get("policies") or {})
+            ]),
+            "",
+            "**L2（历史 V4 框，W0）**",
+            _table(["policy", "pages", "valid", "EM", "Order Edit", "Pairwise",
+                    "Successor F1", "CPU median ms"], [
+                _layer_row(name, (zl2.get("policies") or {}).get(name, {}))
+                for name in order_l2 if name in (zl2.get("policies") or {})
+            ]),
+            "",
+            (
+                "Real-Z 配对：Vsim 对 R1 的 L1 order edit 更差（"
+                f"fixed/lost/severe={real_z.get('paired_vs_r1_l1', {}).get('fixed')}/"
+                f"{real_z.get('paired_vs_r1_l1', {}).get('lost')}/"
+                f"{real_z.get('paired_vs_r1_l1', {}).get('severe_lost')}）；"
+                f"L2 对 R1 fixed/lost/severe={real_z.get('paired_vs_r1_l2', {}).get('fixed')}/"
+                f"{real_z.get('paired_vs_r1_l2', {}).get('lost')}/"
+                f"{real_z.get('paired_vs_r1_l2', {}).get('severe_lost')}；"
+                f"对 T(V4) fixed/lost/severe={real_z.get('paired_vs_T_l2', {}).get('fixed')}/"
+                f"{real_z.get('paired_vs_T_l2', {}).get('lost')}/"
+                f"{real_z.get('paired_vs_T_l2', {}).get('severe_lost')}。"
+            ),
+            "",
+        ]
+    if real_adapt_trials:
+        rows = []
+        for trial in real_adapt_trials:
+            before = trial.get("real_before") or {}
+            after = trial.get("real_after") or {}
+            b1, b2 = before.get("L1") or {}, before.get("L2") or {}
+            a1, a2 = after.get("L1") or {}, after.get("L2") or {}
+            sb = (trial.get("synthetic_regression_before") or {}).get("primary_order_edit")
+            sa = (trial.get("synthetic_regression_after") or {}).get("primary_order_edit")
+            rows.append([
+                trial.get("trial_id"), trial.get("change_class"), trial.get("accepted"),
+                f"{_fmt(b1.get('em'))}→{_fmt(a1.get('em'))}",
+                f"{_fmt(b1.get('order_edit'))}→{_fmt(a1.get('order_edit'))}",
+                f"{_fmt(b2.get('em'))}→{_fmt(a2.get('em'))}",
+                f"{_fmt(b2.get('order_edit'))}→{_fmt(a2.get('order_edit'))}",
+                f"{_fmt(sb)}→{_fmt(sa)}",
+                f"{(trial.get('paired_l1') or {}).get('fixed')}/{(trial.get('paired_l1') or {}).get('lost')}",
+                f"{(trial.get('paired_l2') or {}).get('fixed')}/{(trial.get('paired_l2') or {}).get('lost')}",
+            ])
+        lines += [
+            "### 3.7 Real-Adapt 真实反馈修订（最多 5 次；实际执行 1 次 POLICY_UPDATE）",
+            "",
+            _table(["trial", "class", "accepted", "L1 EM before→after", "L1 OE before→after",
+                    "L2 EM before→after", "L2 OE before→after",
+                    "synthetic regression OE before→after", "L1 fixed/lost", "L2 fixed/lost"],
+                   rows),
+            "",
+            (
+                "唯一真实反馈修订 R-001 由 Real-Adapt L1 的同排 y 抖动与图注顺序失败触发，"
+                "在候选 D 中加入“垂直重叠且水平不交”的行聚类；L1/L2 都非退化，"
+                "旧 Synthetic-Regression 预测逐页不变（primary 0.052639→0.052639）。"
+                "Real-Adapt 读取的页面/来源范围、旧版本代码与私有行输出在仓库外；"
+                "本次没有修改模拟器，也没有用 Real-Z 或 Real-Audit 触发修改。"
+            ),
+            "",
+        ]
+    if audit:
+        holdout = audit.get("synthetic_holdout") or {}
+        order = ["vsim", "vstar", "route_a", "route_b", "route_c",
+                 "r0_minimal", "r1", "r2_variant"]
+        holdout_rows = []
+        for name in order:
+            item = holdout.get(name)
+            if not item:
+                continue
+            w0, w1, w2 = item.get("W0", {}), item.get("W1", {}), item.get("W2_controlled_100", {})
+            holdout_rows.append([
+                name, f"{_fmt(w0.get('em'))}/{_fmt(w1.get('em'))}",
+                f"{_fmt(w0.get('order_edit'))}/{_fmt(w1.get('order_edit'))}",
+                f"{_fmt(w2.get('em'))}/{_fmt(w2.get('order_edit'))}",
+                _fmt(w0.get("cpu_ms", {}).get("median") if w0.get("cpu_ms") else None, 4),
+            ])
+        l1_order = ["vsim", "vstar", "route_a", "route_b", "route_c",
+                    "r0_minimal", "r1", "r2_variant"]
+        l1_audit = (audit.get("real_audit") or {}).get("L1") or {}
+        l2_audit = (audit.get("real_audit") or {}).get("L2") or {}
+        l1_rows = []
+        l2_rows = []
+        for name in l1_order + (["T"] if "T" in l2_audit else []):
+            if name in l1_audit:
+                s = l1_audit[name]
+                l1_rows.append([
+                    name, s.get("pages"), s.get("valid_pages"), _fmt(s.get("em")),
+                    _fmt(s.get("order_edit")), _fmt(s.get("pairwise_accuracy")),
+                    _fmt(s.get("successor_f1")),
+                    _fmt((s.get("cpu_ms") or {}).get("median"), 4),
+                ])
+            if name in l2_audit:
+                w0 = (l2_audit[name] or {}).get("W0") or {}
+                w1 = (l2_audit[name] or {}).get("W1") or {}
+                l2_rows.append([
+                    name, w1.get("pages"), w1.get("valid_pages"),
+                    _fmt(w0.get("em")) + " / " + _fmt(w1.get("em")),
+                    _fmt(w0.get("order_edit")) + " / " + _fmt(w1.get("order_edit")),
+                    w1.get("unavailable_pages"),
+                    _fmt((w1.get("cpu_ms") or {}).get("median"), 4),
+                ])
+        lines += [
+            "### 3.8 冻结后一次性审计（Synthetic-Holdout、Real-Audit）",
+            "",
+            (
+                f"读取范围：Synthetic-Holdout {audit.get('read_scope', {}).get('synthetic_holdout_pages')} 页 "
+                "（W0/W1 全量、W2 受控 100 页）；Real-Audit L1 "
+                f"{audit.get('read_scope', {}).get('real_audit_l1_pages')} 页 / "
+                f"{audit.get('read_scope', {}).get('real_audit_l1_sources')} 来源，L2 "
+                f"{audit.get('read_scope', {}).get('real_audit_l2_pages')} 页 / "
+                f"{audit.get('read_scope', {}).get('real_audit_l2_sources')} 来源（"
+                f"{audit.get('read_scope', {}).get('real_audit_l2_unavailable_pages')} 页不可用）。"
+                "冻结回执写于审计开始之前；审计只揭示一次。"
+            ),
+            "",
+            "**Synthetic-Holdout（模板族未见；EM W0/W1、Order Edit W0/W1、受控 W2 EM/OE、CPU median ms）**",
+            "",
+            _table(["candidate", "EM W0/W1", "OE W0/W1", "W2-100 EM/OE", "CPU median"], holdout_rows),
+            "",
+            "**Real-Audit L1（W0，人工框）**",
+            "",
+            _table(["candidate", "pages", "valid", "EM", "Order Edit", "Pairwise",
+                    "Successor F1", "CPU median"], l1_rows),
+            "",
+            "**Real-Audit L2（W0 / W1；V4 历史候选框；T=PP-DocLayoutV4 原始顺序）**",
+            "",
+            _table(["candidate", "pages", "valid", "EM W0 / W1", "Order Edit W0 / W1",
+                    "L2 unavailable", "CPU median W1"], l2_rows),
+            "",
+        ]
+        criteria = audit.get("criteria") or {}
+        critical = audit.get("critical") or {}
+        comp_rows = []
+        for label in ("vsim_vs_r1_L2_W1", "vstar_vs_r1_L2_W1",
+                      "vsim_vs_T_L2_W1", "vstar_vs_T_L2_W1"):
+            item = (audit.get("paired_comparisons") or {}).get(label)
+            if not item:
+                continue
+            ci = (item.get("bootstrap") or {}).get("ci95") or [None, None]
+            comp_rows.append([
+                label, _fmt(item.get("macro_delta_a_minus_b"), 6),
+                f"[{_fmt(ci[0], 6)}, {_fmt(ci[1], 6)}]",
+                (item.get("bootstrap") or {}).get("valid"),
+                (item.get("bootstrap") or {}).get("invalid"),
+                (item.get("full_comparable_em") or {}).get("full_comparable_pages"),
+                _fmt((item.get("full_comparable_em") or {}).get("em_drop_pp")),
+            ])
+        lines += [
+            "**预注册科学判据（Real-Audit L2 W1；HL=V*；266 页 / 205 来源；2000 次来源聚类配对 Bootstrap，seed=20270113）：**",
+            "",
+            _table(["criterion", "value"], [
+                [key, value] for key, value in sorted(criteria.items())
+                if not isinstance(value, (int, float)) or key.endswith(("pages", "sources", "draws", "seed"))
+            ]),
+            "",
+            _table(["paired comparison (delta=HL-baseline)", "macro delta", "95% CI",
+                    "valid draws", "invalid draws", "full comparable pages", "EM drop pp"],
+                   comp_rows),
+            "",
+            (
+                f"Real-Audit L2 只有 {criteria.get('full_comparable_pages')} 个完整一一匹配页，"
+                f"完整页 EM drop = {_fmt(criteria.get('full_comparable_em_drop_pp'))} 个百分点；"
+                "因此 MATCH_V4/BEAT_V4 未通过，且完整页 EM 检验覆盖不足。"
+                "审计的公开原始汇总与配对结果在 `reports/r011/results.json`，"
+                "私有逐页行只在本机 state；未调用模型、OCR、VLM 或官方评分器。"
+            ),
+            "",
+        ]
+        bucket_layout = ((audit.get("buckets") or {}).get("L2_W1_layout") or {})
+        if bucket_layout:
+            layout_rows = []
+            for layout in sorted(bucket_layout.get("vstar", {})):
+                v = bucket_layout.get("vstar", {}).get(layout, {})
+                r = bucket_layout.get("r1", {}).get(layout, {})
+                t = bucket_layout.get("T", {}).get(layout, {})
+                layout_rows.append([
+                    layout, v.get("pages"), _fmt(v.get("order_edit")),
+                    _fmt(r.get("order_edit")), _fmt(t.get("order_edit")),
+                ])
+            lines += [
+                "**分桶（Real-Audit L2 W1，按 layout；V* / R1 / T 的 Order Edit）**",
+                "",
+                _table(["layout", "pages", "V* OE", "R1 OE", "T OE"], layout_rows),
+                "",
+            ]
     lines += [
         "## 4. 本轮验收",
         _table(["A 验收项", "结果/实际值"], [
@@ -665,6 +970,70 @@ def _render(aggregate):
             ]),
             "",
         ]
+    if audit:
+        criteria = audit.get("criteria") or {}
+        used_budget = aggregate.get("budget") or {}
+        adopted = real_adapt.get("adopted") or {}
+        revisions = adopted.get("real_feedback_revisions")
+        if revisions is None:
+            revisions = len(real_adapt_trials)
+        critical = audit.get("critical") or {}
+        first_critical = next(iter(critical.values()), {})
+        lines += [
+            "**D 验收项（零样本迁移、真实反馈与冻结后审计）**",
+            "",
+            _table(["D 验收项", "结果/实际值"], [
+                ["Vsim 只读冻结", (
+                    "PASS" if "vsim.json" in freeze_receipts else "MISSING"
+                ) + f"；receipt sha256 `{(freeze_receipts.get('vsim.json') or {}).get('sha256')}`"],
+                ["统一审计冻结先于揭示", (
+                    "PASS" if "audit_freeze.json" in freeze_receipts and "audit_reveal.json" in freeze_receipts
+                    else "MISSING"
+                ) + f"；freeze `{(freeze_receipts.get('audit_freeze.json') or {}).get('sha256')}`"],
+                ["Real-Z 首测", (
+                    f"LOCKED；L1 {((real_z.get('layers') or {}).get('L1') or {}).get('pages')} 页，"
+                    f"L2 {((real_z.get('layers') or {}).get('L2') or {}).get('pages')} 页，"
+                    f"feedback_visibility={real_z.get('feedback_visibility')}，未用于调参"
+                ) if real_z else "MISSING"],
+                ["Real-Adapt 真实反馈修订", (
+                    f"{revisions}/5；采纳 {adopted.get('accepted') if adopted else False}；"
+                    f"V* commit `{adopted.get('vstar_code_sha')}`；"
+                    "旧 Synthetic-Regression primary 0.052639→0.052639（预测逐页不变）"
+                ) if real_adapt_trials else "NO_FEEDBACK_UPDATE (0/5)"],
+                ["一次性审计", (
+                    f"PASS：Synthetic-Holdout {audit.get('read_scope', {}).get('synthetic_holdout_pages')} 页，"
+                    f"Real-Audit L1 {audit.get('read_scope', {}).get('real_audit_l1_pages')} 页，"
+                    f"L2 {audit.get('read_scope', {}).get('real_audit_l2_pages')} 页/"
+                    f"{audit.get('read_scope', {}).get('real_audit_l2_sources')} 来源；"
+                    "重复审计拒绝"
+                )],
+                ["Bootstrap", (
+                    f"{audit.get('criteria', {}).get('bootstrap_draws')} draws，"
+                    f"seed {audit.get('criteria', {}).get('bootstrap_seed')}；"
+                    f"valid={first_critical.get('bootstrap_valid_draws')}，"
+                    f"invalid={first_critical.get('bootstrap_invalid_draws')}"
+                )],
+                ["预注册判据", (
+                    f"BEAT_XYCUT={criteria.get('BEAT_XYCUT')}；"
+                    f"MATCH_V4={criteria.get('MATCH_V4')}；"
+                    f"BEAT_V4={criteria.get('BEAT_V4')}；"
+                    f"HL_LOOP_OBSERVED={criteria.get('HL_LOOP_OBSERVED')}"
+                )],
+                ["完整页 EM / L2 覆盖", (
+                    f"full_comparable_pages={criteria.get('full_comparable_pages')}；"
+                    f"EM drop={_fmt(criteria.get('full_comparable_em_drop_pp'))}pp；"
+                    f"L2 unavailable={audit.get('read_scope', {}).get('real_audit_l2_unavailable_pages')} 页"
+                )],
+                ["L3 / 官方评分", "NOT_RUN / INSUFFICIENT_REPLAY；官方 Reading Order 重评分 NOT_RUN"],
+                ["Chunkr", "UNAVAILABLE（未生成外部成绩）"],
+                ["模型/OCR/VLM/训练/GPU/NPU/云", "0 / 0 / 0 / 0 / 0 / 0；官方评分 0"],
+                ["预算", (
+                    f"policy-page {used_budget.get('policy_page_eval', {}).get('used')} / 400,000；"
+                    f"generation {used_budget.get('synthetic_generation', {}).get('used')} / 30,000"
+                )],
+            ]),
+            "",
+        ]
     lines += [
         "## 5. 复现与原始证据摘录",
         "```powershell",
@@ -750,11 +1119,77 @@ def _render(aggregate):
             ),
             "- 当前环境只有一个 Coding Agent，四路线是隔离初始代码 + `SHARED_CONTEXT` 串行探索，不是四个独立 Agent。",
         ]
+    if audit:
+        criteria = audit.get("criteria") or {}
+        critical = audit.get("critical") or {}
+        tcrit = critical.get("vstar_vs_T_L2_W1") or {}
+        rcrit = critical.get("vstar_vs_r1_L2_W1") or {}
+        lines += [
+            (
+                f"- Real-Audit L2 W1：V* vs T(V4) 的 macro delta = "
+                f"{_fmt(tcrit.get('macro_delta'), 6)}，95% CI "
+                f"{tcrit.get('bootstrap_ci95')}；V* vs R1 delta = "
+                f"{_fmt(rcrit.get('macro_delta'), 6)}，95% CI {rcrit.get('bootstrap_ci95')}。"
+                f"两者上界均 >0，MATCH_V4={criteria.get('MATCH_V4')}、BEAT_V4={criteria.get('BEAT_V4')}、"
+                f"BEAT_XYCUT={criteria.get('BEAT_XYCUT')}。"
+            ),
+            (
+                f"- 完整一一匹配页仅 {criteria.get('full_comparable_pages')} 页，"
+                f"EM drop {_fmt(criteria.get('full_comparable_em_drop_pp'))} 个百分点；"
+                "这是覆盖率和显著退化双重失败，不能用局部匹配排序质量掩盖。"
+            ),
+            (
+                "- Real-Z 零样本迁移没有达到 R1：Vsim L1 Order Edit 0.2171 vs R1 0.0983，"
+                "L2 0.1591 vs R1 0.0613 / T(V4) 0.0167；Real-Z 结果只记录，未用于调参。"
+            ),
+            (
+                "- Real-Adapt 只有 1 次真实反馈修订被采用（≤5 上限）；L1/L2 仍分别有 250/507 个"
+                "非精确页，失败机制仍以 OTHER_ORDER_MISMATCH / CAPTION_PARENT_SEPARATED / "
+                "HEADER_FOOTER_DISPLACED 为主；没有更多简单可判别修改时停止，保留真实 Sim2Real Gap。"
+            ),
+            (
+                "- Synthetic-Holdout 上 V* EM 0.8554 / Order Edit 0.1050（W0/W1 相同），"
+                "仍低于合成开发集；Vsim 与 V* 在未见的 7 个 holdout 模板族上表现相同，"
+                "说明真实反馈的行聚类没有改变合成 holdout 结果。"
+            ),
+            (
+                "- 所有 10 对 Ambiguity 反例在 W0/W1/W2 下仍不可辨识；Synthetic-Holdout 的 909/10,000 "
+                "vertical_rtl 页面在开发集上残差，方向语义未被现有观察提供，未伪造修复。"
+            ),
+        ]
     lines += [
         "",
         "## 7. 结论与下一步",
     ]
-    if selection and loop_trials and aggregate["stage"] == "C":
+    if selection and loop_trials and audit and aggregate["stage"] in ("D", "final"):
+        chosen = (selection.get("candidates") or {}).get(selection.get("selected_route"), {})
+        adopted = real_adapt.get("adopted") or {}
+        criteria = audit.get("criteria") or {}
+        lines.append(
+            "1. **Engineering: COMPLETE.** A/B/C/D 的接口、独立裁判、19,020 次合成生成、10 条 "
+            "append-only trial（含 1 次拒绝回滚、1 次简化、1 次锁定残差 probe）、四路线冠军、"
+            "只读 Vsim/V*/审计冻结、Real-Z 首测、Real-Adapt 1 次真实反馈更新、一次性审计与 L3 回执均已完成；"
+            "新增模型/OCR/VLM/训练/GPU/官方评分调用为 0。\n"
+            f"2. **Synthetic: PASS with limits.** Vsim/V* 在完整 dev 上 primary OE "
+            f"{_fmt(chosen.get('primary_order_edit'), 6)}、EM {_fmt(chosen.get('em_macro'))}；"
+            "Synthetic-Holdout EM 0.8554、OE 0.1050（W0/W1），W2 受控 100 页 EM 0.86；"
+            "909/10,000 dev 页/世界的 vertical_rtl 列反转与 10 对不可辨识反例仍需方向/语义信息。\n"
+            "3. **Zero-shot / Sim2Real: FAIL.** Real-Z 首次迁移只记录且 EXPOSED；Vsim 的 L1/L2 "
+            "Order Edit 均差于 R1（L1 0.2171 vs 0.0983；L2 0.1591 vs 0.0613），"
+            "也远差于 T(V4)（L2 0.0167）。历史已访问语料上的新内部角色不等于新外测。\n"
+            f"4. **Real feedback / replacement: RESEARCH_HOLD.** Real-Adapt 仅 1/5 次可判别真实反馈修订"
+            f"（L1/L2 primary {((adopted or {}).get('real_primary_before') or 0):.6f}→"
+            f"{((adopted or {}).get('real_primary_after') or 0):.6f}），仍有明显残差；"
+            f"统一冻结后审计 V* vs R1 的 L2 W1 delta 95% CI 上界仍为正（BEAT_XYCUT={criteria.get('BEAT_XYCUT')}），"
+            f"vs T 的 CI 上界 >0.005（MATCH_V4={criteria.get('MATCH_V4')}、BEAT_V4={criteria.get('BEAT_V4')}）；"
+            f"完整可比页仅 {criteria.get('full_comparable_pages')} 页、EM drop "
+            f"{_fmt(criteria.get('full_comparable_em_drop_pp'))}pp。L3 请求身份等价未证明（NOT_RUN/INSUFFICIENT_REPLAY），"
+            "Chunkr UNAVAILABLE，官方 Reading Order Edit NOT_RUN。\n"
+            "5. **不得写主审 ACCEPT：** 科学结论保持 `RESEARCH_HOLD`；不合并、不改 main、不强推、"
+            "不启动 R012、不发布社交媒体。下一步需要更强的真实版面表征/跨栏与图形语义、"
+            "修正真实请求等价重放和外部许可评测后，才能进入下一轮独立研究。"
+        )
+    elif selection and loop_trials and aggregate["stage"] == "C":
         chosen = (selection.get("candidates") or {}).get(selection.get("selected_route"), {})
         lines.append(
             "1. A/B 阶段建立了真实角色冻结、R006 对账、L1/L2 固定候选评价、接口 trace 与 "
