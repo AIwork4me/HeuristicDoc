@@ -30,6 +30,11 @@ FORBIDDEN_KEYS = {"gt", "teacher_text", "source", "slot", "sample_id", "path", "
 
 def _peak_rss_mib():
     try:
+        import psutil
+        return psutil.Process(os.getpid()).memory_info().rss / (1024 * 1024)
+    except Exception:
+        pass
+    try:
         if os.name == "nt":
             import ctypes
             from ctypes import wintypes

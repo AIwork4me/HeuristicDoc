@@ -135,7 +135,7 @@ def run_worker(group, *, split, policy_version, out_root, repeat=1, warmup=0,
            "--summary", str(summary), "--policy", policy_version,
            "--repeat", str(repeat), "--warmup", str(warmup)]
     start = time.perf_counter_ns()
-    proc = subprocess.run(cmd, cwd=out_root, env=_worker_env(), capture_output=True,
+    proc = subprocess.run(cmd, cwd=out_root / "images", env=_worker_env(), capture_output=True,
                           text=True, timeout=1800)
     outer_ms = (time.perf_counter_ns() - start) / 1e6
     if proc.returncode != 0:
