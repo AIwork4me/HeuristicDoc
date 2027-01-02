@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HeuristicDoc R011 — Read Without Reading</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:24px;background:#f7f7f4;color:#202020}
+h1{font-size:22px;margin:0 0 6px} .sub{color:#555;margin-bottom:14px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{padding:8px 12px;border:1px solid #888;border-radius:6px;background:#fff;cursor:pointer}
+button.active{background:#203864;color:#fff}
+.wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+#stage{border:1px solid #aaa;background:#fff;border-radius:8px}
+#side{max-width:360px;line-height:1.45} code{background:#e8e8e2;padding:1px 4px;border-radius:3px}
+.bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden;margin:8px 0}
+.bar>i{display:block;height:100%;background:#2f6f9f;width:0%}
+.legend{font-size:12px;color:#444}
+</style></head><body>
+<h1>Learning to Read Without Reading — offline interactive demo</h1>
+<div class="sub">Synthetic page <code id="key"></code>; no text, image, OCR, model or network. All orders are actual policy outputs.</div>
+<div class="controls">
+<button data-view="gt">Ground truth</button>
+<button data-view="r0">Simple R0</button>
+<button data-view="r1">XY-Cut R1</button>
+<button data-view="initial_d">Initial HL</button>
+<button data-view="final">Final HL</button>
+<button id="play">Auto-play 35 s</button>
+</div>
+<div class="wrap"><div><svg id="stage" width="620" height="620" viewBox="0 0 100 100"></svg>
+<div class="bar"><i id="progress"></i></div></div>
+<div id="side"><h3 id="title"></h3><p id="metric"></p><p class="legend" id="legend"></p>
+<p><b>Rule basis:</b> <span id="rule"></span></p>
+<p>Blue arrows follow the selected policy's order. Red arrows mark transitions that are not GT successors. The final HL policy recovers this synthetic page; in the frozen audit it fails the real-document replacement criteria — see <code>reports/r011/REVIEW.md</code>.</p></div></div>
+<script>
+const P = {"sample_key": "synthetic_dev-00074", "template_family": "synthetic_dev:l_shape:v1", "width": 960.0, "height": 1360.0, "regions": [{"id": "r000", "x0": 412.8, "y0": 27.458, "x1": 547.2, "y1": 60.922, "type": "header"}, {"id": "r001", "x0": 892.8, "y0": 59.458, "x1": 931.2, "y1": 78.458, "type": "page_number"}, {"id": "r002", "x0": 42.374, "y0": 69.458, "x1": 917.626, "y1": 132.52, "type": "title"}, {"id": "r003", "x0": 34.267, "y0": 150.52, "x1": 478.913, "y1": 249.709, "type": "text"}, {"id": "r004", "x0": 34.267, "y0": 254.306, "x1": 478.913, "y1": 315.878, "type": "formula"}, {"id": "r005", "x0": 512.29, "y0": 164.748, "x1": 711.753, "y1": 271.721, "type": "text"}, {"id": "r006", "x0": 512.29, "y0": 277.643, "x1": 711.753, "y1": 347.797, "type": "text"}, {"id": "r007", "x0": 512.29, "y0": 353.201, "x1": 711.753, "y1": 448.641, "type": "text"}, {"id": "r008", "x0": 745.131, "y0": 167.03, "x1": 925.733, "y1": 285.702, "type": "figure"}, {"id": "r009", "x0": 760.219, "y0": 287.702, "x1": 910.645, "y1": 311.923, "type": "caption"}, {"id": "r010", "x0": 745.131, "y0": 320.987, "x1": 925.733, "y1": 430.239, "type": "figure"}, {"id": "r011", "x0": 767.763, "y0": 381.075, "x1": 903.101, "y1": 428.239, "type": "caption"}, {"id": "r012", "x0": 745.131, "y0": 440.834, "x1": 925.733, "y1": 586.275, "type": "figure"}, {"id": "r013", "x0": 45.401, "y0": 718.767, "x1": 914.599, "y1": 761.067, "type": "title"}, {"id": "r014", "x0": 34.267, "y0": 771.067, "x1": 483.593, "y1": 874.434, "type": "text"}, {"id": "r015", "x0": 34.267, "y0": 878.967, "x1": 483.593, "y1": 983.952, "type": "text"}, {"id": "r016", "x0": 34.267, "y0": 991.134, "x1": 483.593, "y1": 1107.803, "type": "figure"}, {"id": "r017", "x0": 70.853, "y0": 1109.803, "x1": 447.007, "y1": 1136.136, "type": "caption"}, {"id": "r018", "x0": 34.267, "y0": 1150.182, "x1": 483.593, "y1": 1244.82, "type": "text"}, {"id": "r019", "x0": 512.583, "y0": 787.979, "x1": 714.191, "y1": 857.002, "type": "text"}, {"id": "r020", "x0": 512.583, "y0": 861.151, "x1": 714.191, "y1": 918.527, "type": "formula"}, {"id": "r021", "x0": 743.18, "y0": 794.883, "x1": 925.733, "y1": 906.446, "type": "text"}, {"id": "r022", "x0": 758.425, "y0": 912.387, "x1": 910.489, "y1": 938.543, "type": "caption"}, {"id": "r023", "x0": 743.18, "y0": 940.543, "x1": 925.733, "y1": 1057.274, "type": "table"}, {"id": "r024", "x0": 441.6, "y0": 1310.0, "x1": 518.4, "y1": 1334.0, "type": "footer"}], "gt": ["r000", "r001", "r002", "r003", "r004", "r005", "r006", "r007", "r008", "r009", "r010", "r011", "r012", "r013", "r014", "r015", "r016", "r017", "r018", "r019", "r020", "r021", "r022", "r023", "r024"], "orders": {"r0": ["r000", "r001", "r002", "r003", "r005", "r008", "r004", "r006", "r009", "r010", "r007", "r011", "r012", "r013", "r014", "r019", "r021", "r020", "r015", "r022", "r023", "r016", "r017", "r018", "r024"], "r1": ["r000", "r001", "r002", "r003", "r004", "r005", "r006", "r007", "r008", "r009", "r010", "r011", "r012", "r013", "r014", "r015", "r016", "r017", "r019", "r020", "r021", "r022", "r023", "r018", "r024"], "initial_d": ["r003", "r004", "r014", "r015", "r016", "r018", "r002", "r013", "r017", "r000", "r024", "r005", "r006", "r007", "r019", "r020", "r021", "r023", "r008", "r010", "r012", "r022", "r009", "r011", "r001"], "final": ["r000", "r001", "r002", "r003", "r004", "r005", "r006", "r007", "r008", "r009", "r010", "r011", "r012", "r013", "r014", "r015", "r016", "r017", "r018", "r019", "r020", "r021", "r022", "r023", "r024"], "random_input": ["r006", "r014", "r017", "r015", "r003", "r022", "r021", "r005", "r001", "r011", "r020", "r009", "r019", "r000", "r016", "r013", "r004", "r018", "r010", "r008", "r007", "r023", "r024", "r012", "r002"], "gt": ["r000", "r001", "r002", "r003", "r004", "r005", "r006", "r007", "r008", "r009", "r010", "r011", "r012", "r013", "r014", "r015", "r016", "r017", "r018", "r019", "r020", "r021", "r022", "r023", "r024"]}, "metrics": {"r0": {"order_edit": 0.56, "exact_match": 0, "successor_errors": 14}, "r1": {"order_edit": 0.08, "exact_match": 0, "successor_errors": 3}, "initial_d": {"order_edit": 0.96, "exact_match": 0, "successor_errors": 17}, "final": {"order_edit": 0.0, "exact_match": 1, "successor_errors": 0}, "random_input": {"order_edit": null, "exact_match": null, "successor_errors": 23}, "gt": {"order_edit": 0.0, "exact_match": 1, "successor_errors": 0}}, "rule": "spanning separators define bands; vertical projection gaps split bands into left-to-right columns; within front matter, gutter-free bands, columns and bottom furniture, overlapping-y disjoint-x boxes form left-to-right rows; bottom micro regions last"};
+const colors={title:"#d9a441",text:"#7aa6c2",figure:"#7cae7a",table:"#9d7bb5",caption:"#cf8f5e",formula:"#c96b6b",header:"#8c8c8c",footer:"#8c8c8c",page_number:"#5f5f5f",other:"#b5b5b5"};
+const regs={}; P.regions.forEach(r=>regs[r.id]=r);
+let view="final", timer=null, stepIndex=-1;
+const svg=document.getElementById("stage"), W=P.width, H=P.height;
+function draw(){
+  const order=P.orders[view]; const gtIndex={}; P.gt.forEach((id,i)=>gtIndex[id]=i);
+  svg.innerHTML=""; svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  const ns="http://www.w3.org/2000/svg";
+  P.regions.forEach(r=>{const rect=document.createElementNS(ns,"rect");
+    rect.setAttribute("x",r.x0); rect.setAttribute("y",r.y0);
+    rect.setAttribute("width",r.x1-r.x0); rect.setAttribute("height",r.y1-r.y0);
+    rect.setAttribute("fill",colors[r.type]||"#bbb"); rect.setAttribute("fill-opacity","0.72");
+    rect.setAttribute("stroke","#333"); rect.setAttribute("stroke-width","0.4"); svg.appendChild(rect);});
+  const centers={}; order.forEach((id,i)=>{const r=regs[id]; centers[id]=[(r.x0+r.x1)/2,(r.y0+r.y1)/2];
+    const t=document.createElementNS(ns,"text"); t.setAttribute("x",(r.x0+r.x1)/2); t.setAttribute("y",(r.y0+r.y1)/2);
+    t.setAttribute("text-anchor","middle"); t.setAttribute("dominant-baseline","middle");
+    t.setAttribute("font-size", Math.max(W,H)/48); t.setAttribute("fill","#111"); t.textContent=i+1; svg.appendChild(t);});
+  for(let i=0;i<order.length-1;i++){const a=centers[order[i]],b=centers[order[i+1]];
+    const wrong = view!=="random_input" && (gtIndex[order[i+1]]!==gtIndex[order[i]]+1);
+    const line=document.createElementNS(ns,"line"); line.setAttribute("x1",a[0]);line.setAttribute("y1",a[1]);
+    line.setAttribute("x2",b[0]);line.setAttribute("y2",b[1]); line.setAttribute("stroke",wrong?"#d62728":"#1f77b4");
+    line.setAttribute("stroke-width","0.7"); line.setAttribute("stroke-opacity","0.75"); svg.appendChild(line);}
+  if(stepIndex>=0 && stepIndex<order.length){const r=regs[order[stepIndex]];
+    const hi=document.createElementNS(ns,"rect"); hi.setAttribute("x",r.x0-2);hi.setAttribute("y",r.y0-2);
+    hi.setAttribute("width",r.x1-r.x0+4);hi.setAttribute("height",r.y1-r.y0+4); hi.setAttribute("fill","none");
+    hi.setAttribute("stroke","#ff9800");hi.setAttribute("stroke-width","2"); svg.appendChild(hi);}
+  const m=P.metrics[view]||{};
+  document.getElementById("title").textContent="View: "+view;
+  document.getElementById("metric").textContent = view==="random_input" ? "Arbitrary random input order" :
+    `Order Edit=${m.order_edit} · EM=${m.exact_match} · non-GT successor links=${m.successor_errors}`;
+  document.getElementById("progress").style.width = (stepIndex<0?0:(stepIndex+1)/order.length*100)+"%";
+  document.querySelectorAll("button[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+}
+document.getElementById("key").textContent=P.sample_key+" · "+P.template_family;
+document.getElementById("rule").textContent=P.rule;
+document.getElementById("legend").textContent="Types: "+Object.keys(colors).join(", ");
+document.querySelectorAll("button[data-view]").forEach(b=>b.onclick=()=>{if(timer){clearInterval(timer);timer=null;} view=b.dataset.view; stepIndex=-1; draw();});
+document.getElementById("play").onclick=()=>{
+  if(timer){clearInterval(timer);timer=null;return;} view="final"; stepIndex=-1; draw();
+  const order=P.orders[view]; const interval=Math.max(700, Math.round(35000/order.length));
+  timer=setInterval(()=>{stepIndex++; if(stepIndex>=order.length){clearInterval(timer);timer=null;return;} draw();}, interval);
+};
+draw();
+</script></body></html>

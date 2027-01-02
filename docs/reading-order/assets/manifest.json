@@ -1,0 +1,20 @@
+{
+  "created_utc": "2027-01-02T11:41:09.835546+00:00",
+  "external_network": false,
+  "files": {
+    "comparison.png": "5a5efa25cfd9e74e5f760e811dd49a9632ec1016bce1b9fb2fca372d1479b57e",
+    "comparison.svg": "063aa1bd86fd44893fcadd27062f646c15f2d1e7ed545cb541dab849a92f7de8",
+    "complexity_quality.png": "80888494c8e65c0354c1ed63f3d3ebe98bbeec296eefb35116d5226d1dc536d5",
+    "demo.json": "401c0ce4d53077ce30a848033fed21d9a5132b3fdabf81a2c10bccb8f365fdf4",
+    "failure_distribution.png": "7a29d038761cb60dcc484c93af830a68b110387e0b06ca2e77ef33dbe7e13e04",
+    "interactive.html": "7a4917dc63723eef5b95722835ed4f2c1155694b7764684bfc5c8f16589d47c2",
+    "learning_curve.png": "2b10511d6e161aace1c324fb340c31304aace2625f8665f2f071544fbce90e41",
+    "quality_vs_size.png": "80888494c8e65c0354c1ed63f3d3ebe98bbeec296eefb35116d5226d1dc536d5",
+    "sample_efficiency.png": "14a0ffc0bbcb07ccb74ad1b24503cba659a0a4cff98d11c574c098fea4fd2771"
+  },
+  "real_images_used": false,
+  "schema": "hd.r011.visuals.v1",
+  "source_page": "synthetic_dev-00074",
+  "synthetic_scope": true,
+  "template_family": "synthetic_dev:l_shape:v1"
+}
