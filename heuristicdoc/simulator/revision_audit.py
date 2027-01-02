@@ -631,6 +631,7 @@ def recompute_economics(group, decisions, G_ms):
         q_row = row["refs"].get("reference_state") == "accept"
         counts["Q"] += int(q_row)
         if q_row:
+            counts["A_q"] += a_i
             gt = QUALITY.canonical(row["refs"]["gt"])
             teacher = group["teacher"][slot]
             t_text = (teacher.get("text") if teacher["state"] == "accept"

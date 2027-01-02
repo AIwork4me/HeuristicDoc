@@ -145,6 +145,8 @@ class EconomicsAndSamplingTests(unittest.TestCase):
         self.assertAlmostEqual(sums["C_future_reject"], 20.0)
         self.assertAlmostEqual(sums["C_accept"], 40.0)
         self.assertAlmostEqual(sums["C_all"], 60.0)
+        self.assertEqual(result["counts"]["A"], 2)
+        self.assertEqual(result["counts"]["A_q"], 2)
         self.assertTrue(result["cost_by_q"]["75"]["identity_C_pass_eq_C_accept_plus_future"])
         self.assertAlmostEqual(
             result["cost_by_q"]["75"]["new_partial_margin_ms"],
