@@ -47,6 +47,11 @@ def main(argv=None):
         p.add_argument("--write", action="store_true")
         p.add_argument("--repeat", type=int, default=1)
         p.add_argument("--warmup", type=int, default=0)
+    revise = sub.add_parser("revise01")
+    revise.add_argument("--write", action="store_true")
+    revise.add_argument("--scratch-root", type=Path)
+    revise.add_argument("--tests-receipt", type=Path)
+    revise.add_argument("--report-commit")
     args = parser.parse_args(argv)
     try:
         if args.command == "preflight":
@@ -70,6 +75,20 @@ def main(argv=None):
             else:
                 result = pipeline.run_screen_validate_natural(
                     split=args.split, version=args.version, state_dir=args.state_dir)
+        elif args.command == "revise01":
+            from . import revise01
+            argv_revise = []
+            if args.state_dir:
+                argv_revise += ["--state-dir", str(args.state_dir)]
+            if args.scratch_root:
+                argv_revise += ["--scratch-root", str(args.scratch_root)]
+            if args.tests_receipt:
+                argv_revise += ["--tests-receipt", str(args.tests_receipt)]
+            if args.report_commit:
+                argv_revise += ["--report-commit", args.report_commit]
+            if args.write:
+                argv_revise.append("--write")
+            return revise01.main(argv_revise)
         else:
             from . import stages
             result = stages.dispatch(args)

@@ -181,9 +181,11 @@ def _score_arm(records, arm: str, version=None, abstain_errors=False):
             confusion[true][pred] += 1
             total_boundaries += 1
             correct_boundaries += int(true == pred)
+            # Count every HARD_BREAK prediction in the precision denominator,
+            # including false positives from the other six true classes.
+            hard_pred += int(pred == "HARD_BREAK")
             if true == "HARD_BREAK":
                 hard_true += 1
-                hard_pred += int(pred == "HARD_BREAK")
                 hard_tp += int(pred == "HARD_BREAK")
             if true == "SOFT_WRAP":
                 soft_true += 1
