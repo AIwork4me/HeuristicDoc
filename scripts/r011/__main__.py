@@ -58,6 +58,7 @@ def build_parser():
     p.add_argument("--trial-id")
     p.add_argument("--parent-trial")
     p.add_argument("--pages", type=int, default=1000)
+    p.add_argument("--probe")
 
     p = sub.add_parser("freeze"); _common_state(p)
     p.add_argument("--kind", choices=("vsim", "audit", "all"), default="audit")

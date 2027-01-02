@@ -210,6 +210,47 @@ def _load_records(state, split, limit):
     return records
 
 
+def _probe_records(state, definition):
+    if definition.get("split") != FAST_SPLIT:
+        raise ValueError("a C residual probe may only use synthetic_dev")
+    keys = list(definition.get("page_keys") or [])
+    if not keys or len(keys) != len(set(keys)):
+        raise ValueError("probe page keys must be nonempty and unique")
+    available = {record["sample_key"]: record
+                 for record in _load_records(state, FAST_SPLIT, 10000)}
+    missing = [key for key in keys if key not in available]
+    if missing:
+        raise ValueError("probe pages not found in synthetic_dev: " + ", ".join(missing))
+    return [available[key] for key in keys]
+
+
+def _evaluate_probe_parent(state, ledger, route, records, dest_path, *, trial_id):
+    """Seal parent predictions on the locked residual-probe pages before edits."""
+    policy = _policy_callable(route)
+    rows, reservations = [], []
+    family_map = {record["sample_key"]: record.get("template_family") for record in records}
+    for world in WORLDS:
+        usable = [record for record in records
+                  if world in record.get("world_variants", [])]
+        reservation = ledger.reserve(
+            "policy_page_eval", len(usable), POLICY_CAP,
+            reason=f"C_probe_parent:{world}:{ROUTES[route]}",
+            metadata={
+                "policy": ROUTES[route], "route": route, "split": FAST_SPLIT,
+                "world": world, "pages": len(usable), "seed": SEED,
+                "trial_id": trial_id, "probe_parent": True, "code_sha": _head(),
+            })
+        reservations.append(reservation)
+        scored = evaluator.score_records(
+            policy, usable, world, seed=SEED, include_predictions=True)
+        for row in scored:
+            row["policy"] = ROUTES[route]
+            row["template_family"] = row.get("template_family") or family_map.get(row["page_key"])
+        rows.extend(scored)
+    _write_rows(dest_path, rows)
+    return rows, reservations
+
+
 def _ensure_rows(state, ledger, dest_dir, route, records, worlds, split, *,
                  include_predictions=True, trial_id=None, tag=None):
     policy_name = ROUTES[route]
@@ -486,12 +527,6 @@ def run_next(args):
     _validate_policy_equals_best(state, route_state)
     state_data["current_route"] = route
     route_state["status"] = "in_progress"
-    records = _load_records(state, FAST_SPLIT, FAST_LIMIT)
-    records_by_key = {record["sample_key"]: record for record in records}
-    parent_rows, parent_source, parent_dir = _parent_rows(state, route_state, "fast")
-    parent_metrics = _primary_metrics(parent_rows)
-    failure_summary = failure_mining.summarize_failures(parent_rows, records_by_key)
-    evidence = failure_mining.lock_failure_evidence(parent_rows, records_by_key)
     sequence = len(route_state["trials"]) + 1
     trial_id = f"C-{route}-{sequence:03d}"
     existing_ids = {row.get("trial_id") for row in
@@ -500,6 +535,40 @@ def run_next(args):
     while trial_id in existing_ids or _trial_dir(state, trial_id).exists():
         sequence += 1
         trial_id = f"C-{route}-{sequence:03d}"
+    probe_name = getattr(args, "probe", None)
+    probe_definition = None
+    probe_page_keys = None
+    parent_probe_path = None
+    probe_reservations = []
+    ledger = BudgetLedger(state / "budget.jsonl")
+    if probe_name:
+        definition_path = _loop_root(state) / "probe_defs" / (probe_name + ".json")
+        if not definition_path.is_file():
+            raise FileNotFoundError("probe definition missing: " + str(definition_path))
+        probe_definition = common.read_json(definition_path)
+        if probe_definition.get("split") != FAST_SPLIT:
+            raise ValueError("probe definition must use synthetic_dev")
+        records = _probe_records(state, probe_definition)
+        trial_dir = _trial_dir(state, trial_id)
+        trial_dir.mkdir(parents=True, exist_ok=True)
+        parent_probe_path = trial_dir / "parent_probe.jsonl"
+        parent_rows, probe_reservations = _evaluate_probe_parent(
+            state, ledger, route, records, parent_probe_path, trial_id=trial_id)
+        parent_source = {
+            "kind": "dev_residual_probe", "probe_name": probe_name,
+            "code_sha": route_state["best_code_sha"],
+        }
+        parent_dir = parent_probe_path
+        probe_page_keys = [record["sample_key"] for record in records]
+        evaluation_kind = "dev_residual_probe"
+    else:
+        records = _load_records(state, FAST_SPLIT, FAST_LIMIT)
+        parent_rows, parent_source, parent_dir = _parent_rows(state, route_state, "fast")
+        evaluation_kind = "fixed_fast_set"
+    records_by_key = {record["sample_key"]: record for record in records}
+    parent_metrics = _primary_metrics(parent_rows)
+    failure_summary = failure_mining.summarize_failures(parent_rows, records_by_key)
+    evidence = failure_mining.lock_failure_evidence(parent_rows, records_by_key)
     input_dir = _loop_root(state) / "trial_inputs" / trial_id
     input_dir.mkdir(parents=True, exist_ok=True)
     evidence_path = input_dir / "failure_evidence.json"
@@ -511,7 +580,12 @@ def run_next(args):
         "parent_source": parent_source,
         "code_before_sha": route_state["best_code_sha"],
         "created_utc": common.utc_now(), "status": "awaiting_agent",
-        "split": FAST_SPLIT, "worlds": list(WORLDS), "limit": FAST_LIMIT, "seed": SEED,
+        "split": FAST_SPLIT, "worlds": list(WORLDS), "limit": len(records), "seed": SEED,
+        "evaluation_kind": evaluation_kind, "probe_name": probe_name,
+        "probe_page_keys": probe_page_keys, "probe_definition": probe_definition,
+        "parent_probe_rows_relative": (_rel(state, parent_probe_path)
+                                       if parent_probe_path is not None else None),
+        "parent_probe_budget_reservations": probe_reservations,
         "input_manifest_sha256": _input_manifest_sha(state, FAST_SPLIT, WORLDS, records),
         "failure_evidence_sha": common.sha256_json(evidence),
         "failure_evidence_relative": _rel(state, evidence_path),
@@ -577,15 +651,27 @@ def _evaluate_pending(state, pending, args=None):
     trial_id = pending["trial_id"]
     trial_dir = _trial_dir(state, trial_id)
     (trial_dir / "fast").mkdir(parents=True, exist_ok=True)
-    records = _load_records(state, FAST_SPLIT, FAST_LIMIT)
+    is_probe = pending.get("evaluation_kind") == "dev_residual_probe"
+    if is_probe:
+        records = _probe_records(state, {
+            "split": FAST_SPLIT, "page_keys": pending.get("probe_page_keys") or []})
+        parent_rows = _read_rows(trial_dir / "parent_probe.jsonl")
+        parent_source = {
+            "kind": "dev_residual_probe", "probe_name": pending.get("probe_name"),
+            "code_sha": pending["code_before_sha"],
+        }
+        parent_dir = trial_dir / "parent_probe.jsonl"
+    else:
+        records = _load_records(state, FAST_SPLIT, FAST_LIMIT)
+        parent_rows, parent_source, parent_dir = _parent_rows(state, route_state, "fast")
     records_by_key = {record["sample_key"]: record for record in records}
     started = time.monotonic()
     result = _ensure_rows(
         state, ledger, trial_dir / "fast", route, records, WORLDS, FAST_SPLIT,
-        include_predictions=True, trial_id=trial_id, tag="C_trial_fast")
+        include_predictions=True, trial_id=trial_id,
+        tag=("C_trial_probe" if is_probe else "C_trial_fast"))
     wall_time = time.monotonic() - started
     child_rows = result["rows"]
-    parent_rows, parent_source, parent_dir = _parent_rows(state, route_state, "fast")
     if _row_keys(parent_rows) != _row_keys(child_rows):
         raise RuntimeError("fast parent/child page sets differ")
     parent_metrics = _primary_metrics(parent_rows)
@@ -599,7 +685,10 @@ def _evaluate_pending(state, pending, args=None):
         "schema": "hd.r011.loop_evaluation.v1",
         "trial_id": trial_id, "route": route, "policy_name": ROUTES[route],
         "code_before_sha": pending["code_before_sha"], "code_after_sha": code_after,
-        "split": FAST_SPLIT, "worlds": list(WORLDS), "limit": FAST_LIMIT, "seed": SEED,
+        "split": FAST_SPLIT, "worlds": list(WORLDS), "limit": len(records), "seed": SEED,
+        "evaluation_kind": pending.get("evaluation_kind"),
+        "probe_name": pending.get("probe_name"),
+        "probe_page_keys": pending.get("probe_page_keys"),
         "input_manifest_sha256": result["input_manifest_sha256"],
         "output_sha256": output_sha,
         "source": _policy_source_info(route),
@@ -675,7 +764,16 @@ def run_compare(args):
     child_rows = []
     for world in WORLDS:
         child_rows.extend(_read_rows(trial_dir / "fast" / f"{world}.jsonl"))
-    parent_rows, parent_source, parent_dir = _parent_rows(state, route_state, "fast")
+    is_probe = pending.get("evaluation_kind") == "dev_residual_probe"
+    if is_probe:
+        parent_rows = _read_rows(trial_dir / "parent_probe.jsonl")
+        parent_source = {
+            "kind": "dev_residual_probe", "probe_name": pending.get("probe_name"),
+            "code_sha": pending["code_before_sha"],
+        }
+        parent_dir = trial_dir / "parent_probe.jsonl"
+    else:
+        parent_rows, parent_source, parent_dir = _parent_rows(state, route_state, "fast")
     if _row_keys(child_rows) != _row_keys(parent_rows):
         raise RuntimeError("paired page sets differ during compare")
     paired = _paired_stats(parent_rows, child_rows)
@@ -823,6 +921,9 @@ def run_compare(args):
             "source_or_template_counts": pending.get("source_or_template_counts") or {},
             "evaluated_pages": evaluation["evaluated_pages"],
             "unique_pages": evaluation.get("unique_pages"),
+            "evaluation_kind": evaluation.get("evaluation_kind"),
+            "probe_name": evaluation.get("probe_name"),
+            "probe_page_keys": evaluation.get("probe_page_keys"),
             "cumulative_policy_page_evaluations": cumulative,
             "score_before": score_before, "score_after": score_after,
             "fixed": paired["fixed"], "lost": paired["lost"],
@@ -857,7 +958,10 @@ def run_compare(args):
         latest_route["best_trial_id"] = trial_id
         latest_route["best_code_sha"] = pending["code_after_sha"]
         latest_route["best_policy_hashes"] = _policy_source_info(route)["hashes"]
-        latest_route["best_primary_fast"] = child_metrics["primary_order_edit"]
+        if is_probe:
+            latest_route["best_probe_primary"] = child_metrics["primary_order_edit"]
+        else:
+            latest_route["best_primary_fast"] = child_metrics["primary_order_edit"]
         latest_route["best_primary_regression"] = (
             (regression or {}).get("child_metrics", {}).get("primary_order_edit"))
     latest_route["status"] = "in_progress"
