@@ -88,7 +88,7 @@ def legacy_replication():
 def oracle_stage(split="dev", state_dir=None):
     state = _state(state_dir)
     manifest = load_manifest(state / "challenge" / split / "validated" / "manifest.jsonl")
-    result = assembler.evaluate_assembly(manifest, versions=("v1", "v2"))
+    result = assembler.evaluate_assembly(manifest, versions=("v1", "v2", "v3"))
     payload = {"schema": "hd.r010.b.oracle.v1", "split": split,
                "measured_code_sha": source_code_sha(),
                "oracle1": result["oracle1"], "ambiguity": result["ambiguity"],
@@ -100,7 +100,7 @@ def oracle_stage(split="dev", state_dir=None):
 def align_stage(split="dev", state_dir=None):
     state = _state(state_dir)
     manifest = load_manifest(state / "challenge" / split / "validated" / "manifest.jsonl")
-    result = assembler.evaluate_assembly(manifest, versions=("v1", "v2"))
+    result = assembler.evaluate_assembly(manifest, versions=("v1", "v2", "v3"))
     legacy = legacy_replication()
     payload = {"schema": "hd.r010.b.align.v1", "split": split,
                "measured_code_sha": source_code_sha(), **result,

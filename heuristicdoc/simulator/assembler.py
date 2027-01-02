@@ -69,14 +69,14 @@ def infer_b3(lines, boxes=None):
     return out, boundaries, "ACCEPT", "space_english_concat_chinese"
 
 
-def _paragraph_gap(boxes, i):
+def _paragraph_gap(boxes, i, threshold=0.75):
     if not boxes or i >= len(boxes) - 1:
         return False
     prev, nxt = boxes[i], boxes[i + 1]
     gap = nxt[1] - prev[3]
     heights = [max(1.0, b[3] - b[1]) for b in boxes]
     median_h = sorted(heights)[len(heights) // 2]
-    return gap > 0.75 * median_h
+    return gap > threshold * median_h
 
 
 def infer_b4(lines, boxes, version="v1"):
@@ -92,7 +92,8 @@ def infer_b4(lines, boxes, version="v1"):
             else:
                 boundaries.append("LITERAL_HYPHEN")
             continue
-        if version == "v2" and _paragraph_gap(boxes, i):
+        if version in ("v2", "v3") and _paragraph_gap(
+                boxes, i, 0.75 if version == "v2" else 1.30):
             boundaries.append("PARAGRAPH_BREAK")
             continue
         if re.match(r"^(?:[-•*]\s+|\d+[.)]\s+|[（(]\d+[）)]\s*)", right.lstrip()):
@@ -219,7 +220,7 @@ def _score_arm(records, arm: str, version=None, abstain_errors=False):
     }
 
 
-def evaluate_assembly(records, versions=("v1", "v2")):
+def evaluate_assembly(records, versions=("v1", "v2", "v3")):
     valid = [r for r in records if r.get("positive_or_negative") == "positive"
              and r.get("quality_status") == "valid"]
     oracle_rows = []
