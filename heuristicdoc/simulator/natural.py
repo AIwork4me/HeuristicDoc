@@ -123,6 +123,19 @@ def _g1_layout(plan, profile, layout_rng):
             "context_pad": 0, "rotation_deg": 0.0}
 
 
+def _g2_layout(plan, profile, layout_rng, tone_rng):
+    """G2: keep G1 geometry and calibrate only the foreground/background tone range."""
+    layout = _g1_layout(plan, profile, layout_rng)
+    values = profile.get("contrast_values") or []
+    target = _quantile(values, tone_rng.random()) if values else .30
+    target = max(.20, min(.40, float(target)))
+    # Background grayscale is about 251; choose foreground to realize target contrast.
+    foreground = max(80, min(210, int(round(251 - target * 255))))
+    layout["background"] = [252, 251, 247]
+    layout["foreground"] = [foreground, foreground, foreground]
+    return layout
+
+
 def generate_natural(split: str, version: str, profile: dict, plans: dict, out_dir: Path,
                      *, root: Path, seed: int = NATURAL_SEED):
     out_dir = Path(out_dir)
@@ -135,11 +148,15 @@ def generate_natural(split: str, version: str, profile: dict, plans: dict, out_d
     for plan in plans["plans"]:
         i = int(plan["attempt_index"])
         layout_rng = random.Random(_stream_seed(seed, split, i, "layout"))
+        tone_rng = random.Random(_stream_seed(seed, split, i, "tone"))
         if version == "G0":
             layout = _g0_layout()
             degradations = []
         elif version == "G1":
             layout = _g1_layout(plan, profile, layout_rng)
+            degradations = []
+        elif version == "G2":
+            layout = _g2_layout(plan, profile, layout_rng, tone_rng)
             degradations = []
         else:
             raise ValueError("natural generator version not yet implemented: " + version)

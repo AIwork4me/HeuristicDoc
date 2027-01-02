@@ -318,6 +318,7 @@ def profile_real(state: Path):
         "band_counts": dict(Counter(int(r["ink_band_count"]) for r in rows)),
         "core_summary": summary, "conditional_by_band": bands,
         "text_stats": data["text_stats"],
+        "contrast_values": sorted(float(r["contrast"]) for r in rows),
         "note": "Aggregate-only Real-Fit profile; Real-Audit not opened.",
     }
     (state / "data" / "real_fit_profile.json").write_text(
