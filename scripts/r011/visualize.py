@@ -276,7 +276,8 @@ def _quality_size_figure(state, out_dir):
 
 
 def _failure_figure(state, out_dir):
-    from heuristicdoc.reading_order import failure_mining, simulate
+    from heuristicdoc.reading_order import failure_mining
+    from . import simulate
     state = Path(state)
     loop_state = read_json(state / "loop" / "state.json")
     records = list(simulate.load_records("synthetic_dev", state=state, limit=1000))
