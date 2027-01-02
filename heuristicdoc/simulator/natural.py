@@ -128,7 +128,6 @@ def _g2_layout(plan, profile, layout_rng, tone_rng):
     layout = _g1_layout(plan, profile, layout_rng)
     values = profile.get("contrast_values") or []
     target = _quantile(values, tone_rng.random()) if values else .30
-    target = max(.20, min(.40, float(target)))
     # Real contrast values span 0.46..1.0 after the corrected uint16 gray
     # conversion.  A white background and a foreground selected from the target
     # contrast realize the full range without an arbitrary dark-text clamp.
