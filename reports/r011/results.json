@@ -1,0 +1,863 @@
+{
+  "base_sha": "f88b9e88e562079a212aadbf71df08e1b8442e90",
+  "baseline_evaluations": {
+    "L1__initial": {
+      "candidate_count": 11860,
+      "cpu_ms": {
+        "mean": 0.09543161094224924,
+        "median": 0.07045,
+        "n": 658,
+        "p95": 0.29900499999999997,
+        "p99": 0.496555999999999,
+        "total": 62.794
+      },
+      "cross_column_jump_error": null,
+      "em": 0.42249240121580545,
+      "evaluated_utc": "2027-01-02T10:58:59.613001+00:00",
+      "full_comparable_pages": 0,
+      "indistinguishable_pairs": 0,
+      "invalid_pages": 0,
+      "invalid_permutations": 0,
+      "kendall_tau": 0.7816076777547433,
+      "layer": "L1",
+      "mac_f1": 0.6590549041634063,
+      "matched_candidates": 11860,
+      "order_edit": 0.3248432632892002,
+      "pages": 658,
+      "pairwise_accuracy": 0.8908038388773716,
+      "partial_match_pages": 0,
+      "policy": "initial",
+      "policy_size": {
+        "bytes": 4601,
+        "files": 1,
+        "hashes": {
+          "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991"
+        },
+        "nonempty_noncomment_lines": 89
+      },
+      "rows_private": "evaluations/A_real_adapt/L1__initial.jsonl",
+      "seed": 20270116,
+      "split": "real_adapt",
+      "successor_f1": 0.46572040707016604,
+      "successor_precision": 0.46572040707016604,
+      "successor_recall": 0.46572040707016604,
+      "unmatched_candidates": 0,
+      "unmatched_gt": 0,
+      "valid_pages": 658,
+      "world": "W0"
+    },
+    "L1__r0": {
+      "candidate_count": 11860,
+      "cpu_ms": {
+        "mean": 0.09297021276595745,
+        "median": 0.06845000000000001,
+        "n": 658,
+        "p95": 0.2692699999999999,
+        "p99": 0.4690909999999983,
+        "total": 61.1744
+      },
+      "cross_column_jump_error": null,
+      "em": 0.42249240121580545,
+      "evaluated_utc": "2027-01-02T10:58:58.866223+00:00",
+      "full_comparable_pages": 0,
+      "indistinguishable_pairs": 0,
+      "invalid_pages": 0,
+      "invalid_permutations": 0,
+      "kendall_tau": 0.7816076777547433,
+      "layer": "L1",
+      "mac_f1": 0.6590549041634063,
+      "matched_candidates": 11860,
+      "order_edit": 0.3248432632892002,
+      "pages": 658,
+      "pairwise_accuracy": 0.8908038388773716,
+      "partial_match_pages": 0,
+      "policy": "r0",
+      "policy_size": {
+        "bytes": 4601,
+        "files": 1,
+        "hashes": {
+          "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991"
+        },
+        "nonempty_noncomment_lines": 89
+      },
+      "rows_private": "evaluations/A_real_adapt/L1__r0.jsonl",
+      "seed": 20270116,
+      "split": "real_adapt",
+      "successor_f1": 0.46572040707016604,
+      "successor_precision": 0.46572040707016604,
+      "successor_recall": 0.46572040707016604,
+      "unmatched_candidates": 0,
+      "unmatched_gt": 0,
+      "valid_pages": 658,
+      "world": "W0"
+    },
+    "L1__r1": {
+      "candidate_count": 11860,
+      "cpu_ms": {
+        "mean": 0.15616413373860183,
+        "median": 0.11135,
+        "n": 658,
+        "p95": 0.48237999999999986,
+        "p99": 0.8113739999999999,
+        "total": 102.756
+      },
+      "cross_column_jump_error": null,
+      "em": 0.7264437689969605,
+      "evaluated_utc": "2027-01-02T10:58:59.127975+00:00",
+      "full_comparable_pages": 0,
+      "indistinguishable_pairs": 0,
+      "invalid_pages": 0,
+      "invalid_permutations": 0,
+      "kendall_tau": 0.9462536173744792,
+      "layer": "L1",
+      "mac_f1": 0.9066592115469461,
+      "matched_candidates": 11860,
+      "order_edit": 0.08815794252930778,
+      "pages": 658,
+      "pairwise_accuracy": 0.9731268086872397,
+      "partial_match_pages": 0,
+      "policy": "r1",
+      "policy_size": {
+        "bytes": 4601,
+        "files": 1,
+        "hashes": {
+          "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991"
+        },
+        "nonempty_noncomment_lines": 89
+      },
+      "rows_private": "evaluations/A_real_adapt/L1__r1.jsonl",
+      "seed": 20270116,
+      "split": "real_adapt",
+      "successor_f1": 0.8305659703624353,
+      "successor_precision": 0.8305659703624353,
+      "successor_recall": 0.8305659703624353,
+      "unmatched_candidates": 0,
+      "unmatched_gt": 0,
+      "valid_pages": 658,
+      "world": "W0"
+    },
+    "L1__r2_variant": {
+      "candidate_count": 11860,
+      "cpu_ms": {
+        "mean": 0.15597021276595743,
+        "median": 0.11185,
+        "n": 658,
+        "p95": 0.47483999999999954,
+        "p99": 0.7757719999999985,
+        "total": 102.6284
+      },
+      "cross_column_jump_error": null,
+      "em": 0.6474164133738601,
+      "evaluated_utc": "2027-01-02T10:58:59.393372+00:00",
+      "full_comparable_pages": 0,
+      "indistinguishable_pairs": 0,
+      "invalid_pages": 0,
+      "invalid_permutations": 0,
+      "kendall_tau": 0.9252121589618065,
+      "layer": "L1",
+      "mac_f1": 0.8804321986844973,
+      "matched_candidates": 11860,
+      "order_edit": 0.12128637139718554,
+      "pages": 658,
+      "pairwise_accuracy": 0.9626060794809033,
+      "partial_match_pages": 0,
+      "policy": "r2_variant",
+      "policy_size": {
+        "bytes": 4601,
+        "files": 1,
+        "hashes": {
+          "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991"
+        },
+        "nonempty_noncomment_lines": 89
+      },
+      "rows_private": "evaluations/A_real_adapt/L1__r2_variant.jsonl",
+      "seed": 20270116,
+      "split": "real_adapt",
+      "successor_f1": 0.7992322799500089,
+      "successor_precision": 0.7992322799500089,
+      "successor_recall": 0.7992322799500089,
+      "unmatched_candidates": 0,
+      "unmatched_gt": 0,
+      "valid_pages": 658,
+      "world": "W0"
+    },
+    "L2__T": {
+      "candidate_count": 13779,
+      "cpu_ms": {
+        "mean": 0.30316805054151624,
+        "median": 0.13319999999999999,
+        "n": 554,
+        "p95": 1.212050000000001,
+        "p99": 2.8502660000000066,
+        "total": 167.9551
+      },
+      "cross_column_jump_error": null,
+      "em": 0.09927797833935018,
+      "evaluated_utc": "2027-01-02T10:59:01.192682+00:00",
+      "full_comparable_pages": 59,
+      "indistinguishable_pairs": 0,
+      "invalid_pages": 0,
+      "invalid_permutations": 0,
+      "kendall_tau": 0.9861410984080359,
+      "layer": "L2",
+      "mac_f1": 0.9844083047702586,
+      "matched_candidates": 8738,
+      "order_edit": 0.016894620067674115,
+      "pages": 554,
+      "pairwise_accuracy": 0.9930705492040178,
+      "partial_match_pages": 495,
+      "policy": "T",
+      "policy_size": {
+        "bytes": 0,
+        "files": 0,
+        "note": "T is frozen teacher order, not a deployable program"
+      },
+      "rows_private": "evaluations/A_real_adapt/L2__T.jsonl",
+      "seed": 20270116,
+      "split": "real_adapt",
+      "successor_f1": 0.9814271749755621,
+      "successor_precision": 0.9814271749755621,
+      "successor_recall": 0.9814271749755621,
+      "unavailable_pages": 104,
+      "unavailable_reasons": {
+        "fewer_than_two_matched": 39,
+        "fewer_than_two_orderable_gt": 58,
+        "no_r006_result": 1,
+        "ordered_candidate_missing": 6
+      },
+      "unmatched_candidates": 5041,
+      "unmatched_gt": 1034,
+      "valid_pages": 554,
+      "world": "W0"
+    },
+    "L2__initial": {
+      "candidate_count": 13779,
+      "cpu_ms": {
+        "mean": 0.3156348375451264,
+        "median": 0.14035,
+        "n": 554,
+        "p95": 1.3155550000000003,
+        "p99": 3.119776000000005,
+        "total": 174.8617
+      },
+      "cross_column_jump_error": null,
+      "em": 0.07942238267148015,
+      "evaluated_utc": "2027-01-02T10:59:02.087617+00:00",
+      "full_comparable_pages": 59,
+      "indistinguishable_pairs": 0,
+      "invalid_pages": 0,
+      "invalid_permutations": 0,
+      "kendall_tau": 0.7674274534520628,
+      "layer": "L2",
+      "mac_f1": 0.6846193024053749,
+      "matched_candidates": 8738,
+      "order_edit": 0.30981933582465465,
+      "pages": 554,
+      "pairwise_accuracy": 0.8837137267260313,
+      "partial_match_pages": 495,
+      "policy": "initial",
+      "policy_size": {
+        "bytes": 4601,
+        "files": 1,
+        "hashes": {
+          "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991"
+        },
+        "nonempty_noncomment_lines": 89
+      },
+      "rows_private": "evaluations/A_real_adapt/L2__initial.jsonl",
+      "seed": 20270116,
+      "split": "real_adapt",
+      "successor_f1": 0.4423264907135875,
+      "successor_precision": 0.4423264907135875,
+      "successor_recall": 0.4423264907135875,
+      "unavailable_pages": 104,
+      "unavailable_reasons": {
+        "fewer_than_two_matched": 39,
+        "fewer_than_two_orderable_gt": 58,
+        "no_r006_result": 1,
+        "ordered_candidate_missing": 6
+      },
+      "unmatched_candidates": 5041,
+      "unmatched_gt": 1034,
+      "valid_pages": 554,
+      "world": "W0"
+    },
+    "L2__r0": {
+      "candidate_count": 13779,
+      "cpu_ms": {
+        "mean": 0.3456279783393502,
+        "median": 0.14234999999999998,
+        "n": 554,
+        "p95": 1.3946700000000014,
+        "p99": 3.244497000000012,
+        "total": 191.4779
+      },
+      "cross_column_jump_error": null,
+      "em": 0.07942238267148015,
+      "evaluated_utc": "2027-01-02T10:59:01.402673+00:00",
+      "full_comparable_pages": 59,
+      "indistinguishable_pairs": 0,
+      "invalid_pages": 0,
+      "invalid_permutations": 0,
+      "kendall_tau": 0.7674274534520628,
+      "layer": "L2",
+      "mac_f1": 0.6846193024053749,
+      "matched_candidates": 8738,
+      "order_edit": 0.30981933582465465,
+      "pages": 554,
+      "pairwise_accuracy": 0.8837137267260313,
+      "partial_match_pages": 495,
+      "policy": "r0",
+      "policy_size": {
+        "bytes": 4601,
+        "files": 1,
+        "hashes": {
+          "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991"
+        },
+        "nonempty_noncomment_lines": 89
+      },
+      "rows_private": "evaluations/A_real_adapt/L2__r0.jsonl",
+      "seed": 20270116,
+      "split": "real_adapt",
+      "successor_f1": 0.4423264907135875,
+      "successor_precision": 0.4423264907135875,
+      "successor_recall": 0.4423264907135875,
+      "unavailable_pages": 104,
+      "unavailable_reasons": {
+        "fewer_than_two_matched": 39,
+        "fewer_than_two_orderable_gt": 58,
+        "no_r006_result": 1,
+        "ordered_candidate_missing": 6
+      },
+      "unmatched_candidates": 5041,
+      "unmatched_gt": 1034,
+      "valid_pages": 554,
+      "world": "W0"
+    },
+    "L2__r1": {
+      "candidate_count": 13779,
+      "cpu_ms": {
+        "mean": 0.4028256317689531,
+        "median": 0.19590000000000002,
+        "n": 554,
+        "p95": 1.5277700000000007,
+        "p99": 3.32053900000001,
+        "total": 223.1654
+      },
+      "cross_column_jump_error": null,
+      "em": 0.08844765342960288,
+      "evaluated_utc": "2027-01-02T10:59:01.643982+00:00",
+      "full_comparable_pages": 59,
+      "indistinguishable_pairs": 0,
+      "invalid_pages": 0,
+      "invalid_permutations": 0,
+      "kendall_tau": 0.9614344221226068,
+      "layer": "L2",
+      "mac_f1": 0.951278924636036,
+      "matched_candidates": 8738,
+      "order_edit": 0.05268941762202016,
+      "pages": 554,
+      "pairwise_accuracy": 0.9807172110613034,
+      "partial_match_pages": 495,
+      "policy": "r1",
+      "policy_size": {
+        "bytes": 4601,
+        "files": 1,
+        "hashes": {
+          "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991"
+        },
+        "nonempty_noncomment_lines": 89
+      },
+      "rows_private": "evaluations/A_real_adapt/L2__r1.jsonl",
+      "seed": 20270116,
+      "split": "real_adapt",
+      "successor_f1": 0.8837976539589443,
+      "successor_precision": 0.8837976539589443,
+      "successor_recall": 0.8837976539589443,
+      "unavailable_pages": 104,
+      "unavailable_reasons": {
+        "fewer_than_two_matched": 39,
+        "fewer_than_two_orderable_gt": 58,
+        "no_r006_result": 1,
+        "ordered_candidate_missing": 6
+      },
+      "unmatched_candidates": 5041,
+      "unmatched_gt": 1034,
+      "valid_pages": 554,
+      "world": "W0"
+    },
+    "L2__r2_variant": {
+      "candidate_count": 13779,
+      "cpu_ms": {
+        "mean": 0.40138068592057763,
+        "median": 0.19995000000000002,
+        "n": 554,
+        "p95": 1.6320100000000008,
+        "p99": 3.23409600000001,
+        "total": 222.3649
+      },
+      "cross_column_jump_error": null,
+      "em": 0.08483754512635379,
+      "evaluated_utc": "2027-01-02T10:59:01.885702+00:00",
+      "full_comparable_pages": 59,
+      "indistinguishable_pairs": 0,
+      "invalid_pages": 0,
+      "invalid_permutations": 0,
+      "kendall_tau": 0.9325297120833179,
+      "layer": "L2",
+      "mac_f1": 0.9176662837690602,
+      "matched_candidates": 8738,
+      "order_edit": 0.09393172965295267,
+      "pages": 554,
+      "pairwise_accuracy": 0.9662648560416589,
+      "partial_match_pages": 495,
+      "policy": "r2_variant",
+      "policy_size": {
+        "bytes": 4601,
+        "files": 1,
+        "hashes": {
+          "heuristicdoc/reading_order/baselines.py": "46b9b4c60707e31cc03f042d750d6622b9556cc1c7fb8892189158ef0dfa6991"
+        },
+        "nonempty_noncomment_lines": 89
+      },
+      "rows_private": "evaluations/A_real_adapt/L2__r2_variant.jsonl",
+      "seed": 20270116,
+      "split": "real_adapt",
+      "successor_f1": 0.8443304007820137,
+      "successor_precision": 0.8443304007820137,
+      "successor_recall": 0.8443304007820137,
+      "unavailable_pages": 104,
+      "unavailable_reasons": {
+        "fewer_than_two_matched": 39,
+        "fewer_than_two_orderable_gt": 58,
+        "no_r006_result": 1,
+        "ordered_candidate_missing": 6
+      },
+      "unmatched_candidates": 5041,
+      "unmatched_gt": 1034,
+      "valid_pages": 554,
+      "world": "W0"
+    }
+  },
+  "budget": {
+    "policy_page_eval": {
+      "events": 9,
+      "used": 5402
+    }
+  },
+  "data_roles": {
+    "actual_real_audit_pages": 300,
+    "actual_real_z_pages": 240,
+    "created_utc": "2027-01-02T10:58:54.506103+00:00",
+    "duplicate_pixel_groups_unioned": 0,
+    "exposure": "ALL_PAGES_PREVIOUSLY_EXPOSED_DUE_TO_R006_R010_HISTORICAL_USE",
+    "manifest_sha256": "012fe9d56826d318aa9a5cb38c887957a36af96e882e2e12561ca5a18fba0db1",
+    "real_x_reasons": {
+      "annotation_boxes_clipped_to_page_bounds": 54,
+      "fewer_than_two_ordered_regions_or_missing_image": 49
+    },
+    "role_allocation": "whole components; Real-X if any page in component lacks valid L1 order/image; then 20% Real-Z, 25% Real-Audit by hash-rank page targets, remaining Real-Adapt",
+    "roles": {
+      "real_adapt": {
+        "data_source": {
+          "PPT2PDF": 77,
+          "academic_literature": 110,
+          "book": 142,
+          "colorful_textbook": 44,
+          "exam_paper": 60,
+          "historical_document": 2,
+          "magazine": 71,
+          "newspaper": 68,
+          "note": 2,
+          "research_report": 82
+        },
+        "language": {
+          "en_ch_mixed": 25,
+          "english": 384,
+          "other": 1,
+          "simplified_chinese": 241,
+          "traditional_chinese": 7
+        },
+        "layout": {
+          "1andmore_column": 72,
+          "double_column": 66,
+          "other_layout": 150,
+          "single_column": 336,
+          "three_column": 34
+        },
+        "pages": 658,
+        "sources": 491,
+        "valid_l1_pages": 658
+      },
+      "real_audit": {
+        "data_source": {
+          "PPT2PDF": 29,
+          "academic_literature": 56,
+          "book": 63,
+          "colorful_textbook": 25,
+          "exam_paper": 20,
+          "historical_document": 1,
+          "magazine": 20,
+          "newspaper": 50,
+          "note": 9,
+          "research_report": 27
+        },
+        "language": {
+          "en_ch_mixed": 8,
+          "english": 180,
+          "other": 1,
+          "simplified_chinese": 108,
+          "traditional_chinese": 3
+        },
+        "layout": {
+          "1andmore_column": 31,
+          "double_column": 33,
+          "other_layout": 85,
+          "single_column": 146,
+          "three_column": 5
+        },
+        "pages": 300,
+        "sources": 233,
+        "valid_l1_pages": 300
+      },
+      "real_x": {
+        "data_source": {
+          "PPT2PDF": 123,
+          "book": 27,
+          "colorful_textbook": 82,
+          "exam_paper": 92,
+          "magazine": 21,
+          "note": 107,
+          "research_report": 1
+        },
+        "language": {
+          "en_ch_mixed": 76,
+          "english": 52,
+          "simplified_chinese": 325
+        },
+        "layout": {
+          "1andmore_column": 28,
+          "double_column": 41,
+          "other_layout": 69,
+          "single_column": 312,
+          "three_column": 3
+        },
+        "pages": 453,
+        "sources": 17,
+        "valid_l1_pages": 404
+      },
+      "real_z": {
+        "data_source": {
+          "PPT2PDF": 24,
+          "academic_literature": 49,
+          "book": 44,
+          "colorful_textbook": 8,
+          "exam_paper": 21,
+          "historical_document": 2,
+          "magazine": 37,
+          "newspaper": 33,
+          "research_report": 22
+        },
+        "language": {
+          "en_ch_mixed": 7,
+          "english": 139,
+          "simplified_chinese": 91,
+          "traditional_chinese": 3
+        },
+        "layout": {
+          "1andmore_column": 24,
+          "double_column": 44,
+          "other_layout": 68,
+          "single_column": 93,
+          "three_column": 11
+        },
+        "pages": 240,
+        "sources": 206,
+        "valid_l1_pages": 240
+      }
+    },
+    "schema": "hd.r011.real_roles.v1",
+    "scope": "Previously exposed OmniDocBench corpus under a newly locked internal role split",
+    "seed": 20270111,
+    "source_grouping": "document-prefix/filename group + exact pixel SHA union-find",
+    "target_real_audit_pages": 300,
+    "target_real_z_pages": 240,
+    "total_pages": 1651,
+    "total_sources": 947
+  },
+  "decision": "BENCHMARK_READY",
+  "environment": {
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "generated_utc": "2027-01-02T10:59:09.636627+00:00",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10"
+  },
+  "evidence_limits": [],
+  "flags": [
+    "NO_NEW_MODEL_CALLS",
+    "NO_NEW_OFFICIAL_SCORES"
+  ],
+  "generated_utc": "2027-01-02T10:59:09.636627+00:00",
+  "interface_trace": {
+    "changes_same_candidate_set": {
+      "box_geometries_labels_scores_unchanged_by_static_reorder": true,
+      "pixels_and_ocr_requests_runtime_verified": false,
+      "verdict": "UNKNOWN for end-to-end pixel/request identity; no claim of full D2RO replacement"
+    },
+    "d2ro_note": "Local PaddleX 3.8.0 PP-DocLayoutV4 calls its reading-order heads S2R: ROOR direct-successor closure fused with a relative-order head, then a DAG decode outside the model graph. The frozen interface still produces box.order and is the object under test; R011 does not rename the model internals as its own contribution.",
+    "evidence_levels": {
+      "ANNOTATION_ONLY": {
+        "evidence": "OmniDocBench human layout boxes with order removed from policy input",
+        "status": "USED_FOR_L1_MEASURED_EXPERIMENTS"
+      },
+      "MARKDOWN_REORDER_ONLY": {
+        "evidence": "No R011 policy receives Markdown text; no end-to-end OCR replay is claimed",
+        "status": "NOT_USED"
+      },
+      "ORDER_FUNCTION_REPLACEMENT": {
+        "evidence": "postprocessors.py reading-order call precedes box sort; detection filter set independent in static code",
+        "status": "CODE_PATH_ONLY_NOT_RUNTIME_VALIDATED"
+      },
+      "POST_MERGE_RERANK": {
+        "evidence": "R006 full-02 stores postprocessed layout_det_res.boxes after original D2RO sorting/filtering; R011 reorders these saved boxes with original order stripped from policy input",
+        "status": "USED_FOR_L2_MEASURED_EXPERIMENTS_CONSERVATIVELY"
+      }
+    },
+    "filter_dependency": {
+      "nms_quad_score_column_only": true,
+      "nms_quad_score_sort_line": 670,
+      "order_computed_before_nms_and_containment_filtering": true,
+      "runtime_pipeline_equivalence_tested": false,
+      "statement": "Static code path shows NMS sorts by score column 1 and containment uses geometry/labels; the appended order is not passed to nms_quad and is not used by containment. This supports an order-function replacement slot before the lexsort without changing the thresholded detection set."
+    },
+    "first_downstream_use": {
+      "file": "inference/models/layout_analysis/processors.py",
+      "lexsort_line": 1149,
+      "skip_order_labels": [
+        "figure_title",
+        "vision_footnote",
+        "image",
+        "chart",
+        "table",
+        "header",
+        "header_image",
+        "footer",
+        "footer_image",
+        "footnote",
+        "aside_text"
+      ],
+      "sort_comment_line": 1147,
+      "update_order_index_line": 1259,
+      "use": "order column appended at reading-order call is used to sort boxes before restructured_boxes output"
+    },
+    "generated_utc": "2027-01-02T10:58:58.362893+00:00",
+    "merge_crop_request_dependency": {
+      "merge_identity_and_ocr_request_content_runtime_equal_after_reordering": "UNKNOWN",
+      "order_sort_can_change_sequence_before_restructured_boxes": true,
+      "reason": "R011 performs no 0.9B/model forward pass and does not have a verified region-level identity-preserving replay after replacing order. POST_MERGE_RERANK is therefore used for measured L2 experiments; ORDER_FUNCTION_REPLACEMENT is only a code-path finding, not a validated end-to-end replacement."
+    },
+    "model_free": true,
+    "package": "paddlex",
+    "paddlex_version": "3.8.0",
+    "reading_order_call": {
+      "computed_after_score_threshold_keep": true,
+      "file": "inference/models/layout_analysis/processors.py",
+      "input_fields": [
+        "query_indices_qi",
+        "rel_logits",
+        "roor_logits"
+      ],
+      "line": 1048,
+      "outputs_rank": "0-based rank per kept candidate",
+      "symbol": "compute_reading_order(qi[keep], rel_logits, roor_logits)"
+    },
+    "schema": "hd.r011.interface_trace.v1",
+    "sources": {
+      "inference/models/layout_analysis/processors.py": {
+        "bytes": 45638,
+        "sha256": "c86148b0f4d542fbac10fe55b569de03d32df3452dd895f1b1f437ace653a3ec"
+      },
+      "inference/models/layout_analysis/utils.py": {
+        "bytes": 8031,
+        "sha256": "6056e8cb2f129042dc6ed5d1e587f701493935bd459eca4c98ce12f2f95a4943"
+      },
+      "inference/models/object_detection/modeling/pp_doclayout_v4.py": {
+        "bytes": 34238,
+        "sha256": "f47ec492ef15084d2e2b39324e216c97fd91fb6756f6557d9cf9106d58c28836"
+      },
+      "inference/pipelines/paddleocr_vl/result.py": {
+        "bytes": 24906,
+        "sha256": "f60bd8feb7303f0b104f904477c3b25c3a41f93a59f188dd79fc0e9f8b3fe433"
+      }
+    }
+  },
+  "l2_contract": {
+    "candidate_filter": {
+      "bbox": "positive finite area, inside page coordinates",
+      "label_not_in": [
+        "figure_title",
+        "vision_footnote",
+        "image",
+        "chart",
+        "table",
+        "header",
+        "header_image",
+        "footer",
+        "footer_image",
+        "footnote",
+        "aside_text"
+      ],
+      "order_field_used_for_filtering": false,
+      "score_min_inclusive": 0.5
+    },
+    "contract_sha256": "75cfc03bbda73cea56dd81cb2b3e6ae96e4d4865e59d274d4858f4b6ab3528b5",
+    "labels_observed": {
+      "abstract": 27,
+      "algorithm": 67,
+      "aside_text": 166,
+      "chart": 212,
+      "content": 18,
+      "display_formula": 1736,
+      "doc_title": 1001,
+      "figure_title": 840,
+      "footer": 714,
+      "footer_image": 65,
+      "footnote": 100,
+      "formula_number": 299,
+      "header": 1557,
+      "header_image": 319,
+      "image": 1886,
+      "inline_formula": 10354,
+      "number": 1298,
+      "paragraph_title": 3329,
+      "reference": 28,
+      "reference_content": 261,
+      "seal": 2,
+      "table": 783,
+      "text": 20941,
+      "vertical_text": 167,
+      "vision_footnote": 737
+    },
+    "matching": {
+      "method": "maximum-IoU one-to-one Hungarian",
+      "min_iou": 0.5,
+      "uses_order_or_text": false
+    },
+    "note": "figure/table/header/footer/caption-aside visual boxes are outside V4 D2RO/ROOR order scope; L2 measures only the orderable label subset.",
+    "ordered_coarse_types": [
+      "formula",
+      "other",
+      "page_number",
+      "text",
+      "title"
+    ],
+    "ordered_labels": {
+      "abstract": 27,
+      "algorithm": 67,
+      "content": 18,
+      "display_formula": 1736,
+      "doc_title": 1001,
+      "formula_number": 299,
+      "inline_formula": 10354,
+      "number": 1298,
+      "paragraph_title": 3329,
+      "reference": 28,
+      "reference_content": 261,
+      "seal": 2,
+      "text": 20941,
+      "vertical_text": 167
+    },
+    "raw_order_source": "box.order, decoded by the frozen PP-DocLayoutV4 postprocessor",
+    "schema": "hd.r011.l2_contract.v1",
+    "source": "R006 full-02 PP-DocLayoutV4 raw layout_det_res"
+  },
+  "measured_sha": "8cbd942412e0580199df2c52be2a3b7179cc0092",
+  "new_external_model_calls": 0,
+  "new_gpu_inference": 0,
+  "new_model_calls": 0,
+  "new_npu_inference": 0,
+  "new_ocr_calls": 0,
+  "new_official_scores": 0,
+  "new_training_runs": 0,
+  "publication_checks": {
+    "headings": [
+      "1. 版本与范围",
+      "2. 上轮意见处理",
+      "3. 配对结果",
+      "4. 本轮验收",
+      "5. 复现与原始证据摘录",
+      "6. 失败与反例",
+      "7. 结论与下一步"
+    ],
+    "markdown_sha256": "0ddc8582a6c51f48f3d26b52ab48a00ea200b6245e13b3556a0ac7bd31957c9d",
+    "markdown_utf16_units": 6630
+  },
+  "r006_inventory": {
+    "by_time_segment": {
+      "initial_138": {
+        "merged_blocks": 1142,
+        "obligation_count": 1103,
+        "order_none_boxes": 159,
+        "orderable_candidates": 1532,
+        "orderable_complete_pages": 137,
+        "orderable_missing_order": 0,
+        "ordered_boxes": 1708,
+        "pages_with_result": 137,
+        "parsing_order_nonnull": 936,
+        "raw_boxes": 1867
+      },
+      "resume_1513": {
+        "merged_blocks": 33119,
+        "obligation_count": 29435,
+        "order_none_boxes": 7220,
+        "orderable_candidates": 33708,
+        "orderable_complete_pages": 1509,
+        "orderable_missing_order": 0,
+        "ordered_boxes": 37820,
+        "pages_with_result": 1509,
+        "parsing_order_nonnull": 25306,
+        "raw_boxes": 45040
+      }
+    },
+    "caveat": "Five pages lack a usable result/trace in the frozen full-02 set; the time-segment classification is derived from trace receipt mtimes and retains the historical 137 traces vs 138 claimed slots distinction.",
+    "coverage_of_1651": 0.9969715324046032,
+    "historical_initial_slots_claimed": 138,
+    "historical_initial_traces_written": 137,
+    "historical_resume_unclaimed_slots": 1513,
+    "pages_with_result": 1646,
+    "schema": "hd.r011.r006_inventory.v1",
+    "total": {
+      "merged_blocks": 34261,
+      "obligation_count": 30538,
+      "order_none_boxes": 7379,
+      "orderable_candidates": 35240,
+      "orderable_complete_pages": 1646,
+      "orderable_missing_order": 0,
+      "ordered_boxes": 39528,
+      "pages_with_result": 1646,
+      "parsing_order_nonnull": 26242,
+      "raw_boxes": 46907
+    },
+    "trace_directories": 1651
+  },
+  "schema": "hd.r011.report.v1",
+  "stage": "A",
+  "status": "PARTIAL",
+  "task": "R011",
+  "task_parent_sha": "0912896e8bcebe4ca2bb1e27038f081053893ed0",
+  "tests": {
+    "r011": {
+      "captured_utc": "2027-01-02T11:08:00+00:00",
+      "command": "python -B -X utf8 -m unittest tests.test_r011_a",
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "not_executed": 0,
+      "passed": 17,
+      "skipped": 0,
+      "tests": 17
+    }
+  },
+  "title": "R011 | Learning to Read Without Reading — Heuristic Learning for Document Reading Order",
+  "trials_count": 0
+}
