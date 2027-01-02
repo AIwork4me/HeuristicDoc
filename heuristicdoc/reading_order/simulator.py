@@ -317,7 +317,6 @@ def _fault_duplicate(record, rng):
         return
     region = deepcopy(rng.choice(record["candidate_regions"]))
     original = region["id"]
-    original_column = record["column_by_region"].get(original)
     duplicate = f"{original}_dup"
     region["id"] = duplicate
     record["candidate_regions"].append(region)
@@ -336,6 +335,7 @@ def _fault_split(record, rng):
     if region["y1"] - region["y0"] < 35:
         return
     original = region["id"]
+    original_column = record["column_by_region"].get(original)
     a = deepcopy(region); b = deepcopy(region)
     a["id"], b["id"] = original + "_a", original + "_b"
     split_y = (a["y0"] + a["y1"]) / 2
@@ -458,8 +458,16 @@ def _fault_geometry_conflict(record, rng):
         cols = [record["column_by_region"].get(rid) for rid in ids]
         if len(set(cols)) >= 2 and all(abs((r["y1"] - r["y0"]) - (regions[0]["y1"] - regions[0]["y0"])) < 70 for r in regions):
             a, b = regions[0], regions[1]
-            for key in ("x0", "x1", "y0", "y1", "quad"):
+            # Every fault keeps a valid bbox and the logical-tree GT. Swapping
+            # quads is only safe when both regions carry one; a lone quad would
+            # otherwise describe the wrong box, so it is dropped instead.
+            for key in ("x0", "x1", "y0", "y1"):
                 a[key], b[key] = b[key], a[key]
+            if "quad" in a and "quad" in b:
+                a["quad"], b["quad"] = b["quad"], a["quad"]
+            else:
+                a.pop("quad", None)
+                b.pop("quad", None)
             record["faults"].append("geometry_conflicts_with_logical_order")
             record["answer_definition"] = "logical_tree_order_is_truth_despite_spatial_swap"
             return
