@@ -1,4 +1,7 @@
-"""R010 simulator/assembly/distribution/policy/evidence tests (60 named checks)."""
+"""R010 simulator/assembly/distribution/policy/evidence tests.
+
+Numbered checks 01-60 plus four extra isolation/cost/robustness tests (64 total).
+"""
 from __future__ import annotations
 
 import copy
@@ -21,7 +24,7 @@ from heuristicdoc.simulator import (
     assembler, distributions, features, fonts, generate, natural, realdata,
     render, runtime, schema, textgen,
 )
-from scripts.r010 import dstudy
+from scripts.r010 import dstudy, report
 
 ROOT = Path(__file__).resolve().parents[1]
 HAVE_FONTS = Path(r"C:\Windows\Fonts\arial.ttf").is_file() and Path(
@@ -267,6 +270,38 @@ def _feature_row(**overrides):
     return row
 
 
+def _make_worker_image(path, bands=2):
+    from PIL import ImageDraw
+    image = Image.new("RGB", (420, 120), (255, 255, 255))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle([20, 20, 400, 30], fill=(0, 0, 0))
+    if bands == 2:
+        draw.rectangle([20, 60, 400, 70], fill=(0, 0, 0))
+    image.save(path)
+
+
+def _run_worker(images_dir, manifest_rows, work_dir, policy="P1-v1-cheap-geometry"):
+    work_dir = Path(work_dir)
+    work_dir.mkdir(parents=True, exist_ok=True)
+    manifest = work_dir / "manifest.jsonl"
+    manifest.write_text("\n".join(json.dumps(row, sort_keys=True) for row in manifest_rows)
+                        + "\n", encoding="utf-8", newline="\n")
+    decisions = work_dir / "decisions.jsonl"
+    summary = work_dir / "summary.json"
+    env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONHASHSEED="0",
+               OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
+               MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1")
+    proc = subprocess.run([
+        sys.executable, "-B", "-X", "utf8", "-m", "scripts.r010.worker",
+        "--input", str(manifest), "--decisions", str(decisions),
+        "--summary", str(summary), "--policy", policy,
+    ], cwd=images_dir, env=env, capture_output=True, text=True, timeout=60)
+    if proc.returncode != 0:
+        raise AssertionError("worker failed: " + proc.stderr[-1500:])
+    rows = [json.loads(line) for line in decisions.read_text("utf-8").splitlines() if line.strip()]
+    return {row["token"]: row for row in rows}
+
+
 class DistributionsC029C038(unittest.TestCase):
     def _spec(self, rows):
         return distributions.freeze_spec(rows)
@@ -479,9 +514,27 @@ class GateD039D050(unittest.TestCase):
         self.assertEqual(before, policy_or_gate(changed))
 
     def test_46_order_exchange_does_not_change_decisions(self):
-        f = features.extract_cheap_features(self._make_image())
-        decisions = [policy_or_gate(f) for _ in range(4)]
-        self.assertEqual(decisions, list(reversed(decisions)))
+        with tempfile.TemporaryDirectory() as td:
+            images = Path(td) / "images"
+            images.mkdir()
+            _make_worker_image(images / "a.png", 2)
+            _make_worker_image(images / "b.png", 1)
+            def rows(order):
+                specs = {"tA": "a.png", "tB": "b.png"}
+                return [{"token": token, "width": 420, "height": 120,
+                         "coarse_class": "body", "scheduled": True,
+                         "image_file": specs[token]} for token in order]
+            first = _run_worker(images, rows(["tA", "tB"]), Path(td) / "run1")
+            second = _run_worker(images, rows(["tB", "tA"]), Path(td) / "run2")
+            self.assertEqual(set(first), set(second))
+            for token in first:
+                for key in ("pass_or_reject", "reason_code", "error", "visible_features",
+                            "policy_version"):
+                    self.assertEqual(first[token][key], second[token][key])
+            self.assertTrue(first["tA"]["pass_or_reject"])
+            self.assertFalse(first["tB"]["pass_or_reject"])
+            self.assertEqual(first["tA"]["reason_code"], "p1_geometry_ok")
+            self.assertEqual(first["tB"]["reason_code"], "abnormal_line_gap")
 
     def test_47_false_rejection_of_correct_takeover_is_loss(self):
         group = _dgroup()
@@ -519,6 +572,66 @@ class GateD039D050(unittest.TestCase):
         })
         self.assertIsNone(out["net_saving_ms"])
         self.assertIn("rm_recognition", out["missing"])
+
+    def test_worker_source_exchange_does_not_change_worker_input(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            r9 = td / "r9"
+            crops = r9 / "index" / "crops"
+            crops.mkdir(parents=True)
+            _make_worker_image(crops / "a.png", 2)
+            _make_worker_image(crops / "b.png", 1)
+            base = [
+                {"slot": "s1", "image": "a.png", "width": 420, "height": 120},
+                {"slot": "s2", "image": "b.png", "width": 420, "height": 120},
+            ]
+            first_rows = [dict(base[0], source="srcA"), dict(base[1], source="srcB")]
+            second_rows = [dict(base[0], source="srcB"), dict(base[1], source="srcA")]
+            g1 = {"rows": first_rows, "r009": r9}
+            g2 = {"rows": second_rows, "r009": r9}
+            dstudy._make_worker_input(g1, td / "in1", "real_fit", "P1-v1-cheap-geometry")
+            dstudy._make_worker_input(g2, td / "in2", "real_fit", "P1-v1-cheap-geometry")
+            self.assertEqual((td / "in1" / "manifest.jsonl").read_bytes(),
+                             (td / "in2" / "manifest.jsonl").read_bytes())
+            self.assertEqual(json.loads((td / "in1" / "token_map.json").read_text("utf-8")),
+                             json.loads((td / "in2" / "token_map.json").read_text("utf-8")))
+            self.assertEqual(json.loads((td / "in1" / "manifest.jsonl").read_text("utf-8").splitlines()[0]),
+                             json.loads((td / "in2" / "manifest.jsonl").read_text("utf-8").splitlines()[0]))
+
+    def test_random_filter_same_coverage_reproducible(self):
+        group = _dgroup()
+        a = dstudy.random_filter(group, 3, draws=25, seed=20270106)
+        b = dstudy.random_filter(group, 3, draws=25, seed=20270106)
+        self.assertEqual(a, b)
+        self.assertEqual((a["pass_count"], a["draws"], a["seed"]), (3, 25, 20270106))
+        d = a["distribution"]
+        self.assertLessEqual(d["U_retained"]["max"], 2)
+        self.assertGreaterEqual(d["U_retained"]["min"], 0)
+        self.assertLessEqual(d["fixed_retained"]["max"], 2)
+        self.assertGreaterEqual(d["cost_avoided_ms"]["min"], 0)
+        self.assertEqual(d["U_retained"]["n"], 25)
+        different = dstudy.random_filter(group, 3, draws=25, seed=20270107)
+        self.assertNotEqual(a, different)
+
+    def test_cluster_bootstrap_feature_cis_and_degeneration(self):
+        real = [_feature_row(width_px=float(100 + i * 3),
+                             source="s1" if i < 8 else "s2",
+                             template_family="f1" if i < 8 else "f2") for i in range(16)]
+        synth = [_feature_row(width_px=float(110 + i * 2), height_px=float(80 + i),
+                              source="s1", template_family="g1" if i < 8 else "g2",
+                              logical_len=75 + i) for i in range(16)]
+        spec = distributions.freeze_spec(real)
+        out = distributions.cluster_bootstrap(real, synth, spec, draws=4, seed=123,
+                                              max_rows=32)
+        self.assertEqual(out["invalid"], 0)
+        self.assertIn("feature_tv", out["metrics"])
+        self.assertIn("joint_tv", out["metrics"])
+        self.assertIn("width_px", out["metrics"]["feature_tv"])
+        self.assertEqual(out["metrics"]["feature_tv"]["width_px"]["valid"], 4)
+        self.assertIn("language__x__logical_len", out["metrics"]["joint_tv"])
+        empty = distributions.cluster_bootstrap([], synth, spec, draws=3, seed=1)
+        self.assertEqual((empty["valid"], empty["invalid"]), (0, 3))
+        self.assertIsNone(empty["metrics"])
 
     def _make_image(self):
         image = Image.new("RGB", (420, 120), (255, 255, 255))
@@ -620,3 +733,84 @@ class GovernanceE051E057(unittest.TestCase):
                 text=True, timeout=60)
             self.assertNotEqual(proc.returncode, 0)
             self.assertIn("forbidden policy input fields", proc.stderr)
+
+
+class ReportConsistencyE058E060(unittest.TestCase):
+    def test_58_main_table_and_summary_consistency(self):
+        entries = [
+            {"label": "A", "attempts": 10, "generated": 10, "positives": 8,
+             "valid_positives": 7, "negatives": 2, "quality_failed": 1,
+             "generation_failed": 0, "entered_c5": 6, "non_c5": 4,
+             "screen": {"C5": 6, "OTHER": 4},
+             "glyph": {"expected_glyph_boxes": 10, "glyph_ink_count": 9}},
+            {"label": "B", "attempts": 5, "generated": 5, "positives": 5,
+             "valid_positives": 5, "negatives": 0, "quality_failed": 0,
+             "generation_failed": 0, "entered_c5": 5, "non_c5": 0,
+             "screen": {"C5": 5}, "glyph": {"expected_glyph_boxes": 5,
+                                            "glyph_ink_count": 5}},
+        ]
+        totals = report.dataset_totals(entries)
+        rows = report.dataset_table_rows(entries)
+        self.assertEqual(len(rows), len(entries))
+        for index, key in enumerate(("attempts", "generated", "positives",
+                                     "valid_positives", "negatives", "quality_failed",
+                                     "generation_failed", "entered_c5", "non_c5"), start=1):
+            displayed = sum(int(str(row[index]).replace(",", "")) for row in rows)
+            self.assertEqual(displayed, sum(e[key] for e in entries))
+            self.assertEqual(totals[key], displayed)
+        self.assertEqual(totals["screen"], {"C5": 11, "OTHER": 4})
+        self.assertAlmostEqual(totals["glyph"]["glyph_ink_coverage"], 14 / 15)
+        self.assertEqual(rows[0][0], "A")
+        self.assertEqual(rows[1][3], 5)
+
+    def test_59_pr_body_and_json_consistency(self):
+        aggregate = {
+            "schema": "hd.r010.report.v1", "status": "COMPLETE",
+            "base_sha": "a" * 40, "measured_sha": "b" * 40,
+        }
+        body = report.document_header(aggregate)
+        body += f"base {aggregate['base_sha']} measured {aggregate['measured_sha']}\n\n"
+        for title in report.SECTION_TITLES:
+            body += f"## {title}\n\ncontent for {title}\n\n"
+        checks = report.publication_checks(aggregate, body)
+        self.assertTrue(checks["passed"], checks["errors"])
+        self.assertEqual(checks["headings"], report.SECTION_TITLES)
+        wrong = dict(aggregate, status="PARTIAL")
+        bad = report.publication_checks(wrong, body)
+        self.assertFalse(bad["passed"])
+        self.assertTrue(any("status line" in x for x in bad["errors"]))
+        wrong_base = dict(aggregate, base_sha="c" * 40)
+        bad = report.publication_checks(wrong_base, body)
+        self.assertTrue(any("base or measured SHA" in x for x in bad["errors"]))
+        marker = body + "\n提交校验\n"
+        self.assertFalse(report.publication_checks(aggregate, marker)["passed"])
+
+    def test_60_same_metric_has_no_conflict(self):
+        names = ("SIMULATOR_VALIDITY", "SERIALIZATION_VALIDITY", "BOUNDARY_POLICY",
+                 "DISTRIBUTION_ALIGNMENT", "HEURISTIC_ITERATION", "PRE_FILTER_QUALITY",
+                 "PRE_FILTER_COST", "EVIDENCE_INTEGRITY")
+        aggregate = {
+            "schema": "hd.r010.report.v1", "status": "COMPLETE",
+            "decision": "RESEARCH_READY", "flags": ["SIMULATOR_READY"],
+            "base_sha": "a" * 40, "measured_sha": "b" * 40,
+            "freeze": {"task_base_sha": "a" * 40, "git_head_sha": "b" * 40},
+            "simulator": {"datasets": [], "totals": report.dataset_totals([])},
+            "gates": {name: {"passed": True} for name in names},
+            "evidence": {"final_audit": {"new_model_calls": 0,
+                                          "new_official_scores": 0}},
+            "new_model_calls": 0, "new_official_scores": 0,
+            "stage_commits": [{"role": "test", "sha": "b" * 40}],
+        }
+        self.assertEqual(report.aggregate_consistency(aggregate), [])
+        conflict = copy.deepcopy(aggregate)
+        conflict["evidence"]["final_audit"]["new_model_calls"] = 1
+        self.assertTrue(any("new_model_calls conflicts" in x
+                            for x in report.aggregate_consistency(conflict)))
+        conflict = copy.deepcopy(aggregate)
+        conflict["simulator"]["totals"]["positives"] = 9
+        self.assertTrue(any("simulator total conflict: positives" in x
+                            for x in report.aggregate_consistency(conflict)))
+        conflict = copy.deepcopy(aggregate)
+        conflict["flags"] = []
+        self.assertTrue(any("flags conflict with gates" in x
+                            for x in report.aggregate_consistency(conflict)))

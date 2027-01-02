@@ -374,6 +374,9 @@ def cluster_bootstrap(real_rows, synth_rows, spec, *, draws=2000, seed=20270104,
         return {"draws": draws, "seed": seed, "valid": 0, "invalid": draws,
                 "reason": "empty_cluster_pool", "metrics": None}
     metrics = defaultdict(list)
+    feature_series = defaultdict(list)
+    joint_series = defaultdict(list)
+    support_series = []
     invalid = 0
     for _ in range(draws):
         rsel = [rng.choice(r_names) for _ in range(len(r_names))]
@@ -386,22 +389,44 @@ def cluster_bootstrap(real_rows, synth_rows, spec, *, draws=2000, seed=20270104,
             continue
         rp = rng.sample(rp, n)
         sp = rng.sample(sp, n)
-        dist = feature_distance(rp, sp, spec)
+        dist = feature_distance(rp, sp, spec, include_language_joint=False)
+        # The language x logical-length pair uses Q-comparable rows only,
+        # exactly as the development and holdout point estimates do.
+        rq = [r for r in rp if r.get("language") is not None
+              and r.get("logical_len") is not None]
+        sq = [r for r in sp if r.get("language") is not None
+              and r.get("logical_len") is not None]
+        if rq and sq:
+            p = _joint_hist(rq, "language", "logical_len", spec)
+            q = _joint_hist(sq, "language", "logical_len", spec)
+            dist["joint_tv"]["language__x__logical_len"] = _tv_matrix(p, q)
+            dist["max_joint_tv"] = max(dist["joint_tv"].values())
         metrics["mean_core_tv"].append(dist["mean_core_tv"])
         metrics["max_core_tv"].append(dist["max_core_tv"])
         metrics["max_joint_tv"].append(dist["max_joint_tv"])
+        support_series.append(dist.get("support_missing_bins"))
+        for key, value in dist["core_tv"].items():
+            if value is not None:
+                feature_series[key].append(float(value))
+        for key, value in dist["joint_tv"].items():
+            if value is not None:
+                joint_series[key].append(float(value))
     out = {}
-    for k, vals in metrics.items():
+    def summarize(vals):
         xs = sorted(vals)
         if not xs:
-            out[k] = {"valid": 0, "invalid": draws, "ci95": None, "reason": "no_valid_draws"}
-            continue
+            return {"valid": 0, "invalid": draws, "ci95": None, "reason": "no_valid_draws"}
         def q(frac):
             pos = (len(xs) - 1) * frac
             lo, hi = int(pos), min(len(xs) - 1, int(pos) + 1)
             return xs[lo] + (xs[hi] - xs[lo]) * (pos - lo)
-        out[k] = {"valid": len(xs), "invalid": draws - len(xs),
-                  "ci95": [q(.025), q(.975)], "mean": sum(xs) / len(xs)}
+        return {"valid": len(xs), "invalid": draws - len(xs),
+                "ci95": [q(.025), q(.975)], "mean": sum(xs) / len(xs)}
+    for k, vals in metrics.items():
+        out[k] = summarize(vals)
+    out["feature_tv"] = {key: summarize(vals) for key, vals in sorted(feature_series.items())}
+    out["joint_tv"] = {key: summarize(vals) for key, vals in sorted(joint_series.items())}
+    out["support_missing_bins"] = summarize(support_series)
     return {"draws": draws, "seed": seed, "valid": sum(len(v) for v in metrics.values()) // max(1, len(metrics)),
             "invalid": invalid, "metrics": out, "real_clusters": len(r_names),
             "synth_clusters": len(s_names), "max_rows_per_side": max_rows}

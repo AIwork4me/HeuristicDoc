@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import subprocess
 from typing import Any
 
 from .render import source_code_sha
@@ -50,6 +51,25 @@ def write_json(path, value, *, read_only=False):
 
 def sha_file(path):
     return sha256_bytes(Path(path).read_bytes())
+
+
+def git_identity(root=None):
+    """Return the repository commit/branch and whether the tree is clean.
+
+    The frozen commit is part of the external receipt so a later checkout or
+    uncommitted edit cannot silently stand in for the measured code.
+    """
+    root = Path(root or Path(__file__).resolve().parents[2])
+    try:
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root,
+                                       stderr=subprocess.DEVNULL, timeout=15).decode().strip()
+        branch = subprocess.check_output(["git", "branch", "--show-current"], cwd=root,
+                                         stderr=subprocess.DEVNULL, timeout=15).decode().strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=root,
+                                        stderr=subprocess.DEVNULL, timeout=15).decode().strip()
+        return {"git_head_sha": head, "git_branch": branch, "git_tree_clean": dirty == ""}
+    except Exception:
+        return {"git_head_sha": None, "git_branch": None, "git_tree_clean": False}
 
 
 def public_leak(text) -> list[str]:
@@ -178,6 +198,7 @@ def freeze_receipt(state_dir, receipt_path, *, task_base_sha, r009_final_head,
         "read_only": True,
         "scope": "A-D unified freeze before any holdout or Real-Audit reveal",
     }
+    payload.update(git_identity())
     write_json(receipt_path, payload, read_only=True)
     return payload
 

@@ -22,12 +22,14 @@ from .features import CORE_CONTINUOUS, SUPPLEMENTAL, extract_features
 from .render import source_code_sha
 from .schema import sha256_bytes, sha256_json
 
+_LOCAL_APP_ROOT = Path(os.environ.get("LOCALAPPDATA") or
+                       (Path.home() / "AppData" / "Local")) / "HeuristicDoc"
 DEFAULT_R009_STATE = Path(os.environ.get(
-    "R010_R009_STATE", r"C:\Users\Rocm\AppData\Local\HeuristicDoc\r009-state"))
+    "R010_R009_STATE", str(_LOCAL_APP_ROOT / "r009-state")))
 DEFAULT_R008_PRIVATE = Path(os.environ.get(
-    "R010_R008_PRIVATE", r"C:\Users\Rocm\AppData\Local\HeuristicDoc\r008-run-04"))
+    "R010_R008_PRIVATE", str(_LOCAL_APP_ROOT / "r008-run-04")))
 DEFAULT_R010_STATE = Path(os.environ.get(
-    "R010_STATE", r"C:\Users\Rocm\AppData\Local\HeuristicDoc\r010-state"))
+    "R010_STATE", str(_LOCAL_APP_ROOT / "r010-state")))
 SPLIT_SEED = 20270102
 
 

@@ -20,7 +20,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _default_state():
-    return Path(os.environ.get("R010_STATE", r"C:\Users\Rocm\AppData\Local\HeuristicDoc\r010-state"))
+    base = Path(os.environ.get("LOCALAPPDATA") or
+                (Path.home() / "AppData" / "Local")) / "HeuristicDoc"
+    return Path(os.environ.get("R010_STATE", str(base / "r010-state")))
 
 
 def _json(path):

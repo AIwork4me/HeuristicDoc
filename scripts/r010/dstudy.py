@@ -382,6 +382,168 @@ def random_filter(group, pass_count, *, draws=1000, seed=20270106):
             "pass_count": pass_count, "distribution": {k: dist(k) for k in draw_rows[0]}}
 
 
+def decisions_from_worker_dir(out_root, tag):
+    """Load an already-sealed opaque decision file and map tokens to slots."""
+    out_root = Path(out_root)
+    token_map = _json(out_root / "token_map.json")["token_to_slot"]
+    rows = _int_jsonl(out_root / f"{tag}.decisions.jsonl")
+    mapping = {token_map[row["token"]]: row for row in rows}
+    if set(mapping) != set(token_map.values()):
+        raise ValueError("worker decision/token mapping mismatch")
+    return mapping
+
+
+def _bootstrap_indicators(group, decisions, *, G_ms):
+    """Slot-level numerator/denominator indicators for source-cluster CIs."""
+    by_source = {}
+    q_rows = [r for r in group["rows"] if r["refs"].get("reference_state") == "accept"]
+    q_slots = {r["slot"] for r in q_rows}
+    for row in group["rows"]:
+        slot = row["slot"]
+        d = decisions[slot]
+        p = group["preds"][slot]["arms"]["RM"]
+        passed = bool(d.get("pass_or_reject"))
+        rm_accept = p["state"] == "accept" and _text_ok(p.get("text"))
+        rm_text = p["text"] if rm_accept else ""
+        a_i = bool(rm_accept)
+        values = {
+            "N": 1, "Q": 0, "A": int(passed and a_i),
+            "A_q": 0, "T_correct": 0, "accepted_T_correct": 0, "U": 0,
+            "final_correct": 0, "final_chars": 0, "final_edits": 0,
+            "lost": 0, "fixed": 0, "recovered_failure": 0, "critical_lost": 0,
+            "retained_U_num": 0, "original_U_den": 0,
+            "retained_fixed_num": 0, "original_fixed_den": 0,
+            "wrong_accept_den": 0, "wrong_accept_intercepted": 0,
+            "rejected": int(not passed), "model_input_den": 0,
+            "model_input_avoided": 0,
+            "invalid_cost_total": 0.0, "invalid_cost_avoided": 0.0,
+            "orig_margin75_value": 0.0, "new_margin75_value": 0.0,
+            "rejected_identity75_value": 0.0,
+        }
+        values["invalid_cost_total"] = 0.0
+        c_i = sum(float(x.get("run_ms") or 0) for x in group["preds"][slot].get("decoded", []))
+        w_i = float(group["W"].get(slot, 0.0))
+        values["model_input_den"] = int(c_i > 0)
+        values["model_input_avoided"] = int(not passed and c_i > 0)
+        values["orig_margin75_value"] = .75 * (w_i if a_i else 0.0) - c_i
+        values["new_margin75_value"] = (.75 * (w_i if passed and a_i else 0.0)
+                                        - (c_i if passed else 0.0))
+        values["rejected_identity75_value"] = (
+            c_i - .75 * (w_i if a_i else 0.0)) if not passed else 0.0
+        if not a_i:
+            values["invalid_cost_total"] = c_i
+            if not passed:
+                values["invalid_cost_avoided"] = c_i
+        if slot in q_slots:
+            gt = QUALITY.canonical(row["refs"]["gt"])
+            t = group["teacher"][slot]
+            t_text = t.get("text") if t["state"] == "accept" and _text_ok(t.get("text")) else ""
+            final = rm_text if (passed and rm_accept and _text_ok(rm_text)) else t_text
+            t_ok = bool(t_text) and QUALITY.canonical(t_text) == gt
+            final_ok = bool(final) and QUALITY.canonical(final) == gt
+            own_ok = bool(passed and rm_accept) and QUALITY.canonical(rm_text) == gt
+            symbols = QUALITY.critical(gt)
+            t_sym_ok = bool(t_text) and QUALITY.critical(QUALITY.canonical(t_text)) == symbols
+            final_sym_ok = bool(final) and QUALITY.critical(QUALITY.canonical(final)) == symbols
+            original_u = a_i and QUALITY.canonical(rm_text) == gt
+            original_fixed = bool(t_text) and not t_ok and original_u
+            wrong_accept = a_i and not QUALITY.canonical(rm_text) == gt
+            values.update({
+                "Q": 1, "A_q": int(passed and a_i), "T_correct": int(t_ok),
+                "accepted_T_correct": int(passed and a_i and t_ok),
+                "U": int(own_ok), "final_correct": int(final_ok),
+                "final_chars": len(gt),
+                "final_edits": QUALITY.distance(gt, final) if final else len(gt),
+                "lost": int(t_ok and not final_ok),
+                "fixed": int(bool(t_text) and not t_ok and final_ok),
+                "recovered_failure": int(not t_text and final_ok),
+                "critical_lost": int(t_sym_ok and not final_sym_ok),
+                "retained_U_num": int(original_u and passed),
+                "original_U_den": int(original_u),
+                "retained_fixed_num": int(original_fixed and passed),
+                "original_fixed_den": int(original_fixed),
+                "wrong_accept_den": int(wrong_accept),
+                "wrong_accept_intercepted": int(wrong_accept and not passed),
+            })
+        source = str(row["source"])
+        acc = by_source.setdefault(source, {})
+        for key, value in values.items():
+            acc[key] = acc.get(key, 0) + value
+    return by_source
+
+
+def source_bootstrap(group, decisions, *, G_ms, draws=2000, seed=20270107):
+    """Cluster bootstrap over real sources for the P* quality/cost indicators.
+
+    The measured gate wall time is held at its observed value, so these CIs
+    quantify slot/source sampling only and not CPU-timing noise.
+    """
+    source_values = _bootstrap_indicators(group, decisions, G_ms=G_ms)
+    names = sorted(source_values)
+    if not names:
+        return {"schema": "hd.r010.source_bootstrap.v1", "draws": draws, "seed": seed,
+                "valid": 0, "invalid": draws, "reason": "empty_cluster_pool", "metrics": {}}
+    metrics = {
+        "U": ("U", None), "U_over_Q": ("U", "Q"), "U_over_A_q": ("U", "A_q"),
+        "final_accuracy": ("final_correct", "Q"),
+        "retained_U_rate": ("retained_U_num", "original_U_den"),
+        "retained_fixed_rate": ("retained_fixed_num", "original_fixed_den"),
+        "wrong_accept_interception_rate": ("wrong_accept_intercepted", "wrong_accept_den"),
+        "early_reject_rate": ("rejected", "N"),
+        "model_input_avoidance_rate": ("model_input_avoided", "model_input_den"),
+        "invalid_cost_avoidance_rate": ("invalid_cost_avoided", "invalid_cost_total"),
+        "lost": ("lost", None), "fixed": ("fixed", None),
+        "critical_lost": ("critical_lost", None),
+        "incremental75_ms": ("rejected_identity75_value", None),
+        "new_partial_margin75_ms": ("new_margin75_value", None),
+    }
+    subtract_G = {"incremental75_ms", "new_partial_margin75_ms"}
+    totals = {key: sum(acc.get(key, 0) for acc in source_values.values())
+              for key in source_values[names[0]]}
+    observed = {}
+    for name, (num, den) in metrics.items():
+        if den is None:
+            observed[name] = totals[num]
+        else:
+            observed[name] = totals[num] / totals[den] if totals[den] else None
+        if name in subtract_G and observed[name] is not None:
+            observed[name] -= G_ms
+    rng = random.Random(seed)
+    series = {name: [] for name in metrics}
+    invalid = {name: 0 for name in metrics}
+    for _ in range(draws):
+        chosen = [rng.choice(names) for _ in range(len(names))]
+        draw = {}
+        for key in totals:
+            draw[key] = sum(source_values[s].get(key, 0) for s in chosen)
+        for name, (num, den) in metrics.items():
+            if den is not None and not draw[den]:
+                invalid[name] += 1
+                continue
+            value = draw[num] / draw[den] if den else draw[num]
+            if name in subtract_G:
+                value -= G_ms
+            series[name].append(float(value))
+    out = {}
+    for name, values in series.items():
+        xs = sorted(values)
+        if not xs:
+            out[name] = {"observed": observed[name], "valid": 0, "invalid": draws,
+                         "ci95": None, "reason": "zero_denominator_in_all_draws"}
+            continue
+        def q(frac):
+            pos = (len(xs) - 1) * frac
+            lo, hi = int(pos), min(len(xs) - 1, int(pos) + 1)
+            return xs[lo] + (xs[hi] - xs[lo]) * (pos - lo)
+        out[name] = {"observed": observed[name], "valid": len(xs),
+                     "invalid": invalid[name], "ci95": [q(.025), q(.975)],
+                     "mean": sum(xs) / len(xs)}
+    return {"schema": "hd.r010.source_bootstrap.v1", "draws": draws, "seed": seed,
+            "valid_draws": draws, "invalid_draws": 0, "clusters": len(names),
+            "unit": "real source (resampled with replacement); G_ms fixed",
+            "G_ms": G_ms, "metrics": out}
+
+
 def run_policy_worker_eval(*, split, policy_version, state_dir=None, repeat=1,
                            warmup=0, tag="decisions", out_name=None):
     state = _state(state_dir)
@@ -413,4 +575,57 @@ def run_policy_worker_eval(*, split, policy_version, state_dir=None, repeat=1,
         "all_reject_reproduces_T_fixed": arm["fixed"] == 0 and arm["lost"] == 0,
     }
     _write(out_root / "policy_evaluation.json", payload)
+    return payload
+
+
+def replay_saved_evaluation(*, split, out_name, tag, policy_version, state_dir=None):
+    """Re-evaluate sealed opaque decisions without reading labels into routing.
+
+    This is a read-only replay check: it does not rerun or overwrite the
+    worker, policy, decisions, or the original policy evaluation.
+    """
+    state = _state(state_dir)
+    group = load_private_group(state, split)
+    out_root = state / "policy" / split / out_name
+    summary = _json(out_root / f"{tag}.summary.json")
+    decisions_path = out_root / f"{tag}.decisions.jsonl"
+    decisions = decisions_from_worker_dir(out_root, tag)
+    G_ms = float(summary.get("median_full_pass_ms") or 0.0)
+    evaluated = evaluate_policy(group, decisions, policy_version=policy_version,
+                                G_ms=G_ms, label="replay")
+    baselines = baseline_metrics(group, split=split)
+    saved_path = out_root / "policy_evaluation.json"
+    saved = _json(saved_path) if saved_path.is_file() else None
+    comparisons = {}
+    all_match = True
+    if saved:
+        def close(a, b, tol=1e-6):
+            if isinstance(a, bool) or isinstance(b, bool):
+                return a is b
+            if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+                return abs(float(a) - float(b)) <= tol
+            if isinstance(a, dict) and isinstance(b, dict):
+                return (set(a) == set(b)
+                        and all(close(a[key], b[key], tol) for key in a))
+            if isinstance(a, list) and isinstance(b, list):
+                return len(a) == len(b) and all(close(x, y, tol) for x, y in zip(a, b))
+            return a == b
+        comparisons["policy_metrics_equal"] = close(saved["policy"]["metrics"],
+                                                    evaluated["metrics"])
+        comparisons["baselines_equal"] = close(saved["baselines"], baselines)
+        comparisons["decisions_sha256_equal"] = (
+            saved.get("decisions_sha256") == sha256_bytes(decisions_path.read_bytes()))
+        all_match = all(comparisons.values())
+    payload = {
+        "schema": "hd.r010.replay_check.v1", "split": split,
+        "policy_version": policy_version, "out_name": out_name, "tag": tag,
+        "scope": "offline counterfactual replay from sealed opaque decisions; no new calls",
+        "G_ms": G_ms, "decisions_sha256": sha256_bytes(decisions_path.read_bytes()),
+        "policy": evaluated, "baselines": baselines,
+        "saved_present": saved is not None, "comparisons": comparisons,
+        "saved_match": all_match if saved else None,
+        "measured_code_sha": source_code_sha(),
+        "generated_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    _write(state / "stages" / f"D_replay_{split}_{out_name}.json", payload)
     return payload
