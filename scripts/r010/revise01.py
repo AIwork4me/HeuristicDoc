@@ -336,6 +336,7 @@ def _render(aggregate):
             ["原始 REVIEW.md 规范化 SHA-256", audit["original_review_normalized_sha256"]],
             ["工程状态 / 科学决定 / flags", f"{aggregate['status']} / {aggregate['decision']} / {flags}"],
             ["环境", f"Windows; CPU {aggregate['environment'].get('cpu')}; Python {aggregate['environment'].get('python')}; dependencies {aggregate['environment'].get('dependencies')}"],
+            ["REVISE-01 离线环境", f"{audit['audit_environment']['platform']}; Python {audit['audit_environment']['python']}; {audit['audit_environment']['note']}"],
             ["新增模型/训练/GPU/NPU/云端/官方评分", "0/0/0/0/0/0；REVISE-01 新增生成 0、保留组访问 0"],
             ["原始真实划分", f"Z+Adapt N=1,255、Q=566、来源=226；Real-Fit 821/393/158；Real-Audit 434/173/68；seed=20270102"],
             ["证据等级", "合成/历史离线回放/反事实/真实 CPU 计时/官方分数 0；D 全部为 offline counterfactual；Real-Audit=Previously exposed data with a newly locked internal audit split"],
@@ -387,8 +388,9 @@ def _render(aggregate):
         "### 3.1 原始数据分母与保留样本",
         _table(
             ["数据集", "attempts", "生成", "正例", "有效正例", "负例", "质量失败", "入 C5", "非 C5"],
-            [[_dataset_label(item), item["attempts"], item["positives"], item["valid_positives"],
-              item["negatives"], item["quality_failed"], item["entered_c5"], item["non_c5"]]
+            [[_dataset_label(item), item["attempts"], item["generated"], item["positives"],
+              item["valid_positives"], item["negatives"], item["quality_failed"],
+              item["entered_c5"], item["non_c5"]]
              for item in original["simulator"]["datasets"]],
         ),
         "",
@@ -422,7 +424,7 @@ def _render(aggregate):
             "这是不同序列化错误的 Levenshtein 总编辑量偶然相等，不是删除了失败或把接受内指标当全体。"
         ),
         "",
-        "**B4-v3 七分类每类指标（TP/FP/FN/TN、Support、Predicted Count、P/R/F1）**",
+        "**B0–B4-v3 七分类每类指标（TP/FP/FN/TN、Support、Predicted Count、P/R/F1）**",
         _table(
             ["split", "arm", "类别", "TP", "FP", "FN", "TN", "Support", "Pred", "P", "R", "F1"],
             _per_class_rows(boundary, "dev") + _per_class_rows(boundary, "holdout"),
@@ -440,7 +442,48 @@ def _render(aggregate):
             "B4-v3 dev 真 CONCAT 正确 0/72、LITERAL_HYPHEN 正确 0/72、真 PARAGRAPH_BREAK 76/84；"
             "LITERAL_HYPHEN 72 个全部被预测为 HYPHEN_CONTINUATION，HYPHEN_CONTINUATION precision=0.5、recall=1.0，"
             "LITERAL_HYPHEN TP=0、FP=0、FN=72、F1=null。B4 所有正例 ACCEPT，视觉相同但逻辑合法的 2 组歧义未拒绝。"
-            "因此边界分类器仍是负结果，不能当成可靠组装器。"
+        "因此边界分类器仍是负结果，不能当成可靠组装器。"
+        ),
+        "",
+        "### 3.2b G1/G2 Real-Fit 几何抽样审计",
+        (
+            f"Real-Fit conditional_by_band 共有 {geometric['real_fit_rows']} 行真实 "
+            f"(width,height,effective_char_height) 三元组，唯一 {geometric['unique_real_triples']} 个，"
+            f"重复率 {_pct(geometric['triple_repetition_rate'], 2)}；重复分布为 "
+            + "、".join(f"{item['multiplicity']} 次×{item['triples']} 组"
+                         for item in geometric["multiplicity_histogram"])
+            + "。分带唯一数：" + "；".join(
+                f"band {band}={item['unique_triples']}/{item['rows']}"
+                for band, item in geometric["by_band"].items()
+            )
+            + "。抽样方式是 G1/G2 代码按同一 layout 随机流 `randrange(count)` 直接选取一整行，"
+            "不是通过源 ID/槽位查表，也不是仅拟合有限参数。"
+        ),
+        "",
+        _table(
+            ["split/version", "attempts", "唯一选中真实三元组", "重复多抽", "最终宽高等于原真实对", "宽/高 clamp", "font clamp", "渲染后宽/高改于 clamp", "渲染后字体改于 clamp", "唯一最终宽高对", "同对最大重复", "宽/高最大扩张"],
+            [
+                [
+                    key, item["attempts"], item["unique_chosen_real_triples"],
+                    item["reused_extra_draws"],
+                    f"{item['final_pair_equals_raw_rounded_pair']}/{item['attempts']} ({_pct(item['final_pair_matches_raw_rounded_rate'], 2)})",
+                    f"{item['width_clamped']}/{item['height_clamped']}",
+                    item["font_size_clamped"],
+                    f"{item['final_width_differs_from_clamped']}/{item['final_height_differs_from_clamped']}",
+                    item["font_size_changed_after_render"],
+                    item["unique_final_width_height_pairs"],
+                    item["max_same_final_pair_draws"],
+                    f"{item['max_width_expansion_px']}/{item['max_height_expansion_px']} px",
+                ]
+                for key, item in geometric["per_version"].items()
+            ],
+        ),
+        "",
+        (
+            "**判定：** 使用真实逐条几何向量=是；符合原 C 预注册的“只学习聚合/条件分布和有限参数、禁止逐槽真实尺寸查表”=否；"
+            "发现 Real-Audit 提前暴露证据=否（profile 仅 Real-Fit 821 行，Real-Audit features 文件 mtime 晚于冻结）。"
+            "因此这是经验向量抽样导致的 PROTOCOL_DEVIATION，不是保留组泄漏或按 slot ID 查表。"
+            "clamp、font scaling 与框扩张会进一步改变最终像素几何，故不能把“样本分布”解释为纯参数合成。"
         ),
         "",
         "### 3.3 Natural Distribution：开发、保留与 Real-Audit",
@@ -571,7 +614,7 @@ def _render(aggregate):
             [[name, gate.get("result", "UNKNOWN"),
               (f"{gate.get('numerator')}/{gate.get('denominator')}；"
                + str(gate.get("evidence_limit", gate.get("impact", ""))))]
-             for name, gate in original["gates"].items()],
+            for name, gate in aggregate["gates"].items()],
         ),
         "",
         (
@@ -606,7 +649,10 @@ def _render(aggregate):
             f"未执行 {tests.get('revise01', {}).get('not_executed', 'UNKNOWN')}；仓库回归 "
             f"{tests.get('repository', {}).get('tests', 'UNKNOWN')} 项，通过 {tests.get('repository', {}).get('passed', 'UNKNOWN')}、"
             f"失败 {tests.get('repository', {}).get('failed', 'UNKNOWN')}、错误 {tests.get('repository', {}).get('errors', 'UNKNOWN')}、"
-            f"跳过 {tests.get('repository', {}).get('skipped', 'UNKNOWN')}。"
+            f"跳过 {tests.get('repository', {}).get('skipped', 'UNKNOWN')}；"
+            f"回归错误原因：{tests.get('repository', {}).get('errors_reason', 'UNKNOWN')}。"
+            f"R010+新增测试合计 {tests.get('r010_combined', {}).get('tests', 'UNKNOWN')} 项，"
+            f"通过 {tests.get('r010_combined', {}).get('passed', 'UNKNOWN')}。"
         ),
         "",
         (
@@ -713,6 +759,15 @@ def build_aggregate(state_dir, scratch_root, tests=None, report_commit=None):
             raise ValueError("archived original REVIEW normalized SHA-256 changed")
     measured = _git("rev-parse", "HEAD")
     audit = build_audit(state, scratch_root, original)
+    audit["audit_environment"] = {
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "note": (
+            "REVISE-01 is an offline rescore on the current host; the original "
+            "R010 measurements recorded Python 3.11.18. No model or OCR module "
+            "was imported by the revision path."
+        ),
+    }
     tests = tests or {
         "revise01": {"tests": 0, "passed": 0, "failed": 0, "errors": 0,
                      "skipped": 0, "not_executed": 0},
@@ -790,6 +845,9 @@ def build_aggregate(state_dir, scratch_root, tests=None, report_commit=None):
     aggregate["gates"]["HEURISTIC_ITERATION"]["detail"]["feedback_revision_counts"] = {
         "B": 2, "G": 2, "P": 1, "total": 5,
     }
+    aggregate["gates"]["HEURISTIC_ITERATION"]["result"] = (
+        "PASS (narrow ledger) / REVISION_CLASSIFICATION_SENSITIVITY"
+    )
     aggregate["gates"]["HEURISTIC_ITERATION"]["evidence_limit"] = (
         "Official narrow ledger count is B=2, G=2, P=1. Independent audit finds "
         "6 of 13 engineering repairs changed generation behavior and 3 changed the "
