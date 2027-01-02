@@ -195,11 +195,8 @@ def make_audit_receipt(state=None, directory=None):
     adopted_path = state / "real_adapt" / "adopted.json"
     adopted = read_json(adopted_path) if adopted_path.is_file() else None
     vsim_policy = loop.POLICY_PATHS[vsim["selected_route"]]
-    vsim_policy_sha = _file_sha(ROOT / vsim_policy)
-    if vsim_policy_sha is None:
-        # If a real-adapt update changed candidate_d, recover Vsim from git.
-        source = load_policy_text_at_commit(vsim["selected_commit_sha"], vsim_policy)
-        vsim_policy_sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    source = load_policy_text_at_commit(vsim["selected_commit_sha"], vsim_policy)
+    vsim_policy_sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
     if vsim_policy_sha != vsim["selected_policy_sha256"]:
         raise RuntimeError("Vsim source hash no longer matches receipt")
     candidates = {
