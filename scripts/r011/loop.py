@@ -982,7 +982,11 @@ def run_select(args):
     candidates = {}
     for route, route_state in state_data["routes"].items():
         _validate_policy_equals_best(state, route_state)
-        dest = _loop_root(state) / "selection" / route
+        source = _policy_source_info(route)
+        version = hashlib.sha256(json.dumps(
+            source["hashes"], sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()[:12]
+        dest = _loop_root(state) / "selection" / route / version
         result = _ensure_rows(
             state, ledger, dest, route, records, worlds, FAST_SPLIT,
             include_predictions=False, trial_id="selection", tag="C_Vsim_selection")
@@ -999,7 +1003,6 @@ def run_select(args):
                 "policy": route_state["policy"],
             }, "regression")
         regression_paired = _paired_stats(initial_reg_rows, regression_rows)
-        source = _policy_source_info(route)
         candidates[route] = {
             "route": route, "policy": route_state["policy"],
             "best_trial_id": route_state.get("best_trial_id"),
@@ -1012,6 +1015,7 @@ def run_select(args):
             "em_macro": metrics["em_macro"],
             "cpu_ms_p95": metrics["cpu_ms_p95"],
             "source": source,
+            "selection_evaluation_version": version,
             "regression_severe_lost_vs_route_initial": regression_paired["severe_lost"],
             "regression_lost_vs_route_initial": regression_paired["lost"],
             "input_manifest_sha256": result["input_manifest_sha256"],
@@ -1064,7 +1068,15 @@ def run_select(args):
         "all_trials_appended": True,
         "budget": ledger.summary(),
     }
-    common.write_json(_loop_root(state) / "selection.json", selection)
+    selection_path = _loop_root(state) / "selection.json"
+    if selection_path.is_file():
+        previous = common.read_json(selection_path)
+        history = _loop_root(state) / "selection_history"
+        history.mkdir(parents=True, exist_ok=True)
+        history_name = str(previous.get("selected_code_sha") or "unknown")[:12] + ".json"
+        if not (history / history_name).is_file():
+            common.write_json(history / history_name, previous)
+    common.write_json(selection_path, selection)
     print(json.dumps({
         "command": "loop.select", "selected_route": selected,
         "selected_policy": selection["selected_policy"],
