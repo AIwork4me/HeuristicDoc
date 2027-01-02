@@ -9,11 +9,6 @@ final sinks. It reads geometry only and never imports another route.
 from __future__ import annotations
 
 
-def _geom(region):
-    return (region.y0, region.x0, region.y1, region.x1,
-            region.coarse_type or "", tuple(region.visual), region.quad or ())
-
-
 def _key(region):
     return (region.y0, region.x0, region.y1, region.x1,
             region.coarse_type or "", tuple(region.visual), region.quad or ())
@@ -96,7 +91,7 @@ def _parse_page(regions, width, height):
 
 
 def predict_order(observation):
-    regions = sorted(observation.regions, key=_geom)
+    regions = sorted(observation.regions, key=_key)
     if len(regions) <= 1:
         return [region.id for region in regions]
     order = _parse_page(regions, observation.page_width, observation.page_height)
@@ -104,13 +99,8 @@ def predict_order(observation):
 
 
 def decision_trace(observation):
-    regions = sorted(observation.regions, key=_geom)
-    if len(regions) <= 1:
-        return {"policy": "candidate_d-v2-band-column-grammar",
-                "rule": "single region", "order": [region.id for region in regions]}
-    order = _parse_page(regions, observation.page_width, observation.page_height)
     return {
         "policy": "candidate_d-v2-band-column-grammar",
         "rule": "spanning separators define bands; top front matter by top edge; vertical projection gaps split bands into left-to-right columns; bottom micro regions last",
-        "order": [region.id for region in order],
+        "order": predict_order(observation),
     }
