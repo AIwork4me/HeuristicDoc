@@ -68,6 +68,9 @@ def build_parser():
     p.add_argument("--once", action="store_true")
     p.add_argument("--resume", action="store_true")
 
+    p = sub.add_parser("transfer"); _common_state(p)
+    p = sub.add_parser("replay"); _common_state(p)
+
     p = sub.add_parser("report"); _common_state(p)
     p.add_argument("--stage", default="final")
     p.add_argument("--write", action="store_true")
@@ -130,6 +133,12 @@ def main(argv=None):
         elif args.command == "audit":
             from . import audit
             return audit.run(args)
+        elif args.command == "transfer":
+            from . import transfer
+            return transfer.run(args)
+        elif args.command == "replay":
+            from . import replay
+            return replay.run(args)
         elif args.command == "report":
             from . import report
             return report.run(args)

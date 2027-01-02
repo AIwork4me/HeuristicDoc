@@ -1216,5 +1216,6 @@ def run(args):
     if action == "select":
         return run_select(args)
     if action == "adapt-real":
-        raise RuntimeError("adapt-real belongs to the R011-D stage and is not enabled in C")
+        from . import adapt_real
+        return adapt_real.run(args)
     raise ValueError("unknown loop action " + str(action))
